@@ -23,7 +23,7 @@ export const SETUP_PAGE = `<!DOCTYPE html>
   <p><strong>Paired.</strong> Your pairing secret, shown only this once:</p>
   <code id="secret"></code>
   <p><button id="copy">Copy</button></p>
-  <p>Paste it into the extension's options page along with this page's address. Store it in your password manager: if you lose it, every device needs re-pairing.</p>
+  <p>Paste it into the extension's options page along with this page's address. Store it in your password manager now. There is no recovery: if you lose it, the only way back in is to wipe this instance's data and pair again.</p>
 </div>
 <p id="error" class="warn" hidden></p>
 <script>
