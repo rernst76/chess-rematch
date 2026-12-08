@@ -7,7 +7,8 @@
   },
   "dependencies": {
     "@rematch/shared": "workspace:*",
-    "hono": "^5.0.0"
+    "hono": "^5.0.0",
+    "ts-fsrs": "^6.0.1"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.4",

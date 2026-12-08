@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { bookmarkKey, readMeta, runMigrations, writeMeta, type MigrationState } from './migrations.ts';
+import { ingestRun, validateIngestPayload, type IngestSummary } from './ingest.ts';
 import { digestsEqual, generateSecret, PAIRING_HASH_KEY, sha256Hex } from './pairing.ts';
 import { MIGRATIONS } from './schema.ts';
 
@@ -35,6 +36,22 @@ export class Trainer extends DurableObject<Env> {
   /** Current schema version, or null if it could not be read. */
   schemaVersion(): number | null {
     return this.migration.version;
+  }
+
+  /**
+   * Ingest one captured run (spec §6.1). The payload is untrusted: it's
+   * validated here, then applied in a single transaction.
+   */
+  ingest(payload: unknown): { ok: true; summary: IngestSummary } | { ok: false; error: 'bad_payload' | 'ingest_failed'; message: string } {
+    const valid = validateIngestPayload(payload);
+    if (!valid.ok) return { ok: false, error: 'bad_payload', message: valid.error };
+    try {
+      const summary = this.ctx.storage.transactionSync(() => ingestRun(this.ctx.storage.sql, valid.value));
+      return { ok: true, summary };
+    } catch (e) {
+      console.error('ingest failed', e);
+      return { ok: false, error: 'ingest_failed', message: String(e) };
+    }
   }
 
   isPaired(): boolean {

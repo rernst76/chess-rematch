@@ -45,7 +45,7 @@ Not yet built: the PWA (`pwa/`) and the extension (`extension/`, with a `build:e
 - Capture runs only in the user's real logged-in browser. No server-side fetching of chess.com (curl, headless Chrome, Worker cron); Cloudflare bot protection blocks it and it's against the design.
 - Never read, store or forward session cookies. Requests ride on the browser's existing session.
 - Throttle to ~1 request/second; back off on 429/403; stop and badge "!" on any unexpected shape or HTML challenge page.
-- The extension stays thin: it fetches and forwards raw responses (`{run, view, puzzles:[{id, puzzleObj}]}`) and parses nothing. All parsing lives in the Worker (§3, §11.4).
+- The extension stays thin: it fetches and forwards raw responses (`{run, challengeUuid, view, puzzles:[{id, puzzleObj}]}` (`run` = the run-list entry, `challengeUuid` = the long UUID matched on the run page)) and parses nothing. All parsing lives in the Worker (§3, §11.4).
 - URLs and regexes for capture come from `GET /api/capture-config`, not hard-coded in the extension. Bump `CAPTURE_PROTOCOL` only when the capture *steps* change.
 - No hard-coded username or playerId; discover them from the signed-in page.
 

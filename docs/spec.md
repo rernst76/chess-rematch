@@ -101,7 +101,7 @@ The trade-off: there's no `wrangler d1 execute` console for poking at data. **Ad
 2. **Configuration:** the extension discovers playerId and username from the signed-in page instead of having them hard-coded. (Needed in the self-hosted model too.)
 3. **Terms of service:** you would be operating a service that ingests Chess.com data for others. That's a meaningfully bigger exposure than self-hosting.
 
-**Ingest contract:** the extension stays thin. It sends `{run, view, puzzles:[{id, puzzleObj}]}` exactly as Chess.com returned them, and the Worker does all the parsing. If Chess.com changes a format, the fix then goes in one place (the Worker), and the raw payloads are kept (`raw_json` columns) so they can be parsed again.
+**Ingest contract:** the extension stays thin. It sends `{run, challengeUuid, view, puzzles:[{id, puzzleObj}]}` (`run` = the run-list entry, `challengeUuid` = the long UUID matched on the run page) exactly as Chess.com returned them, and the Worker does all the parsing. If Chess.com changes a format, the fix then goes in one place (the Worker), and the raw payloads are kept (`raw_json` columns) so they can be parsed again.
 
 ## 4. Confirmed endpoints
 
@@ -341,6 +341,8 @@ On `chrome.alarms` every 4 hours, and also on browser startup:
    - The run that created the card doesn't also review it.
    - Apply encounters in `played_at` order. FSRS needs reviews in time order, so an encounter older than the card's latest review (a late backfill) is stored but not applied to the card state.
    - The `UNIQUE (puzzle_id, short_uuid)` constraint makes re-ingesting a run a no-op.
+   - **Implementation (1.6):** an encounter is acted on only when its `run_puzzles` row is first inserted, so re-ingest never adds a card or review, and the creating run never reviews its own card. A new card is created at, and due at, the run's `played_at`. "Older than the card's latest review" means `played_at` ≤ the card's FSRS `last_review` (or its `created_at` if never reviewed). Card state is stored as `{fsrs_lib, params_version, card}`.
+   - Every puzzle in the run gets a bare `puzzles` row from `challenge/view` (rating, FEN without move counters, colour); a puzzle object, when sent, fills in the rest. A puzzle object that fails to parse is stored in `raw_json` with `parser_version` set and reported back; the run is still ingested.
 6. Throttle to at most about 1 request per second, and back off on 429 or 403.
 7. **Detect breakage:** if a response doesn't match the expected shape, or returns HTML (a Cloudflare challenge page), stop the sync, set the badge to "!" and log the raw response.
 
