@@ -14,6 +14,10 @@ It's self-hosted. You deploy your own copy to your own Cloudflare account, and a
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/OWNER/chess-rematch)
 
+## Pairing and the review app
+
+Open your Worker's address right after deploying and choose **Create pairing code**: until you do, anyone who finds the address can claim it. The page shows the code (for the extension) and a QR code: scan it with your phone, then add Rematch to your home screen. Settings in the app can show the QR code again for another device.
+
 ## Capture extension
 
 Not in any store. Build it and load it unpacked in Brave or Chrome:

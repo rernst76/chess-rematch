@@ -19,4 +19,5 @@ jobs:
       - run: pnpm types:check
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build:pwa
       - run: pnpm build:ext

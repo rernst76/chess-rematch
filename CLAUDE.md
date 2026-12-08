@@ -13,7 +13,7 @@ If the spec and the code disagree, stop and ask; don't silently pick one. If you
 |---|---|---|
 | Capture extension ("Rematch Capture") | `extension/` | Brave/Chrome MV3, TypeScript, esbuild, background service worker + `chrome.alarms`. `src/sync.ts` must stay free of `chrome.*` (tested in workerd against the real Worker) |
 | Worker + per-user Durable Object (`Trainer`) | `worker/` | Cloudflare Workers, SQLite-backed DO, TypeScript |
-| Review PWA ("Rematch") | `pwa/` | Vite, chessground, chess.js, ts-fsrs |
+| Review PWA ("Rematch") | `pwa/` | Vite, plain TypeScript (no framework), hand-written service worker; chessground + chess.js from 2.3. Served by the Worker as static assets at `/`, including the setup screen |
 | Shared code (`@rematch/shared`) | `packages/shared/` | TCN decoder, PGN parser, puzzle parser with PGN/TCN cross-check; later types and capture protocol. Must stay runtime-neutral: no Node APIs in `src/` |
 | Fixtures | `fixtures/` | Sanitized real Chess.com payloads (§9) |
 
@@ -21,19 +21,19 @@ Wrangler config (`wrangler.jsonc`) lives at the repo root so the "Deploy to Clou
 
 ## Commands
 
-Keep this list current. CI (`.github/workflows/ci.yml`) runs the first four and `build:ext`.
+Keep this list current. CI (`.github/workflows/ci.yml`) runs the first four, `build:pwa` and `build:ext`.
 
 ```bash
 pnpm install
 pnpm types:check   # worker-configuration.d.ts matches wrangler.jsonc
 pnpm typecheck     # tsc in every package (TypeScript 7)
-pnpm test          # vitest projects: shared (node), worker and extension (workerd via @cloudflare/vitest-plugin)
-pnpm dev           # wrangler dev
+pnpm test          # vitest projects: shared and pwa (node), worker and extension (workerd via @cloudflare/vitest-plugin)
+pnpm dev           # wrangler dev (builds the PWA first)
+pnpm build:pwa     # PWA → pwa/dist/ (wrangler deploy and dev run this for you)
 pnpm cf-typegen    # regenerate worker/worker-configuration.d.ts after changing wrangler.jsonc
 pnpm build:ext     # extension → extension/dist/ (chrome://extensions → Load unpacked)
 ```
 
-Not yet built: the PWA (`pwa/`).
 
 ## Rules that are easy to break
 
@@ -75,3 +75,4 @@ Not yet built: the PWA (`pwa/`).
 
 - TypeScript strict everywhere. Times are ISO-8601 UTC strings; booleans in SQLite are 0/1.
 - Small commits, one task from `docs/plan.md` per branch/PR where practical.
+- The release version is the root `package.json` `version`; the Worker and the PWA both bake it in (spec §11.5). Bump it once per release.

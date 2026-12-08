@@ -2,6 +2,7 @@ packages:
   - packages/*
   - worker
   - extension
+  - pwa
 onlyBuiltDependencies:
   - esbuild
   - workerd

@@ -85,9 +85,9 @@ The trade-off: there's no `wrangler d1 execute` console for poking at data. **Ad
   - (c) its own update mechanism.
 - **Pairing, not accounts.** The deployment is single-tenant, so no OAuth or Access is needed:
   1. On first visit to the new Worker URL (`GET /`), a setup page lets the first visitor claim the instance (`POST /api/setup`, decided 2026-12-08: no setup token). The secret is 32 random bytes, base64url. Only its SHA-256 is stored (DO `_meta` key `pairing_secret_sha256`), and the claim is a single `INSERT OR IGNORE`, so two simultaneous claims can't both win. Until paired, anyone who finds the URL can claim it, so the setup page tells the owner to pair right after deploying.
-  2. It shows the secret once, as a pairing code for the extension. The QR code for the phone comes with the PWA (plan 2.2); a paired PWA can show it again for another device.
+  2. It shows the secret once, as a pairing code for the extension, plus a QR code for the phone. A paired PWA can show both again (Settings → Pair another device). Since 2.2 the setup screen is part of the PWA (served at `/`); the Worker itself only answers `/api/*`.
   3. The extension stores `{workerUrl, secret}` and sends it as a bearer token.
-  4. The PWA receives the same token from the QR code and keeps it in IndexedDB.
+  4. The PWA receives the same token from the QR code and keeps it in IndexedDB. The QR code holds `<origin>/#pair=<secret>`: the fragment is never sent to the server, and the app removes it from the URL and history after checking it with `GET /api/auth/check`. Pasting the code (or the whole link) works too. A device whose code was rotated away is told so and asked to pair again.
   5. Re-pairing (`POST /api/admin/rotate-pairing`, needs the current secret) invalidates old devices.
   - **No recovery path (decided 2026-12-08).** A lost secret can't be recovered or reset over HTTP; the only way back is wiping the DO's data and pairing again. A Cloudflare-secret recovery token was considered and rejected as extra attack surface. Don't add one without asking.
   6. Routes: `/api/version`, `/api/health` and `/api/setup` are public. `/api/admin/*` (rotate, restore) needs the bearer token but not a migrated DO, so the owner can restore after a failed migration. Every other `/api/*` route needs both; `GET /api/auth/check` (204) lets a client test its pairing.
@@ -511,6 +511,13 @@ Unpacked extensions don't auto-update, so the extension should almost never need
 ### 11.5 PWA freshness
 
 The Worker serves the PWA, so the client and API always deploy together. The service worker uses cache-busted, hashed assets. On launch it compares `/api/version` with its own build version and reloads if they differ. The offline review outbox carries `APP_VERSION`, and `/api/review` accepts outbox entries from N−1.
+
+**Implementation (2.2, `pwa/`):**
+- Workers static assets (`wrangler.jsonc` `assets`: `pwa/dist`, SPA fallback, `run_worker_first: ["/api/*"]`). Wrangler's `build.command` builds the PWA before every `wrangler deploy` and `wrangler dev`.
+- `APP_VERSION` is the root `package.json` `version`, baked into both the Worker (`worker/src/version.ts`) and the PWA (Vite `define`) at build, so they always match within one deploy. Bump it for each release.
+- Version check on launch and whenever the app returns to the foreground (an iOS home-screen app can sit suspended for days). On a mismatch it updates the service worker and reloads, at most once per server version per session, so it can't loop.
+- Service worker (`pwa/src/sw.ts`): navigations network-first with the cached shell as offline fallback; `/assets/*` cache-first; `/api/*` never cached. It learns the hashed asset names by reading the current `index.html`, and drops unused ones.
+- `_headers`: a strict CSP (`'self'` only, no inline script or style), `Referrer-Policy: no-referrer`, no-cache for `index.html` and `sw.js`, immutable `/assets/*`.
 
 ### 11.6 Testing upgrades
 

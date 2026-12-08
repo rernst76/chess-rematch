@@ -2,8 +2,8 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { CAPTURE_CONFIG, MAX_CAPTURE_PROTOCOL, MIN_CAPTURE_PROTOCOL } from './capture-config.ts';
 import { bearerToken } from './pairing.ts';
 import { isTimeZone } from './review.ts';
-import { PAIRED_PAGE, SETUP_PAGE } from './setup-page.ts';
 import { Trainer } from './trainer.ts';
+import { APP_VERSION } from './version.ts';
 
 export { Trainer };
 
@@ -49,7 +49,7 @@ const requireMigrated: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 // Served even when the DO is broken, so clients can tell which release is live.
 app.get('/api/version', (c) =>
-  c.json({ appVersion: c.env.APP_VERSION, minProtocol: MIN_CAPTURE_PROTOCOL, maxProtocol: MAX_CAPTURE_PROTOCOL }),
+  c.json({ appVersion: APP_VERSION, minProtocol: MIN_CAPTURE_PROTOCOL, maxProtocol: MAX_CAPTURE_PROTOCOL }),
 );
 
 app.get('/api/health', requireMigrated, async (c) => {
@@ -57,14 +57,10 @@ app.get('/api/health', requireMigrated, async (c) => {
   return c.json({ ok: true, schemaVersion: status.version });
 });
 
-app.get('/', async (c) => {
-  const paired = await trainerFor(c.env).isPaired();
-  return c.html(paired ? PAIRED_PAGE : SETUP_PAGE, 200, NO_STORE);
-});
-
 app.get('/api/setup', async (c) => c.json({ paired: await trainerFor(c.env).isPaired() }));
 
-// First visitor claims the instance (spec §3). The secret is returned only here, once.
+// First visitor claims the instance (spec §3), from the PWA's setup screen. The secret is returned only here, once.
+// Everything outside /api/* is the PWA, served as static assets (wrangler.jsonc `assets`).
 app.post('/api/setup', async (c) => {
   const claimed = await trainerFor(c.env).claimPairing();
   if (!claimed) return c.json({ error: 'already_paired' }, 409);
@@ -204,7 +200,7 @@ app.put('/api/settings', async (c) => {
 app.get('/api/export', async (c) => {
   const { schemaVersion, tables } = await trainerFor(c.env).exportAll();
   const exportedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  return c.json({ format: 'rematch-export', formatVersion: 1, exportedAt, appVersion: c.env.APP_VERSION, schemaVersion, tables }, 200, {
+  return c.json({ format: 'rematch-export', formatVersion: 1, exportedAt, appVersion: APP_VERSION, schemaVersion, tables }, 200, {
     'Content-Disposition': `attachment; filename="rematch-export-${exportedAt.slice(0, 10)}.json"`,
     ...NO_STORE,
   });

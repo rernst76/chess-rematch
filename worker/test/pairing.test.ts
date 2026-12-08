@@ -41,16 +41,9 @@ describe('bearerToken', () => {
 });
 
 describe('setup (first visitor claims the instance)', () => {
-  it('serves the setup page while unpaired, and stops once paired', async () => {
-    let res = await call('/');
-    expect(res.status).toBe(200);
-    expect(res.headers.get('Cache-Control')).toBe('no-store');
-    expect(await res.text()).toContain('Create pairing secret');
+  it('reports whether the instance is paired (the PWA shows its setup screen while it is not)', async () => {
     expect(await (await call('/api/setup')).json()).toEqual({ paired: false });
-
     await pair();
-    res = await call('/');
-    expect(await res.text()).not.toContain('Create pairing secret');
     expect(await (await call('/api/setup')).json()).toEqual({ paired: true });
   });
 
