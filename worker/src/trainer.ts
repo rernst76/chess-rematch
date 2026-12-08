@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
-import { bookmarkKey, readMeta, runMigrations, type MigrationState } from './migrations.ts';
+import { bookmarkKey, readMeta, runMigrations, writeMeta, type MigrationState } from './migrations.ts';
+import { digestsEqual, generateSecret, PAIRING_HASH_KEY, sha256Hex } from './pairing.ts';
 import { MIGRATIONS } from './schema.ts';
 
 /**
@@ -36,20 +37,57 @@ export class Trainer extends DurableObject<Env> {
     return this.migration.version;
   }
 
+  isPaired(): boolean {
+    return readMeta(this.ctx.storage.sql, PAIRING_HASH_KEY) !== null;
+  }
+
   /**
-   * Owner-only (wire to HTTP behind pairing auth in plan 1.7): roll the whole
+   * Claim an unpaired instance: create the pairing secret and return it. This
+   * is the only time the secret is ever returned. Returns null if already
+   * paired. Atomic: the hash is computed first, then a single INSERT OR IGNORE
+   * decides the winner, so concurrent claims can't both succeed.
+   */
+  async claimPairing(): Promise<{ secret: string } | null> {
+    const secret = generateSecret();
+    const hash = await sha256Hex(secret);
+    const cursor = this.ctx.storage.sql.exec('INSERT OR IGNORE INTO _meta (key, value) VALUES (?, ?)', PAIRING_HASH_KEY, hash);
+    return cursor.rowsWritten > 0 ? { secret } : null;
+  }
+
+  /** Owner-only: replace the secret, which unpairs every existing device. */
+  async rotatePairing(): Promise<{ secret: string }> {
+    const secret = generateSecret();
+    writeMeta(this.ctx.storage.sql, PAIRING_HASH_KEY, await sha256Hex(secret));
+    return { secret };
+  }
+
+  async verifyToken(token: string): Promise<boolean> {
+    const stored = readMeta(this.ctx.storage.sql, PAIRING_HASH_KEY);
+    if (stored === null) return false;
+    return digestsEqual(await sha256Hex(token), stored);
+  }
+
+  /**
+   * Owner-only (HTTP route behind pairing auth: POST /api/admin/restore): roll the whole
    * object back to the bookmark taken before migrating to `targetVersion`.
    * Returns a bookmark that undoes the restore. The object restarts shortly
    * after returning, and the restore applies when it comes back up.
    *
    * Not testable locally: workerd's local storage has no point-in-time recovery.
    */
-  async restoreBeforeMigration(targetVersion: number): Promise<{ undoBookmark: string }> {
+  async restoreBeforeMigration(
+    targetVersion: number,
+  ): Promise<{ ok: true; undoBookmark: string } | { ok: false; error: 'no_bookmark' | 'restore_failed'; message: string }> {
     const bookmark = readMeta(this.ctx.storage.sql, bookmarkKey(targetVersion));
-    if (!bookmark) throw new Error(`no pre-migration bookmark for v${targetVersion}`);
-    const undoBookmark = await this.ctx.storage.onNextSessionRestoreBookmark(bookmark);
+    if (!bookmark) return { ok: false, error: 'no_bookmark', message: `no pre-migration bookmark for v${targetVersion}` };
+    let undoBookmark: string;
+    try {
+      undoBookmark = await this.ctx.storage.onNextSessionRestoreBookmark(bookmark);
+    } catch (e) {
+      return { ok: false, error: 'restore_failed', message: String(e) };
+    }
     // Abort after this call has returned, so the caller still gets the undo bookmark.
     setTimeout(() => this.ctx.abort('restoring pre-migration bookmark'), 0);
-    return { undoBookmark };
+    return { ok: true, undoBookmark };
   }
 }

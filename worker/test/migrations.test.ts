@@ -8,20 +8,6 @@ import type { Trainer } from '../src/trainer.ts';
 type Storage = DurableObjectStorage;
 
 /**
- * Await an RPC call that should fail and return its error. Handing the RPC
- * promise straight to `expect().rejects` leaves workerd reporting an
- * unhandled rejection, so catch it here first.
- */
-async function rpcError(call: () => Promise<unknown>): Promise<unknown> {
-  try {
-    await call();
-  } catch (e) {
-    return e;
-  }
-  throw new Error('expected the RPC call to fail');
-}
-
-/**
  * Run `fn` against an empty DO's storage (each test name gets its own object).
  * The constructor has already applied the real migrations, so wipe them first.
  */
@@ -163,7 +149,7 @@ describe('Trainer + Worker', () => {
   });
 
   it('restore refuses a version with no bookmark', async () => {
-    expect(String(await rpcError(() => trainerFor(env, 'restore-missing').restoreBeforeMigration(7)))).toMatch(/no pre-migration bookmark/);
+    expect(await trainerFor(env, 'restore-missing').restoreBeforeMigration(7)).toMatchObject({ ok: false, error: 'no_bookmark' });
   });
 
   it('restore reaches the PITR call (local workerd has no PITR, so it stops there)', async () => {
@@ -171,6 +157,8 @@ describe('Trainer + Worker', () => {
     await runInDurableObject(stub, async (_i: Trainer, state) => {
       state.storage.sql.exec("INSERT OR REPLACE INTO _meta VALUES (?, ?)", bookmarkKey(1), await state.storage.getCurrentBookmark());
     });
-    expect(String(await rpcError(() => stub.restoreBeforeMigration(1)))).toMatch(/point-in-time recovery/);
+    const result = await stub.restoreBeforeMigration(1);
+    expect(result).toMatchObject({ ok: false, error: 'restore_failed' });
+    expect(result.ok ? '' : result.message).toMatch(/point-in-time recovery/);
   });
 });

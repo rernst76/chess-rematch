@@ -66,7 +66,7 @@ Not yet built: the PWA (`pwa/`) and the extension (`extension/`, with a `build:e
 ## Testing
 
 - Test against real fixtures in `fixtures/` (loaded with JSON imports, so they work in both Node and workerd), not invented payloads. The 1471858 puzzle (§4.4, §9) is the canonical end-to-end example: TCN `CJ69!9c6J767` → `e4d5 c8f8 g8f8 c1c8 d5d8 c8d8`, final position checkmate.
-- To test that a DO RPC call fails, catch the error yourself (see `rpcError` in `worker/test/migrations.test.ts`). Passing the RPC promise to `expect().rejects` leaves an unhandled rejection, and vitest then exits 1.
+- DO RPC methods that can fail in an expected way return a result object (`{ ok: false, error }`) instead of throwing. If you must test a throwing RPC, catch the error yourself: passing the RPC promise to `expect().rejects` leaves an unhandled rejection, and vitest then exits 1.
 - Local workerd has no point-in-time recovery: `getCurrentBookmark()` returns a dummy and `onNextSessionRestoreBookmark()` throws.
 - Anything that touches chess.com live (cookie/Cloudflare spikes) can't run in CI or in a cloud session; it needs the owner's logged-in browser. Say so and hand it off rather than faking it.
 

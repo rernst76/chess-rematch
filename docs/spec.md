@@ -84,11 +84,12 @@ The trade-off: there's no `wrangler d1 execute` console for poking at data. **Ad
   - (b) reimplementing a deploy pipeline that Cloudflare already provides;
   - (c) its own update mechanism.
 - **Pairing, not accounts.** The deployment is single-tenant, so no OAuth or Access is needed:
-  1. On first visit to the new Worker URL, a setup page generates a random pairing secret, stored with `wrangler secret`-equivalent storage or in the DO.
-  2. It shows a pairing code for the extension and a QR code for the phone.
+  1. On first visit to the new Worker URL (`GET /`), a setup page lets the first visitor claim the instance (`POST /api/setup`, decided 2026-12-08: no setup token). The secret is 32 random bytes, base64url. Only its SHA-256 is stored (DO `_meta` key `pairing_secret_sha256`), and the claim is a single `INSERT OR IGNORE`, so two simultaneous claims can't both win. Until paired, anyone who finds the URL can claim it, so the setup page tells the owner to pair right after deploying.
+  2. It shows the secret once, as a pairing code for the extension. The QR code for the phone comes with the PWA (plan 2.2); a paired PWA can show it again for another device.
   3. The extension stores `{workerUrl, secret}` and sends it as a bearer token.
   4. The PWA receives the same token from the QR code and keeps it in IndexedDB.
-  5. Re-pairing (rotating the secret) invalidates old devices.
+  5. Re-pairing (`POST /api/admin/rotate-pairing`) invalidates old devices.
+  6. Routes: `/api/version`, `/api/health` and `/api/setup` are public. `/api/admin/*` (rotate, restore) needs the bearer token but not a migrated DO, so the owner can restore after a failed migration. Every other `/api/*` route needs both; `GET /api/auth/check` (204) lets a client test its pairing.
 - **Optional later:** add a passkey for the PWA to protect against a lost phone.
 - **The DO-per-user design still holds.** A self-hosted deploy has one instance, but the same code could also run as a hosted multi-tenant service later without schema changes.
 - **Updates:** users sync their GitHub copy (or enable an update workflow); Workers Builds redeploys. The extension checks a `/api/version` endpoint and warns on a capture-format mismatch.
