@@ -3,10 +3,11 @@ import type { IngestPayload } from '../src/ingest.ts';
 import p1471858 from '../../fixtures/puzzles/1471858.json' with { type: 'json' };
 import p5117752 from '../../fixtures/puzzles/5117752.json' with { type: 'json' };
 import r3EMh8i from '../../fixtures/runs/3EMh8i.json' with { type: 'json' };
+import r68LKoL from '../../fixtures/runs/68LKoL.json' with { type: 'json' };
 import retVUz from '../../fixtures/runs/etVUz.json' with { type: 'json' };
 
 const puzzles: Record<number, { puzzle: unknown }> = { 1471858: p1471858, 5117752: p5117752 };
-const runs: Record<string, { listEntry: unknown; challengeUuid: string; view: unknown }> = { etVUz: retVUz, '3EMh8i': r3EMh8i };
+const runs: Record<string, { listEntry: unknown; challengeUuid: string; view: unknown }> = { etVUz: retVUz, '3EMh8i': r3EMh8i, '68LKoL': r68LKoL };
 
 const clone = <T>(x: unknown): T => JSON.parse(JSON.stringify(x)) as T;
 

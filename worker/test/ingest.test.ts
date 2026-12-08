@@ -209,6 +209,16 @@ describe('ingestRun', () => {
     });
   });
 
+  it('real run 68LKoL ended on time: its last puzzle comes back isComplete false and is not an encounter', async () => {
+    await withSql('ingest-68LKoL', (sql, storage) => {
+      const summary = ingest(storage, loadRunPayload('68LKoL'));
+      expect(summary).toMatchObject({ newEncounters: 16, unfinished: [675258], cardsCreated: [2030814] });
+      expect(rows(sql, 'SELECT count(*) AS n FROM run_puzzles WHERE puzzle_id = 675258')).toEqual([{ n: 0 }]);
+      expect(rows(sql, 'SELECT count(*) AS n FROM puzzles WHERE puzzle_id = 675258')).toEqual([{ n: 1 }]);
+      expect(rows(sql, 'SELECT duration_s FROM runs')).toEqual([{ duration_s: 181 }]);
+    });
+  });
+
   it('treats omitted protobuf fields as zero', async () => {
     await withSql('ingest-omitted', (sql, storage) => {
       const payload = loadRunPayload('etVUz');

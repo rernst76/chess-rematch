@@ -17,5 +17,6 @@ Real Chess.com payloads used by tests. Rules (see `CLAUDE.md`):
 | `puzzles/1471858.json` | Real. White to solve, checkmate, ends `1-0`. The canonical example (spec §4.4) |
 | `puzzles/5117752.json` | Real. Black to solve, material goal (`WinMaterialQueen`), PGN result `*` |
 | `runs/3EMh8i.json` | Real, played in the iOS app. 14 puzzles, 3 misses (3400092, 2938724, 5117752), ended on three misses at 90 s |
+| `runs/68LKoL.json` | Real, from the first extension sync. 17 puzzles, 2 misses (2030814, 675258). **Ended on time** (181 s): the last problem, 675258, is `isComplete: false` (unfinished, not an encounter) |
 | `runs/etVUz.json` | Real, played on the web. 18 puzzles, 3 misses (2551972, 1278569, 1471858), ended on three misses at 158 s. Two problems share rating 1241 |
 | `stats/get-puzzles-stats-2026-12-08.json` | Real. Includes two abandoned runs with `result`/`longestStreak` omitted (6MNACe, y9gna) and failed rated puzzles with `isPassed` omitted |
