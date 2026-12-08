@@ -161,6 +161,9 @@ app.get('/api/runs/known', async (c) => {
   return c.json(await trainerFor(c.env).knownRuns(list));
 });
 
+// Capture health from the nightly check (plan 1.10); the PWA shows it.
+app.get('/api/status/capture', async (c) => c.json(await trainerFor(c.env).captureHealth()));
+
 // ---- Export (spec §11.6) ----------------------------------------------------
 
 app.get('/api/export', async (c) => {

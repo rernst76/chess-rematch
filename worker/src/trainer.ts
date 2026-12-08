@@ -13,6 +13,7 @@ import {
 } from './ingest.ts';
 import { digestsEqual, generateSecret, PAIRING_HASH_KEY, sha256Hex } from './pairing.ts';
 import { MIGRATIONS } from './schema.ts';
+import { captureHealth, NIGHTLY_MS, nightlyCaptureCheck, recordCaptureContact, type CaptureHealth } from './health.ts';
 
 /**
  * One instance per user, SQLite-backed (spec §3). Migrations run in the
@@ -36,7 +37,26 @@ export class Trainer extends DurableObject<Env> {
       // serving 503 rather than resetting it in a loop.
       this.migration = await runMigrations(ctx.storage, MIGRATIONS);
       if (!this.migration.ok) console.error('migration failed', this.migration);
+      // The nightly alarm (capture health, later housekeeping) starts on first activation.
+      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + NIGHTLY_MS);
     });
+  }
+
+  /** Nightly jobs. Always reschedules itself; a failed job is logged, not retried in a loop. */
+  override async alarm(): Promise<void> {
+    try {
+      if (this.migration.ok) {
+        const health = nightlyCaptureCheck(this.ctx.storage.sql, new Date());
+        if (health.status === 'stale') console.warn('capture is stale', health);
+      }
+    } catch (e) {
+      console.error('nightly alarm failed', e);
+    }
+    await this.ctx.storage.setAlarm(Date.now() + NIGHTLY_MS);
+  }
+
+  captureHealth(): CaptureHealth {
+    return captureHealth(this.ctx.storage.sql, new Date());
   }
 
   migrationStatus(): MigrationState {
@@ -56,7 +76,12 @@ export class Trainer extends DurableObject<Env> {
     const valid = validateIngestPayload(payload);
     if (!valid.ok) return { ok: false, error: 'bad_payload', message: valid.error };
     try {
-      const summary = this.ctx.storage.transactionSync(() => ingestRun(this.ctx.storage.sql, valid.value));
+      const sql = this.ctx.storage.sql;
+      const summary = this.ctx.storage.transactionSync(() => {
+        const result = ingestRun(sql, valid.value);
+        recordCaptureContact(sql, new Date(), result.run === 'inserted');
+        return result;
+      });
       return { ok: true, summary };
     } catch (e) {
       console.error('ingest failed', e);
@@ -69,7 +94,13 @@ export class Trainer extends DurableObject<Env> {
     const valid = validatePuzzleObjects(body);
     if (!valid.ok) return { ok: false, error: 'bad_payload', message: valid.error };
     try {
-      return { ok: true, summary: this.ctx.storage.transactionSync(() => addPuzzleObjects(this.ctx.storage.sql, valid.value)) };
+      const sql = this.ctx.storage.sql;
+      const summary = this.ctx.storage.transactionSync(() => {
+        const result = addPuzzleObjects(sql, valid.value);
+        recordCaptureContact(sql, new Date());
+        return result;
+      });
+      return { ok: true, summary };
     } catch (e) {
       console.error('addPuzzleObjects failed', e);
       return { ok: false, error: 'ingest_failed', message: String(e) };
@@ -80,7 +111,9 @@ export class Trainer extends DurableObject<Env> {
     return pendingPuzzles(this.ctx.storage.sql, limit);
   }
 
+  /** Called at the start of every extension sync, so it doubles as the capture heartbeat. */
   knownRuns(shortUuids: string[]): { known: string[]; newestPlayedAt: string | null } {
+    recordCaptureContact(this.ctx.storage.sql, new Date());
     return knownRuns(this.ctx.storage.sql, shortUuids);
   }
 
