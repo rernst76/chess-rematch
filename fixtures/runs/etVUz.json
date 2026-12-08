@@ -1,0 +1,173 @@
+{
+  "_source": "Captured 2026-12-08 by spikes/sw-fetch (service worker, Origin rewrite), verbatim. listEntry is this run's item from recentPuzzleRushes; challengeUuid from the run page's rushId (spec §4.2); view is the challenge/view response.",
+  "listEntry": {
+    "shortUuid": "etVUz",
+    "timestamp": "2026-12-07T19:08:33Z",
+    "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+    "longestStreak": 14,
+    "highestResolvedRating": 1284,
+    "timePerPuzzle": 9,
+    "result": 15
+  },
+  "challengeUuid": "98ef43a0-f271-11f1-914e-0fc49f0c8f19",
+  "view": {
+    "isCompleted": true,
+    "type": "three_minutes",
+    "date": 1796670513,
+    "duration": 158,
+    "average": 9,
+    "rank": 12,
+    "avatarUrl": "https://www.chess.com/bundles/web/images/noavatar_l.84a92436.gif",
+    "challengeRanks": {
+      "global": 12,
+      "day": 2,
+      "week": 2
+    },
+    "problems": [
+      {
+        "initialFen": "2r2k2/1p1n2p1/2q2pQ1/3p4/P2Pp2N/p3P3/P4PPP/R5K1 w - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1740758,
+        "rating": 301,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "8/5p2/2R3p1/1P6/5p2/2np4/2k2PPP/4K3 w - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 2616364,
+        "rating": 397,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "8/p5R1/6pn/2k5/8/7P/2r2P1P/6K1 b - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 5097046,
+        "rating": 500,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "1k1R4/1p5p/1p4p1/4p1b1/Q1P1b3/PP6/2q3PP/K7 b - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 2714366,
+        "rating": 591,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "r5k1/5ppp/1p6/1Np5/1P6/8/Pn1R1PPP/6K1 b - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1096276,
+        "rating": 690,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "3q2k1/5ppp/p7/1b6/4P3/3n3P/2R3PK/8 b - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1399876,
+        "rating": 734,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "r2qk3/ppp2r2/2b1p2Q/4P3/1PB5/P5P1/2n2P1P/R1B3K1 w q -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1658172,
+        "rating": 812,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "r6Q/pp2k3/2n5/4pb2/8/2N5/PP3qPP/2KR4 w - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 2740752,
+        "rating": 900,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "rn1qkbnr/p1pppppp/b7/1p6/4P3/3B1Q2/PPPP1PPP/RNB1K1NR b KQkq -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 3834886,
+        "rating": 978,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "4k2r/ppB2ppp/5P2/P7/1P4bb/2p2r2/4R2n/RN3B1K b k -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1057062,
+        "rating": 1040,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "rnb1k2r/p3b1p1/2p5/1p2Q3/3P1pPq/1BP1pP1p/P1P4P/R1B1RNK1 w kq -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 2007930,
+        "rating": 1094,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "6k1/p1R2p1p/N3p1p1/1p6/4KP2/r7/6PP/8 w - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 3346732,
+        "rating": 1122,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "5b1r/1pQ3pp/k2p4/1NpPp1P1/2P1P2P/2N5/1r5K/4nB1R w - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1637784,
+        "rating": 1183,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "8/7k/7p/p1r3pK/P2r2N1/1P3pP1/1R3P1P/8 w - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1929396,
+        "rating": 1241,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "2kr3r/pp1n2p1/2pRqp2/7p/2P2B2/1P3Q2/P3B1P1/6K1 b - -",
+        "isPassed": false,
+        "isComplete": true,
+        "problemId": 2551972,
+        "rating": 1241,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "rnbq3r/pppp1kpp/5n2/4Q3/8/8/PPPP1PPP/RNB1K1NR w KQ -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 3391910,
+        "rating": 1286,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "5kr1/8/p3Qpr1/1p4p1/8/1P2PP2/q5PP/3R2K1 b - -",
+        "isPassed": false,
+        "isComplete": true,
+        "problemId": 1278569,
+        "rating": 1303,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - -",
+        "isPassed": false,
+        "isComplete": true,
+        "problemId": 1471858,
+        "rating": 1349,
+        "userColor": "white"
+      }
+    ]
+  }
+}

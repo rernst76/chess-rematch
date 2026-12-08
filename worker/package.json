@@ -1,0 +1,17 @@
+{
+  "name": "@rematch/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@rematch/shared": "workspace:*",
+    "hono": "^5.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.4",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}

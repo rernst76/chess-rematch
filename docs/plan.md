@@ -1,0 +1,92 @@
+# Rematch: Work Plan
+
+Breaks [`spec.md`](spec.md) §8 into tasks. Status: `todo` / `doing` / `done` / `blocked`. **[Ryan]** means it needs Ryan's logged-in Brave or phone and can't be done by an agent in the cloud.
+
+## Decisions (settled 2026-12-07, folded into the spec)
+
+| # | Question | Decision |
+|---|---|---|
+| D1 | Auth in v1 | **Pairing secret** from day one. Cloudflare Access is optional and never required (§3). |
+| D2 | Schema version | ~~`PRAGMA user_version`~~ blocked in DO SQLite (`SQLITE_AUTH`, found in 1.1). **`_meta.schema_version` row**, updated in the same transaction as each migration (§11.2). |
+| D3 | `parser_version` columns and `_meta` table | **In migration v1** (§5). |
+| D4 | Repo layout and tooling | pnpm workspaces: `worker/`, `pwa/`, `extension/`, `packages/shared/`; root `wrangler.jsonc`; vitest; Hono. |
+| D5 | License | **AGPL-3.0.** |
+| D6 | Repeat Rush encounters | First miss creates a card. After that, every Rush encounter is an FSRS review: **miss = Again (lapse), pass = Good** (§5 `reviews.source='rush'`, §6.1 step 5). |
+| D7 | Personal IDs in docs | Scrubbed; username and playerId are discovered from the signed-in page (task 0.3). |
+
+## Phase 0: Spikes and open items (§7)
+
+Everything depends on 0.1. Do it before writing much extension code.
+
+| ID | Task | Who | Done when | Status |
+|---|---|---|---|---|
+| 0.1 | Minimal MV3 spike extension: from the background service worker, `fetch` `GetPuzzlesStats`, one run page, `challenge/view`, one puzzle page. Log status + first 200 chars. | Agent builds, **[Ryan]** runs | All four return real data from the service worker, or we know which ones need the content-script/background-tab fallback (§6.1) | done: all requests work from the worker; the stats POST needs the Origin-rewrite session rule (spec §6.1) |
+| 0.2 | Pin the long-UUID regex: print ~150 chars around the known UUID in `/puzzles/rush/{user}/etVUz` HTML | **[Ryan]** via 0.1 spike | Exact regex committed to the capture config, tested on 2+ saved run pages | done: `rushId:\s*'(uuid)'` (spec §4.2), confirmed on two run pages (`etVUz`, `3EMh8i`) |
+| 0.3 | Find where the signed-in page exposes username + playerId | **[Ryan]** via 0.1 spike | Extraction rule committed; no hard-coded IDs | done: `/home` `"username"` + `"uuid"` (spec §4.1) |
+| 0.4 | Confirm a phone-app run shows up in `recentPuzzleRushes` | **[Ryan]** | Seen in the list | done: iOS run `3EMh8i` appeared within ~3 min |
+| 0.5 | Confirm fetching a puzzle page doesn't record an attempt | **[Ryan]** | `recentCustomPuzzles` unchanged after a fetch | done: no attempt or view recorded (spec §4.4) |
+| 0.6 | Save sanitized fixtures: stats response, 2 run pages, 2 `challenge/view`, puzzle objects for all §9 puzzles (and one with a promotion, if found) | **[Ryan]** captures, agent sanitizes | Files in `fixtures/` with no cookies or tokens | done: stats, runs `3EMh8i` + `etVUz`, puzzles 1471858 + 5117752. Still wanted when one turns up: a promotion puzzle (for 1.2) |
+| 0.7 | Other Rush modes (5-min, survival): `type`/`typeCode` values | **[Ryan]**, low priority | Values recorded in spec §7 | todo |
+
+## Phase 1: Capture → Worker → DO
+
+Tasks 1.1–1.6 need no chess.com access and can start in parallel with Phase 0, working from the spec's example payloads until 0.6 lands.
+
+| ID | Task | Depends on | Done when | Status |
+|---|---|---|---|---|
+| 1.1 | Scaffold: pnpm workspaces, TS strict, vitest + `@cloudflare/vitest-plugin` (renamed from `vitest-pool-workers`), root `wrangler.jsonc` with `Trainer` (`new_sqlite_classes`), CI (types check + typecheck + test) | D4 | `pnpm test` green in CI on an empty DO test | done (static assets deferred to the PWA, 2.2) |
+| 1.2 | `packages/shared`: TCN decoder (JS port of §4.4) | 1.1 | 1471858 decodes to the §4.4 UCI line; promotion case tested once a fixture exists | done; promotion tested against the community spec + chess.js only, real promotion fixture still wanted (0.6) |
+| 1.3 | PGN parsing: setup move, solution UCI, `PuzzleThemes`, `PuzzleGoals`, per-move annotations; cross-check against TCN | 1.2 | 1471858 parsed fully; mismatch with TCN is a loud error | done; tested on real 1471858 and 5117752 |
+| 1.4 | DO migration runner (§11.2): `_meta.schema_version`, PITR bookmark in `_meta`, `transactionSync`, 503 on failure, restore endpoint | 1.1 | Tests: fresh DO, already-current DO, failing migration rolls back and serves 503 | done (`worker/src/migrations.ts`). Restore is a DO RPC; its HTTP route waits for pairing auth (1.7). PITR restore can't run in local workerd, so verify it on the first real deploy |
+| 1.5 | Migration v1: §5 schema + `parser_version` + `_meta` (D3) | 1.4 | Schema created; theme miss-rate query from §5 runs | todo |
+| 1.6 | Ingest pipeline in the DO: `ingest({run, view, puzzles})` → upsert `runs`, `run_puzzles`, `puzzles`, `puzzle_themes`; create `cards` for first misses; record later Rush encounters as `source='rush'` reviews (D6); idempotent | 1.3, 1.5, ts-fsrs | Re-ingesting the same payload changes nothing; fixture run `etVUz` yields 3 cards; a second run containing one of them as a pass adds a Good review | todo |
+| 1.7 | Worker routing + pairing auth (D1): setup page, pairing secret, bearer check, `idFromName` routing | 1.1 | Unpaired → setup page; wrong token → 401; paired → DO | todo |
+| 1.8 | API: `POST /api/ingest` (with `X-Capture-Protocol` → 426), `GET /api/version`, `GET /api/capture-config`, `GET /api/runs/known` (so the extension can skip known runs), `GET /api/export` | 1.6, 1.7 | Endpoint tests pass | todo |
+| 1.9 | Extension: options page (Worker URL + pairing code), Origin-rewrite DNR session rule registered on startup/install and before each sync (spec §6.1), alarm every 4 h + on startup, "Sync now" popup, recipe from `/api/capture-config`, 1 req/s throttle, backoff, shape check → "!" badge, gap check badge, outbox for 426/offline | 0.1, 1.8 | Unit tests on the sync loop with mocked fetch | todo |
+| 1.10 | Nightly DO alarm: "no ingest in 48 h" flag (surfaced in the PWA for now; push/email later) | 1.6 | Alarm test | todo |
+| 1.11 | **Acceptance [Ryan]:** play on the phone, wait for sync | 1.9, 0.4 | Run is in `runs`/`run_puzzles`, misses have PGN + solution, gap check works | todo |
+
+## Phase 2: Review PWA
+
+| ID | Task | Depends on | Done when | Status |
+|---|---|---|---|---|
+| 2.1 | DO RPC + API: `getDue()` (new-card cap, default 10/day), `recordReview()` (ts-fsrs, stores review row + card state with `fsrs_lib` version) | 1.6 | Tests: due ordering, new cap, FSRS state persists | todo |
+| 2.2 | PWA shell: Vite, pairing via QR → token in IndexedDB, manifest + service worker, version check + reload (§11.5) | 1.7 | Installs to iOS home screen, paired | todo |
+| 2.3 | Card player: chessground board oriented to `user_color`, animate setup move, user plays solution, auto-play replies, stop at first wrong move | 2.2, 1.3 | Plays 1471858 correctly end to end | todo |
+| 2.4 | Auto-grading by time (Again / >15 s Hard / 5–15 s Good / <5 s Easy, configurable) + card back with annotated alternatives | 2.3, 2.1 | Grade matches thresholds in tests | todo |
+| 2.5 | Offline: cache the due queue, local review outbox, sync on reconnect; `/api/review` accepts N−1 outbox entries | 2.4 | Airplane-mode review syncs later | todo |
+| 2.6 | **Acceptance [Ryan]:** review today's due cards on the phone | 2.5 | Works for a week of daily use | todo |
+
+## Phase 3: Tagging + dashboard
+
+| ID | Task | Done when | Status |
+|---|---|---|---|
+| 3.1 | Stats API: miss rate by theme (≥5 seen), due by theme, trend over time | Matches hand-computed fixture values | todo |
+| 3.2 | Dashboard view in the PWA | Visible on phone | todo |
+| 3.3 | Reprocessing alarm: rebuild rows with stale `parser_version` from `raw_json`, ~200 per tick (§11.3) | Bumping `PARSER_VERSION` rebuilds without touching reviews | todo |
+| 3.4 | Optional local Python script: lichess-puzzler tagger → writes `puzzle_themes` with `source='lichess'` via API | Untagged puzzles get Lichess themes | todo |
+
+## Upgrade machinery (§11), alongside Phase 1
+
+Required before anyone other than Ryan deploys.
+
+| ID | Task | Status |
+|---|---|---|
+| U.1 | `APP_VERSION` baked in at build; `/api/version` reports `{appVersion, minProtocol, maxProtocol}` | todo |
+| U.2 | Fixture DO database per release + CI that upgrades from every prior fixture (§11.6) | todo |
+| U.3 | `.github/workflows/upstream-update.yml` (weekly, release tags only, optional `AUTO_MERGE`) | todo |
+| U.4 | Daily upstream-release check via DO alarm + PWA banner | todo |
+| U.5 | Deploy button works end to end on a fresh Cloudflare account; README `OWNER` placeholder filled | todo |
+
+## Later
+
+- Phase 4: Lichess theme-extension deck (CC0 puzzle DB, 1150–1450 band) for the weakest 2–3 themes.
+- Phase 5: puzzles from Ryan's own rapid games via `lichess-puzzler/generator`.
+- Passkey for the PWA; push/email for the gap alert; FSRS parameter fitting after a few hundred reviews.
+
+## Suggested order
+
+1. **Now:** build the 0.1 spike extension; Ryan runs it. In parallel, an agent does 1.1 → 1.2 → 1.3 and 1.4 → 1.5.
+2. Ryan captures fixtures (0.2, 0.3, 0.6); swap them into the tests.
+3. 1.6 → 1.7 → 1.8 → 1.9, then the phone acceptance test (1.11).
+4. Phase 2, with U.1–U.2 landing before the first tagged release.

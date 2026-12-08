@@ -1,0 +1,14 @@
+{
+  "_source": "Captured 2026-12-08 by spikes/sw-fetch (service worker, Origin rewrite), verbatim. Signed-in puzzle page object (spec §4.4).",
+  "puzzle": {
+    "id": 5117752,
+    "initialFen": "8/6kp/4ppp1/8/B3q3/6P1/5PKP/Q7 w - - 0 1",
+    "tcnMoveList": "ofChfmha",
+    "colorOfUser": "black",
+    "rating": 1214,
+    "passRate": 78.6,
+    "attemptCount": 252,
+    "pgn": "[SetUp \"1\"]\n[FEN \"8/6kp/4ppp1/8/B3q3/6P1/5PKP/Q7 w - - 0 1\"]\n[ChessExplanationEngineVersion \"Explanation Engine 1.220.28\"]\n[BestPitchAlternative \"+4.34: 1...Kg1 2.Qc4 Be8 3.Qe4 h4\"]\n[SecondBestPitchAlternative \"+3.71: 1...Kh3 2.h5 Qd1 3.g5 Bc2\"]\n[PuzzleGoals \"WinMaterialQueen\"]\n[PuzzleThemes \"EndgameTactics,Skewer\"]\n[PuzzleID \"MTQzNDE2NTIxNTk4MjI2Nzc5Mg==-g2f1\"]\n\n1. Kf1 { blunder } { Qh1+: -7.28, Qc4+: 4.4 } 1... Qh1+ { greatFind } { Ke2: -7.28 } 2. Ke2 { forced } { Qxa1: -7.28, Qxh2: 2.26 } 2... Qxa1 { best } { Bc2: -7.28, Bd1: -7.38 } *",
+    "targetSeconds": 26
+  }
+}

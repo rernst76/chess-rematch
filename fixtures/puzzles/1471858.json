@@ -1,0 +1,14 @@
+{
+  "_source": "Captured 2026-12-08 by spikes/sw-fetch (service worker, Origin rewrite), verbatim. Signed-in puzzle page object (spec §4.4). Replaces the earlier copy transcribed from the spec; PGN and TCN were identical.",
+  "puzzle": {
+    "id": 1471858,
+    "initialFen": "2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1",
+    "tcnMoveList": "CJ69!9c6J767",
+    "colorOfUser": "white",
+    "rating": 1349,
+    "passRate": 70.4,
+    "attemptCount": 23045,
+    "pgn": "[SetUp \"1\"]\n[FEN \"2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1\"]\n[ChessExplanationEngineVersion \"Explanation Engine 1.220.4\"]\n[BestPitchAlternative \"-7.5: 1.Qxe1+ Rxe1 2.Rxc8 Rd1 3.Bf6 f4\"]\n[SecondBestPitchAlternative \"-3.91: 1.Qa8 Qxa8 2.Rxa8 Rc6 3.h6 Ra1\"]\n[PuzzleGoals \"Checkmate\"]\n[PuzzleThemes \"MateIn3Plus,BackRankMate\"]\n[PuzzleID \"OTE4NjkzODMxMDM1OTY2NjAyOQ==-e4d5\"]\n\n1... Qd5 { mistake } { Qxf8+: M5, Re8: 0 } 2. Qxf8+ { brilliant } { Kxf8: M4 } 2... Kxf8 { forced } { Rc8+: M3, Rcd1: -6.47 } 3. Rc8+ { greatFind } { Qd8: M2 } 3... Qd8 { forced } { Rxd8#: M1, Rec1: -4.78 } 4. Rxd8# { best } 1-0",
+    "targetSeconds": 36
+  }
+}

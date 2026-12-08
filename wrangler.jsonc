@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chess-rematch",
+  "main": "worker/src/index.ts",
+  // Bump deliberately, in its own release (spec §11.6).
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [{ "name": "TRAINER", "class_name": "Trainer" }]
+  },
+  // APPEND-ONLY. Never rename or delete the Trainer class (spec §11.2).
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Trainer"] }],
+  "vars": { "APP_VERSION": "0.0.0" }
+}

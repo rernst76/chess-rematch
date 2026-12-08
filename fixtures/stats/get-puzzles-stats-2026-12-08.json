@@ -1,0 +1,1004 @@
+{
+  "_source": "Captured 2026-12-08 by spikes/sw-fetch (service worker, Origin rewrite), verbatim. GetPuzzlesStats response (spec §4.1); contains no username or playerId.",
+  "response": {
+    "puzzlesRating": {
+      "rating": 1419,
+      "ratingDiff": 121,
+      "historicalStats": [
+        {
+          "timestamp": "2026-09-09T07:00:00Z",
+          "stat": 1298
+        },
+        {
+          "timestamp": "2026-09-21T07:00:00Z",
+          "stat": 1293
+        },
+        {
+          "timestamp": "2026-09-22T07:00:00Z",
+          "stat": 1310
+        },
+        {
+          "timestamp": "2026-09-24T07:00:00Z",
+          "stat": 1325
+        },
+        {
+          "timestamp": "2026-09-25T07:00:00Z",
+          "stat": 1317
+        },
+        {
+          "timestamp": "2026-09-27T07:00:00Z",
+          "stat": 1317
+        },
+        {
+          "timestamp": "2026-09-28T07:00:00Z",
+          "stat": 1325
+        },
+        {
+          "timestamp": "2026-10-01T07:00:00Z",
+          "stat": 1327
+        },
+        {
+          "timestamp": "2026-10-02T07:00:00Z",
+          "stat": 1323
+        },
+        {
+          "timestamp": "2026-11-25T08:00:00Z",
+          "stat": 1306
+        },
+        {
+          "timestamp": "2026-11-27T08:00:00Z",
+          "stat": 1384
+        },
+        {
+          "timestamp": "2026-11-28T08:00:00Z",
+          "stat": 1408
+        },
+        {
+          "timestamp": "2026-11-29T08:00:00Z",
+          "stat": 1392
+        },
+        {
+          "timestamp": "2026-12-02T08:00:00Z",
+          "stat": 1395
+        },
+        {
+          "timestamp": "2026-12-03T08:00:00Z",
+          "stat": 1375
+        },
+        {
+          "timestamp": "2026-12-04T08:00:00Z",
+          "stat": 1383
+        },
+        {
+          "timestamp": "2026-12-05T08:00:00Z",
+          "stat": 1377
+        },
+        {
+          "timestamp": "2026-12-06T08:00:00Z",
+          "stat": 1389
+        },
+        {
+          "timestamp": "2026-12-07T08:00:00Z",
+          "stat": 1416
+        },
+        {
+          "timestamp": "2026-12-08T08:00:00Z",
+          "stat": 1419
+        }
+      ],
+      "totalCount": 158
+    },
+    "globalPercentile": 82.2,
+    "globalRank": 8211533,
+    "puzzlesStats": {
+      "totalPuzzleCount": 158,
+      "totalCorrectCount": 128,
+      "totalIncorrectCount": 30,
+      "highestRating": 1419,
+      "highestRatingDate": "2026-12-08T12:28:33Z",
+      "ratedTrainingTime": 3039,
+      "historicalPuzzleStats": [
+        {
+          "timestamp": "2026-09-08T11:31:47Z",
+          "ratingHigh": 1298,
+          "ratingOpen": 1298,
+          "ratingClose": 1298
+        },
+        {
+          "timestamp": "2026-09-21T07:00:00Z",
+          "ratingHigh": 1302,
+          "ratingOpen": 1298,
+          "ratingClose": 1293,
+          "totalAttempts": 9,
+          "totalFailed": 2,
+          "totalPassed": 7,
+          "timeSpent": 115
+        },
+        {
+          "timestamp": "2026-09-22T07:00:00Z",
+          "ratingHigh": 1310,
+          "ratingOpen": 1293,
+          "ratingClose": 1310,
+          "totalAttempts": 8,
+          "totalFailed": 1,
+          "totalPassed": 7,
+          "timeSpent": 124
+        },
+        {
+          "timestamp": "2026-09-24T07:00:00Z",
+          "ratingHigh": 1325,
+          "ratingOpen": 1310,
+          "ratingClose": 1325,
+          "totalAttempts": 3,
+          "totalPassed": 3,
+          "timeSpent": 53
+        },
+        {
+          "timestamp": "2026-09-25T07:00:00Z",
+          "ratingHigh": 1326,
+          "ratingOpen": 1325,
+          "ratingClose": 1317,
+          "totalAttempts": 6,
+          "totalFailed": 2,
+          "totalPassed": 4,
+          "timeSpent": 145
+        },
+        {
+          "timestamp": "2026-09-27T07:00:00Z",
+          "ratingHigh": 1327,
+          "ratingOpen": 1317,
+          "ratingClose": 1317,
+          "totalAttempts": 14,
+          "totalFailed": 3,
+          "totalPassed": 11,
+          "timeSpent": 249
+        },
+        {
+          "timestamp": "2026-09-28T07:00:00Z",
+          "ratingHigh": 1325,
+          "ratingOpen": 1317,
+          "ratingClose": 1325,
+          "totalAttempts": 3,
+          "totalPassed": 3,
+          "timeSpent": 34
+        },
+        {
+          "timestamp": "2026-10-01T07:00:00Z",
+          "ratingHigh": 1333,
+          "ratingOpen": 1325,
+          "ratingClose": 1327,
+          "totalAttempts": 5,
+          "totalFailed": 1,
+          "totalPassed": 4,
+          "timeSpent": 104
+        },
+        {
+          "timestamp": "2026-10-02T07:00:00Z",
+          "ratingHigh": 1330,
+          "ratingOpen": 1327,
+          "ratingClose": 1323,
+          "totalAttempts": 4,
+          "totalFailed": 1,
+          "totalPassed": 3,
+          "timeSpent": 42
+        },
+        {
+          "timestamp": "2026-11-25T08:00:00Z",
+          "ratingHigh": 1327,
+          "ratingOpen": 1323,
+          "ratingClose": 1306,
+          "totalAttempts": 6,
+          "totalFailed": 2,
+          "totalPassed": 4,
+          "timeSpent": 116
+        },
+        {
+          "timestamp": "2026-11-27T08:00:00Z",
+          "ratingHigh": 1390,
+          "ratingOpen": 1306,
+          "ratingClose": 1384,
+          "totalAttempts": 25,
+          "totalFailed": 3,
+          "totalPassed": 22,
+          "timeSpent": 585
+        },
+        {
+          "timestamp": "2026-11-28T08:00:00Z",
+          "ratingHigh": 1417,
+          "ratingOpen": 1384,
+          "ratingClose": 1408,
+          "totalAttempts": 42,
+          "totalFailed": 8,
+          "totalPassed": 34,
+          "timeSpent": 746
+        },
+        {
+          "timestamp": "2026-11-29T08:00:00Z",
+          "ratingHigh": 1418,
+          "ratingOpen": 1408,
+          "ratingClose": 1392,
+          "totalAttempts": 5,
+          "totalFailed": 2,
+          "totalPassed": 3,
+          "timeSpent": 166
+        },
+        {
+          "timestamp": "2026-12-02T08:00:00Z",
+          "ratingHigh": 1395,
+          "ratingOpen": 1392,
+          "ratingClose": 1395,
+          "totalAttempts": 1,
+          "totalPassed": 1,
+          "timeSpent": 11
+        },
+        {
+          "timestamp": "2026-12-03T08:00:00Z",
+          "ratingHigh": 1401,
+          "ratingOpen": 1395,
+          "ratingClose": 1375,
+          "totalAttempts": 4,
+          "totalFailed": 2,
+          "totalPassed": 2,
+          "timeSpent": 102
+        },
+        {
+          "timestamp": "2026-12-04T08:00:00Z",
+          "ratingHigh": 1383,
+          "ratingOpen": 1375,
+          "ratingClose": 1383,
+          "totalAttempts": 3,
+          "totalPassed": 3,
+          "timeSpent": 27
+        },
+        {
+          "timestamp": "2026-12-05T08:00:00Z",
+          "ratingHigh": 1395,
+          "ratingOpen": 1383,
+          "ratingClose": 1377,
+          "totalAttempts": 7,
+          "totalFailed": 2,
+          "totalPassed": 5,
+          "timeSpent": 138
+        },
+        {
+          "timestamp": "2026-12-06T08:00:00Z",
+          "ratingHigh": 1389,
+          "ratingOpen": 1377,
+          "ratingClose": 1389,
+          "totalAttempts": 4,
+          "totalPassed": 4,
+          "timeSpent": 49
+        },
+        {
+          "timestamp": "2026-12-07T08:00:00Z",
+          "ratingHigh": 1416,
+          "ratingOpen": 1389,
+          "ratingClose": 1416,
+          "totalAttempts": 8,
+          "totalFailed": 1,
+          "totalPassed": 7,
+          "timeSpent": 206
+        },
+        {
+          "timestamp": "2026-12-08T08:00:00Z",
+          "ratingHigh": 1419,
+          "ratingOpen": 1416,
+          "ratingClose": 1419,
+          "totalAttempts": 1,
+          "totalPassed": 1,
+          "timeSpent": 27
+        }
+      ],
+      "highestRatingSolved": 1590,
+      "highestRatingSolvedDate": "2026-11-28T01:39:43Z",
+      "highestStreak": 24,
+      "highestStreakDate": "2026-08-18T17:36:44Z"
+    },
+    "puzzlesAttempts": {
+      "recentRatedPuzzles": [
+        {
+          "timestamp": "2026-12-08T12:28:33Z",
+          "puzzleId": 3175674,
+          "puzzleRating": 1188,
+          "moveCount": 3,
+          "correctMoveCount": 3,
+          "targetSolveTime": 28,
+          "averageSolveTime": 28,
+          "userSolveTime": 27,
+          "userPuzzleRating": 1419,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "8/6p1/5pk1/B7/n7/r1P2RKP/8/8 b - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-07T18:56:52Z",
+          "puzzleId": 3929092,
+          "puzzleRating": 1176,
+          "moveCount": 2,
+          "correctMoveCount": 2,
+          "targetSolveTime": 20,
+          "averageSolveTime": 14,
+          "userSolveTime": 6,
+          "userPuzzleRating": 1416,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "r2q1rk1/pp3ppp/2pbb3/8/3Q4/8/PPPP2PP/RNB1KB1R w KQ -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-07T18:56:30Z",
+          "puzzleId": 3461186,
+          "puzzleRating": 1109,
+          "moveCount": 3,
+          "correctMoveCount": 3,
+          "targetSolveTime": 26,
+          "averageSolveTime": 19,
+          "userSolveTime": 24,
+          "userPuzzleRating": 1413,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "r6k/6p1/3p1p1p/4q3/8/3R3P/5PP1/1Q4K1 w - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-07T18:56:03Z",
+          "puzzleId": 1581994,
+          "puzzleRating": 1112,
+          "moveCount": 1,
+          "correctMoveCount": 1,
+          "targetSolveTime": 10,
+          "averageSolveTime": 7,
+          "userSolveTime": 7,
+          "userPuzzleRating": 1410,
+          "userRatingDiff": 2,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r1bqk3/ppp3Qp/8/3np3/2Bn4/8/PPPP2PP/R1BK4 b q -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-07T18:52:57Z",
+          "puzzleId": 1852166,
+          "puzzleRating": 1569,
+          "moveCount": 3,
+          "targetSolveTime": 42,
+          "averageSolveTime": 33,
+          "userSolveTime": 76,
+          "userPuzzleRating": 1408,
+          "userRatingDiff": -5,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r4rk1/ppp2pp1/2np1q1p/8/2BBP1b1/5N2/PP3PPP/R2Q1RK1 b - -"
+        },
+        {
+          "timestamp": "2026-12-07T18:51:38Z",
+          "puzzleId": 28769,
+          "puzzleRating": 1452,
+          "moveCount": 2,
+          "correctMoveCount": 2,
+          "targetSolveTime": 27,
+          "averageSolveTime": 37,
+          "userSolveTime": 18,
+          "userPuzzleRating": 1413,
+          "userRatingDiff": 9,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "3R1nk1/5rp1/4Q3/4B3/3p1P2/8/6P1/4q1K1 w - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-07T18:51:07Z",
+          "puzzleId": 3681112,
+          "puzzleRating": 1309,
+          "moveCount": 2,
+          "correctMoveCount": 2,
+          "targetSolveTime": 24,
+          "averageSolveTime": 19,
+          "userSolveTime": 19,
+          "userPuzzleRating": 1404,
+          "userRatingDiff": 6,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "3r2k1/5ppp/5b2/qp1B4/3pPP2/2r4P/P2Q2P1/2R2R1K w - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-07T18:50:45Z",
+          "puzzleId": 2840097,
+          "puzzleRating": 1242,
+          "moveCount": 1,
+          "correctMoveCount": 1,
+          "targetSolveTime": 12,
+          "averageSolveTime": 10,
+          "userSolveTime": 40,
+          "userPuzzleRating": 1398,
+          "userRatingDiff": 5,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r2qkb1B/pp6/2p5/7p/8/8/PPPNBK2/3R1R2 b q -",
+          "isPassed": true,
+          "score": 76.6667
+        },
+        {
+          "timestamp": "2026-12-07T18:49:59Z",
+          "puzzleId": 3090066,
+          "puzzleRating": 1165,
+          "moveCount": 2,
+          "correctMoveCount": 2,
+          "targetSolveTime": 20,
+          "averageSolveTime": 35,
+          "userSolveTime": 16,
+          "userPuzzleRating": 1393,
+          "userRatingDiff": 4,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r1bqk2r/ppp2ppp/5n2/3Pp3/1b2P3/2NQ4/PPP1N1PP/R3KB1R b KQkq -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-06T17:47:17Z",
+          "puzzleId": 1658016,
+          "puzzleRating": 1153,
+          "moveCount": 1,
+          "correctMoveCount": 1,
+          "targetSolveTime": 11,
+          "averageSolveTime": 14,
+          "userSolveTime": 3,
+          "userPuzzleRating": 1389,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "8/2q2p1k/7P/4pRQ1/2Pb2p1/3P4/4K3/1r6 b - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-06T17:47:03Z",
+          "puzzleId": 1865318,
+          "puzzleRating": 1162,
+          "moveCount": 3,
+          "correctMoveCount": 3,
+          "targetSolveTime": 28,
+          "averageSolveTime": 16,
+          "userSolveTime": 12,
+          "userPuzzleRating": 1386,
+          "userRatingDiff": 4,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "8/4kp2/1PP5/4p3/4P3/3P4/3K4/r7 b - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-06T17:46:32Z",
+          "puzzleId": 2761498,
+          "puzzleRating": 1087,
+          "moveCount": 1,
+          "correctMoveCount": 1,
+          "targetSolveTime": 10,
+          "averageSolveTime": 31,
+          "userSolveTime": 19,
+          "userPuzzleRating": 1382,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "r1b3k1/pppp1ppp/5n2/3r4/3P4/2P2P2/PP3KPP/RNB4R w - -",
+          "isPassed": true,
+          "score": 91
+        },
+        {
+          "timestamp": "2026-12-06T17:46:08Z",
+          "puzzleId": 161292,
+          "puzzleRating": 1059,
+          "moveCount": 1,
+          "correctMoveCount": 1,
+          "targetSolveTime": 10,
+          "averageSolveTime": 21,
+          "userSolveTime": 15,
+          "userPuzzleRating": 1379,
+          "userRatingDiff": 2,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r3r2k/pp3ppP/1n6/4N3/2pPQPq1/P1P1P1Bb/7P/R4RK1 b - -",
+          "isPassed": true,
+          "score": 95
+        },
+        {
+          "timestamp": "2026-12-06T02:07:35Z",
+          "puzzleId": 3928920,
+          "puzzleRating": 1128,
+          "moveCount": 2,
+          "targetSolveTime": 19,
+          "averageSolveTime": 16,
+          "userSolveTime": 9,
+          "userPuzzleRating": 1377,
+          "userRatingDiff": -13,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r4rk1/ppp3pp/3b1p2/Q7/3Pq3/2P4P/PP1K3P/R4B1R b - -"
+        },
+        {
+          "timestamp": "2026-12-06T02:07:21Z",
+          "puzzleId": 3587196,
+          "puzzleRating": 1088,
+          "moveCount": 2,
+          "correctMoveCount": 2,
+          "targetSolveTime": 18,
+          "averageSolveTime": 13,
+          "userSolveTime": 6,
+          "userPuzzleRating": 1390,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "7k/2p4p/3p2pb/4p3/4P3/2P2N2/P1P2QPP/2q3K1 w - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-06T02:07:10Z",
+          "puzzleId": 2711354,
+          "puzzleRating": 1083,
+          "moveCount": 1,
+          "correctMoveCount": 1,
+          "targetSolveTime": 10,
+          "averageSolveTime": 14,
+          "userSolveTime": 14,
+          "userPuzzleRating": 1387,
+          "userRatingDiff": 2,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "1k1r1r2/pbpp2p1/1p2p3/1B2n1Bp/4q3/1PQ4P/P4PP1/R4R1K w - -",
+          "isPassed": true,
+          "score": 96
+        },
+        {
+          "timestamp": "2026-12-06T02:05:55Z",
+          "puzzleId": 3358318,
+          "puzzleRating": 1316,
+          "moveCount": 2,
+          "targetSolveTime": 24,
+          "averageSolveTime": 22,
+          "userSolveTime": 32,
+          "userPuzzleRating": 1385,
+          "userRatingDiff": -10,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "5rk1/p1p1rppp/8/6q1/4P3/2P5/PP2QPPP/R2R2K1 w - -"
+        },
+        {
+          "timestamp": "2026-12-06T02:05:13Z",
+          "puzzleId": 3931842,
+          "puzzleRating": 1278,
+          "moveCount": 4,
+          "correctMoveCount": 4,
+          "targetSolveTime": 39,
+          "averageSolveTime": 29,
+          "userSolveTime": 53,
+          "userPuzzleRating": 1395,
+          "userRatingDiff": 5,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "2k5/pp3R2/2pnp2P/2b3K1/8/8/P6P/8 w - -",
+          "isPassed": true,
+          "score": 96.4103
+        },
+        {
+          "timestamp": "2026-12-06T02:04:17Z",
+          "puzzleId": 1302805,
+          "puzzleRating": 1201,
+          "moveCount": 4,
+          "correctMoveCount": 4,
+          "targetSolveTime": 37,
+          "averageSolveTime": 16,
+          "userSolveTime": 18,
+          "userPuzzleRating": 1390,
+          "userRatingDiff": 4,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "8/p3Kp2/1p4p1/4P3/1p4kP/8/1PP5/8 b - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-06T02:03:57Z",
+          "puzzleId": 1585064,
+          "puzzleRating": 1161,
+          "moveCount": 1,
+          "correctMoveCount": 1,
+          "targetSolveTime": 11,
+          "averageSolveTime": 15,
+          "userSolveTime": 6,
+          "userPuzzleRating": 1386,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "1kn2Q1N/2p4p/p7/1pKN4/3P4/8/PPP4q/8 w - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-05T00:08:41Z",
+          "puzzleId": 3182448,
+          "puzzleRating": 1099,
+          "moveCount": 2,
+          "correctMoveCount": 2,
+          "targetSolveTime": 19,
+          "averageSolveTime": 34,
+          "userSolveTime": 9,
+          "userPuzzleRating": 1383,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r3kr2/1p2q2p/p3p1b1/2ppn1P1/Q7/N1P5/PP2NP2/R3KBR1 b Qq -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-05T00:08:28Z",
+          "puzzleId": 3719342,
+          "puzzleRating": 1089,
+          "moveCount": 2,
+          "correctMoveCount": 2,
+          "targetSolveTime": 19,
+          "averageSolveTime": 12,
+          "userSolveTime": 6,
+          "userPuzzleRating": 1380,
+          "userRatingDiff": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r4rk1/pbp2ppp/1p3n2/3q4/3N4/P2B4/2P2PPP/R1BQK2R b KQ -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-05T00:08:19Z",
+          "puzzleId": 2332294,
+          "puzzleRating": 1050,
+          "moveCount": 2,
+          "correctMoveCount": 2,
+          "targetSolveTime": 18,
+          "averageSolveTime": 11,
+          "userSolveTime": 12,
+          "userPuzzleRating": 1377,
+          "userRatingDiff": 2,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "1k1r4/2p5/8/7P/6P1/1p1q1P2/8/2Q3RK w - -",
+          "isPassed": true,
+          "score": 100
+        },
+        {
+          "timestamp": "2026-12-03T19:55:46Z",
+          "puzzleId": 5120186,
+          "puzzleRating": 1107,
+          "moveCount": 2,
+          "targetSolveTime": 18,
+          "averageSolveTime": 11,
+          "userSolveTime": 23,
+          "userPuzzleRating": 1375,
+          "userRatingDiff": -13,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "N7/q4k1p/3p4/1K3p2/1P3P2/4PQ2/7P/5B2 w - -"
+        },
+        {
+          "timestamp": "2026-12-03T19:55:13Z",
+          "puzzleId": 2585562,
+          "puzzleRating": 1155,
+          "moveCount": 1,
+          "targetSolveTime": 11,
+          "averageSolveTime": 10,
+          "userSolveTime": 9,
+          "userPuzzleRating": 1388,
+          "userRatingDiff": -13,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r7/p3k1R1/1qp1p3/3pP3/Q2Pb1P1/P1P1P2r/8/5RK1 b - -"
+        }
+      ],
+      "recentCustomPuzzles": [
+        {
+          "timestamp": "2026-12-07T19:16:56Z",
+          "puzzleId": 1471858,
+          "puzzleRating": 1349,
+          "labeledTags": "Mate in 3+, Back Rank Mate",
+          "outcome": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - -"
+        },
+        {
+          "timestamp": "2026-12-07T19:12:03Z",
+          "puzzleId": 1471858,
+          "puzzleRating": 1349,
+          "labeledTags": "Mate in 3+, Back Rank Mate",
+          "outcome": 2,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - -"
+        },
+        {
+          "timestamp": "2026-12-07T19:03:58Z",
+          "puzzleId": 1483648,
+          "puzzleRating": 1225,
+          "labeledTags": "Mate in 3+, Back Rank Mate",
+          "outcome": 3,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "3r1rk1/2p2qpp/pp1bp3/6B1/2P1Q2P/3R4/P1P2PP1/3R2K1 w - -"
+        },
+        {
+          "timestamp": "2026-12-07T19:03:02Z",
+          "puzzleId": 2256586,
+          "puzzleRating": 1185,
+          "outcome": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "5rk1/pQ2R1p1/7p/5p2/4n2K/2P3P1/PP5P/5q2 b - -"
+        },
+        {
+          "timestamp": "2026-12-07T19:02:24Z",
+          "puzzleId": 2544342,
+          "puzzleRating": 832,
+          "labeledTags": "Mate in 1",
+          "outcome": 3,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "r4Bk1/1bp2ppp/p3p3/4N1q1/3P4/P3p3/1PP3PP/R2Q1RK1 w - -"
+        },
+        {
+          "timestamp": "2026-12-07T19:02:06Z",
+          "puzzleId": 2544342,
+          "puzzleRating": 832,
+          "labeledTags": "Mate in 1",
+          "outcome": 3,
+          "userPosition": "COLOR_BLACK",
+          "fen3": "r4Bk1/1bp2ppp/p3p3/4N1q1/3P4/P3p3/1PP3PP/R2Q1RK1 w - -"
+        },
+        {
+          "timestamp": "2026-08-17T01:29:25Z",
+          "puzzleId": 531958,
+          "puzzleRating": 1364,
+          "outcome": 2,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "rn3rk1/pp2bppp/2p2q2/6B1/8/2P2P2/PP2QP1P/RN2K1R1 b Q -"
+        },
+        {
+          "timestamp": "2026-08-17T01:27:17Z",
+          "puzzleId": 1481168,
+          "puzzleRating": 1340,
+          "labeledTags": "Mate in 3+",
+          "outcome": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r1bq2kr/pppp3n/2n5/4Q1bB/4P3/2N5/PPP2PPP/R3K2R b KQ -"
+        },
+        {
+          "timestamp": "2026-08-17T01:26:06Z",
+          "puzzleId": 1893344,
+          "puzzleRating": 1265,
+          "outcome": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "3r1r1k/ppp1R2p/8/3p2P1/5b2/3P4/PPP5/1K3B1R b - -"
+        },
+        {
+          "timestamp": "2026-08-16T17:55:36Z",
+          "puzzleId": 2057872,
+          "puzzleRating": 1341,
+          "outcome": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r2q1rk1/p3bp1p/n1p1b1p1/3p4/NP6/3B4/1BPP1P1N/R3QRK1 b - -"
+        },
+        {
+          "timestamp": "2026-08-16T17:54:57Z",
+          "puzzleId": 2057872,
+          "puzzleRating": 1341,
+          "outcome": 3,
+          "userPosition": "COLOR_WHITE",
+          "fen3": "r2q1rk1/p3bp1p/n1p1b1p1/3p4/NP6/3B4/1BPP1P1N/R3QRK1 b - -"
+        }
+      ],
+      "recentPuzzleRushes": [
+        {
+          "shortUuid": "3EMh8i",
+          "timestamp": "2026-12-08T12:28:47Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 11,
+          "highestResolvedRating": 1055,
+          "timePerPuzzle": 6,
+          "result": 11
+        },
+        {
+          "shortUuid": "etVUz",
+          "timestamp": "2026-12-07T19:08:33Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 14,
+          "highestResolvedRating": 1284,
+          "timePerPuzzle": 9,
+          "result": 15
+        },
+        {
+          "shortUuid": "68LKoL",
+          "timestamp": "2026-12-07T19:04:49Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 15,
+          "highestResolvedRating": 1235,
+          "timePerPuzzle": 11,
+          "result": 15
+        },
+        {
+          "shortUuid": "4KpCS2",
+          "timestamp": "2026-12-07T18:58:57Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 6,
+          "highestResolvedRating": 1130,
+          "timePerPuzzle": 10,
+          "result": 11
+        },
+        {
+          "shortUuid": "6ZE4TQ",
+          "timestamp": "2026-12-06T02:13:20Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 16,
+          "highestResolvedRating": 1291,
+          "timePerPuzzle": 10,
+          "result": 16
+        },
+        {
+          "shortUuid": "6MNACe",
+          "timestamp": "2026-12-06T02:12:53Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "timePerPuzzle": 10
+        },
+        {
+          "shortUuid": "huujU",
+          "timestamp": "2026-12-06T02:07:53Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 10,
+          "highestResolvedRating": 1104,
+          "timePerPuzzle": 12,
+          "result": 11
+        },
+        {
+          "shortUuid": "4r8q4S",
+          "timestamp": "2026-12-05T00:18:36Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 9,
+          "highestResolvedRating": 1273,
+          "timePerPuzzle": 9,
+          "result": 14
+        },
+        {
+          "shortUuid": "635FfU",
+          "timestamp": "2026-12-05T00:13:03Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 9,
+          "highestResolvedRating": 1290,
+          "timePerPuzzle": 11,
+          "result": 14
+        },
+        {
+          "shortUuid": "22YwLa",
+          "timestamp": "2026-12-03T19:59:41Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 9,
+          "highestResolvedRating": 1289,
+          "timePerPuzzle": 10,
+          "result": 15
+        },
+        {
+          "shortUuid": "7BUC2r",
+          "timestamp": "2026-12-03T19:55:58Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 6,
+          "highestResolvedRating": 1225,
+          "timePerPuzzle": 8,
+          "result": 12
+        },
+        {
+          "shortUuid": "4EohvE",
+          "timestamp": "2026-12-03T01:04:30Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 9,
+          "highestResolvedRating": 1277,
+          "timePerPuzzle": 10,
+          "result": 14
+        },
+        {
+          "shortUuid": "ZszyC",
+          "timestamp": "2026-12-03T00:56:44Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 12,
+          "highestResolvedRating": 1347,
+          "timePerPuzzle": 9,
+          "result": 16
+        },
+        {
+          "shortUuid": "CZvnz",
+          "timestamp": "2026-12-03T00:52:56Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 12,
+          "highestResolvedRating": 1345,
+          "timePerPuzzle": 9,
+          "result": 18
+        },
+        {
+          "shortUuid": "3RH4gE",
+          "timestamp": "2026-12-02T17:54:53Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 7,
+          "highestResolvedRating": 1247,
+          "timePerPuzzle": 12,
+          "result": 13
+        },
+        {
+          "shortUuid": "6USarS",
+          "timestamp": "2026-12-02T17:47:18Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 8,
+          "highestResolvedRating": 1286,
+          "timePerPuzzle": 8,
+          "result": 15
+        },
+        {
+          "shortUuid": "vjxTG",
+          "timestamp": "2026-12-02T02:57:42Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 15,
+          "highestResolvedRating": 1248,
+          "timePerPuzzle": 11,
+          "result": 15
+        },
+        {
+          "shortUuid": "6U5WPG",
+          "timestamp": "2026-12-02T02:54:18Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 8,
+          "highestResolvedRating": 1145,
+          "timePerPuzzle": 13,
+          "result": 11
+        },
+        {
+          "shortUuid": "y9gna",
+          "timestamp": "2026-12-02T02:54:08Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "timePerPuzzle": 6
+        },
+        {
+          "shortUuid": "43Unqc",
+          "timestamp": "2026-12-01T14:10:15Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 6,
+          "highestResolvedRating": 1305,
+          "timePerPuzzle": 10,
+          "result": 15
+        },
+        {
+          "shortUuid": "3kTnFG",
+          "timestamp": "2026-11-30T19:11:24Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 10,
+          "highestResolvedRating": 1286,
+          "timePerPuzzle": 11,
+          "result": 14
+        },
+        {
+          "shortUuid": "238cNA",
+          "timestamp": "2026-11-30T19:06:00Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 12,
+          "highestResolvedRating": 1117,
+          "timePerPuzzle": 12,
+          "result": 12
+        },
+        {
+          "shortUuid": "7D6Kk2",
+          "timestamp": "2026-11-30T14:06:59Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 11,
+          "highestResolvedRating": 1239,
+          "timePerPuzzle": 10,
+          "result": 12
+        },
+        {
+          "shortUuid": "5whwHx",
+          "timestamp": "2026-11-30T14:01:17Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 12,
+          "highestResolvedRating": 1105,
+          "timePerPuzzle": 12,
+          "result": 12
+        },
+        {
+          "shortUuid": "5u7TYr",
+          "timestamp": "2026-11-30T13:57:33Z",
+          "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+          "longestStreak": 5,
+          "highestResolvedRating": 972,
+          "timePerPuzzle": 13,
+          "result": 8
+        }
+      ]
+    }
+  }
+}

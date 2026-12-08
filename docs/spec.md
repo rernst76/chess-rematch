@@ -1,0 +1,498 @@
+# Chess Rematch: Design Spec
+
+**Name:** Rematch. **Repo:** `chess-rematch`. **Tagline:** spaced-repetition review of the tactics you miss in timed puzzle runs.
+
+Naming rule: never use "Chess.com" or "Puzzle Rush" in the product name, repo name, extension name or store listing. Both are Chess.com trademarks, and using them suggests an official affiliation. Refer to Chess.com only descriptively in docs, e.g. "works with your Chess.com account". Suggested identifiers:
+- extension name "Rematch Capture";
+- Worker name `chess-rematch`;
+- DO class `Trainer`;
+- PWA title "Rematch".
+
+Status: design only, nothing built yet. Endpoints were confirmed from two sanitized HAR captures of Ryan's logged-in Chess.com session (Brave, 2026-12-07). Items marked **OPEN** still need confirming.
+
+## 1. Goal
+
+Automatically collect every puzzle Ryan misses in Chess.com Puzzle Rush, whether he plays on his phone or the web. Tag each one by theme, then review the misses on his phone on a spaced-repetition (FSRS) schedule, with time pressure, so that recurring weak patterns get drilled until they become automatic.
+
+What success looks like:
+- Every missed Rush puzzle ends up in the deck within about 24 hours, with no manual steps.
+- Reviews happen on the phone: play the move on a board, get timed, and the card is graded automatically.
+- A dashboard shows the miss rate by theme, so the weak motifs are visible.
+
+## 2. Constraints
+
+- **There is no official API** for Rush runs. The public API (`api.chess.com/pub/player/{u}/stats`) only returns best and daily scores. Everything below uses Chess.com's undocumented internal endpoints, which can break without warning.
+- **Cloudflare bot protection.** The built-in browser in the Claude desktop app failed the Cloudflare check. Server-side scraping (curl, headless Chrome, cloud jobs) will very likely be blocked as well. Capture has to run inside Ryan's real, logged-in Brave session.
+- **25-run window.** Chess.com only exposes the 25 most recent runs. At 3–5 runs a day that's roughly a week, so syncing at least once a day is required.
+- **Phone runs.** Ryan plays mostly in the Chess.com phone app. Run history is stored on Chess.com's servers, so runs played in the app should appear in the same list (**OPEN**: see §7).
+- **Terms of service.** Personal use only: his own data, low request rate, and no redistribution of Chess.com puzzles.
+- **Don't store or pass around session cookies.** All requests ride on the browser's existing session.
+
+## 3. Architecture
+
+```
+Chess.com app (phone) ──plays──► Chess.com servers (last 25 runs)
+                                          │
+  Brave extension (Mac, MV3) ◄────────────┘  chrome.alarms, every ~4h
+      1. list runs   2. run details   3. PGN per puzzle
+                │
+                ▼
+      POST /api/ingest  (Bearer pairing secret)
+                │
+                ▼
+   ┌─ Cloudflare ──────────────────────────────────────────────────┐
+   │  Worker (router + auth + static assets)                       │
+   │    resolves user → idFromName(userId) → that user's DO         │
+   │    /*  → review PWA static assets                              │
+   │                                                                │
+   │  Durable Object class `Trainer`, ONE INSTANCE PER USER         │
+   │    SQLite storage: schema in §5 (runs, puzzles, cards, ...)    │
+   │    RPC: ingest(), getDue(), recordReview(), stats()            │
+   │    alarm(): nightly gap check / housekeeping for that user     │
+   │                                                                │
+   │  Pairing-secret bearer auth on /api/* (v1)                     │
+   └────────────────────────────────────────────────────────────────┘
+                ▲
+      Review PWA (phone home screen): chessground + chess.js + ts-fsrs
+```
+
+| Component | Tech | Notes |
+|---|---|---|
+| Capture | Brave/Chrome MV3 extension, TypeScript | Background service worker with `chrome.alarms`; `host_permissions: https://www.chess.com/*`. Sends raw captured JSON to `/api/ingest` |
+| API + hosting | One Cloudflare Worker with static assets | Hono or plain `fetch` routing. Handles auth, resolves the user and forwards to that user's Durable Object via RPC. Serves the PWA from the same origin, so there's no CORS |
+| Store | **Durable Object per user, SQLite-backed** (`new_sqlite_classes` migration) | Schema in §5 runs inside each DO. Schema version is the `_meta` row `schema_version`, with migrations applied in the DO constructor under `blockConcurrencyWhile` (§11.2). v1 has exactly one instance (`idFromName("owner")`) |
+| Auth | **Pairing secret** (decided 2026-12-07) | Single-tenant deploy; a setup page generates a random secret that the extension and PWA send as a bearer token (see "Pairing, not accounts" below). Cloudflare Access is optional: an owner may put it in front as an extra layer, but the app never depends on it |
+| Enrichment | Inside the Worker at ingest time | chess.js PGN parse, `[PuzzleThemes]`/`[PuzzleGoals]` extraction. No Python in v1; the Lichess tagger (Python) is a later, optional local script that writes back via the API |
+| Scheduled jobs | DO `alarm()` per user | **Not for capture.** Cloudflare has no chess.com session, and chess.com's bot protection would almost certainly block requests from Cloudflare's servers. Use alarms for a nightly gap check ("no ingest in 48 h" → push or email) and housekeeping |
+| Review | PWA (Vite + chessground + chess.js + ts-fsrs) | Built into the Worker's static assets; installed to the iOS home screen |
+
+**Why a Durable Object per user (not D1):** sharing with other people is a realistic future, and one DO per user is the standard way to give every user their own isolated data on Cloudflare:
+- Each user gets their own SQLite database, so no `user_id` column is needed on every table and nothing can leak between users.
+- Deleting or exporting a user is one object.
+- Load spreads across users automatically.
+- The schema is identical whether there's one user or many.
+- Going from one user to many later is an auth change, not a data migration.
+
+The trade-off: there's no `wrangler d1 execute` console for poking at data. **Add a `GET /api/admin/query` endpoint** (read-only SQL against your own DO, owner only) or a `/api/export` that dumps JSON, so tuning the theme stats stays easy.
+
+**Puzzle data stays per user, deliberately.** Puzzles look like shared data, and a single shared catalog (in D1) would avoid fetching the same puzzle twice across users. Don't do that: it would mean storing Chess.com's puzzle content once and serving it to other users, which is redistribution. Keeping each user's puzzles in their own DO, fetched with their own session, keeps it "your own data". Only add D1 for anonymous, aggregate-only stats if those are ever wanted.
+
+**Sharing model: self-hosted, each user deploys their own instance (preferred).** Rather than running a multi-user service, publish the repo and let each user deploy a private copy to *their own* Cloudflare account. No one else's data ever passes through Ryan's infrastructure, no Chess.com content is redistributed, and each user acts only on their own account at their own risk.
+
+- **Deploy with Cloudflare's "Deploy to Cloudflare" button, not with the extension holding an API token.** The button copies the repo into the user's GitHub, provisions the resources declared in the Wrangler config, deploys, and sets up Workers Builds so pushes to their copy redeploy automatically. The alternative, having the extension call the Cloudflare API to upload the Worker, DO migrations and static assets, would require:
+  - (a) a long-lived Cloudflare token with Workers-edit rights sitting in extension storage, a high-value secret inside an extension that already holds a chess.com session;
+  - (b) reimplementing a deploy pipeline that Cloudflare already provides;
+  - (c) its own update mechanism.
+- **Pairing, not accounts.** The deployment is single-tenant, so no OAuth or Access is needed:
+  1. On first visit to the new Worker URL, a setup page generates a random pairing secret, stored with `wrangler secret`-equivalent storage or in the DO.
+  2. It shows a pairing code for the extension and a QR code for the phone.
+  3. The extension stores `{workerUrl, secret}` and sends it as a bearer token.
+  4. The PWA receives the same token from the QR code and keeps it in IndexedDB.
+  5. Re-pairing (rotating the secret) invalidates old devices.
+- **Optional later:** add a passkey for the PWA to protect against a lost phone.
+- **The DO-per-user design still holds.** A self-hosted deploy has one instance, but the same code could also run as a hosted multi-tenant service later without schema changes.
+- **Updates:** users sync their GitHub copy (or enable an update workflow); Workers Builds redeploys. The extension checks a `/api/version` endpoint and warns on a capture-format mismatch.
+- **Extension distribution:** GitHub releases and "load unpacked" keep this low-profile. A Chrome Web Store listing for a Chess.com scraper is more visible and subject to store review.
+
+**If instead it became a hosted multi-user service** (not preferred):
+1. **Auth:** Access works for a small group of invited users. Beyond that, use real OAuth and per-user API tokens for the extension.
+2. **Configuration:** the extension discovers playerId and username from the signed-in page instead of having them hard-coded. (Needed in the self-hosted model too.)
+3. **Terms of service:** you would be operating a service that ingests Chess.com data for others. That's a meaningfully bigger exposure than self-hosting.
+
+**Ingest contract:** the extension stays thin. It sends `{run, view, puzzles:[{id, puzzleObj}]}` exactly as Chess.com returned them, and the Worker does all the parsing. If Chess.com changes a format, the fix then goes in one place (the Worker), and the raw payloads are kept (`raw_json` columns) so they can be parsed again.
+
+## 4. Confirmed endpoints
+
+All are same-origin `https://www.chess.com`, authenticated by the browser session cookie. The sanitized HARs showed no auth headers beyond the cookie.
+
+### 4.1 List recent runs: `GetPuzzlesStats` (Connect RPC, JSON)
+
+```
+POST /service/stats/chesscom.stats.v1.StatsService/GetPuzzlesStats
+content-type: application/json
+connect-protocol-version: 1
+x-client-version: Web1_0
+accept: application/json, text/plain, */*
+
+{"playerId":"<player-uuid>","timeWindow":"TIME_WINDOW_90_DAYS"}
+```
+
+`playerId` is the user's internal Chess.com UUID. Don't hard-code it. **Discovery: CONFIRMED (spike, 2026-12-08).** `GET /home` (signed in) has an inline `context = {...}` object whose `user` holds exactly one `"username":"…"` and one `"uuid":"…"` (the playerId). Pinned regexes: `/"username":"([\w-]+)"/` and `/"uuid":"([0-9a-f-]{36})"/`; take the first match and treat zero matches as breakage.
+
+The relevant part of the response is `puzzlesAttempts`:
+
+```jsonc
+{
+  "recentPuzzleRushes": [            // last 25 runs, newest first
+    { "shortUuid": "etVUz", "timestamp": "2026-12-07T19:08:33Z",
+      "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+      "result": 15,                  // score; key ABSENT when the score is 0 (abandoned runs)
+      "longestStreak": 14, "highestResolvedRating": 1284, "timePerPuzzle": 9 }
+  ],
+  "recentRatedPuzzles": [            // last 25 rated (non-Rush) puzzles
+    { "puzzleId": 3929092, "puzzleRating": 1174, "moveCount": 2, "correctMoveCount": 2,
+      "targetSolveTime": 20, "averageSolveTime": 14, "userSolveTime": 6,
+      "userPosition": "COLOR_BLACK", "fen3": "r2q1rk1/... w KQ -",
+      "isPassed": true }             // isPassed ABSENT when false
+  ],
+  "recentCustomPuzzles": [           // puzzles opened outside Rush, e.g. reviewing a miss
+    { "puzzleId": 1471858, "puzzleRating": 1349,
+      "labeledTags": "Mate in 3+, Back Rank Mate",   // Chess.com theme tags; key absent if untagged
+      "outcome": 3, "userPosition": "COLOR_WHITE",
+      "fen3": "2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - -" }
+  ]
+}
+```
+
+Watch for this: protobuf-JSON leaves out fields that hold default values (`false`, `0`), so treat a missing field as the default.
+
+### 4.2 Run details: `challenge/view` (REST, JSON)
+
+```
+GET /callback/tactics/challenge/view?challengeId=98ef43a0-f271-11f1-914e-0fc49f0c8f19
+```
+
+```jsonc
+{
+  "isCompleted": true, "type": "three_minutes", "date": 1796670513,
+  "duration": 158, "average": 9,
+  "problems": [
+    { "problemId": 1471858, "rating": 1349,
+      "initialFen": "2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - -",  // BEFORE the opponent's setup move
+      "userColor": "white", "isPassed": false, "isComplete": true }
+  ]
+}
+```
+
+- `initialFen` is the position **before** the opponent's setup move. The side to move in it is the opponent, and `userColor` is the solver.
+- The response contains no solution moves, no per-puzzle time and no record of what Ryan played. That's why §4.4 is needed.
+- This endpoint **only takes the long UUID**. `challengeId=etVUz` returns 404. The run list (§4.1) only gives `shortUuid`.
+- **Mapping: CONFIRMED, regex pinned (spike, 2026-12-08).** The HTML of `GET /puzzles/rush/{username}/{shortUuid}` holds about 10 UUIDs (theme IDs, playerId, third-party keys), but the long UUID appears exactly once, as an inline JS property: `rushId: '98ef43a0-f271-11f1-914e-0fc49f0c8f19',`. Pinned regex: `/rushId:\s*'([0-9a-f-]{36})'/`. Exactly one match is required; anything else is breakage.
+
+### 4.3 Other endpoints seen (not needed for v1)
+
+- `GET /callback/tactics/challenge/stats/user?typeCode=three_minutes` → `{"bestScores":{"global":18,"day":15,"week":15}}`
+- `GET /callback/tactics/stats/user` → puzzle rating, streaks, and totals for the puzzle path
+- Public puzzle page `GET /puzzles/problem/{id}`, signed out: the meta description has the rating and average time, a "practice" link carries the FEN, and the board image is at `/share/puzzle/default/{id}`. No solution is shown.
+
+### 4.4 Solution moves, themes and annotations: signed-in puzzle page (CONFIRMED)
+
+The solution can't be rebuilt from the engine. In 1471858, 11 different Black setup moves all leave White with a forced mate, so Chess.com's actual moves are required.
+
+**What the PGN-download HAR showed:** clicking PGN or share makes **no network request for moves**. The PGN is built in the browser from puzzle data the signed-in page already holds. The share modal then posts that data to render a GIF:
+
+```
+POST /callback/game/dyn-gif
+{"tcn":"CJ69!9c6J767","flip":0,"isChess960":0,
+ "initialSetup":"2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1"}
+```
+
+`tcn` is Chess.com's compact move encoding: 2 characters per move, covering the setup move followed by the full solution. Decoded and verified with python-chess for 1471858:
+
+```
+...Qd5  Qxf8+ Kxf8  Rc8+ Qd8  Rxd8#      (UCI: e4d5 c8f8 g8f8 c1c8 d5d8 c8d8; final position is checkmate)
+```
+
+TCN decoder, verified on the example above:
+
+```python
+T = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?{~}(^)[_]@#$,./&-*++="
+# square index i: file = i % 8, rank = i // 8  (a1=0 'a', b1=1 'b', ..., h8=63 '9')
+for each pair (c1, c2):
+    f, t = T.index(c1), T.index(c2)
+    if t > 63:                      # promotion: piece = "qnrbkp"[(t-64)//3]; direction = (t-1)%3 - 1
+        promo = "qnrbkp"[(t - 64) // 3]
+        t = f + (8 if white_moving else -8) + ((t - 1) % 3) - 1
+    move = (f -> t, promo)
+```
+
+The promotion branch follows the community-documented TCN spec but hasn't been tested against real data yet. Add a fixture with a promotion. The JS port is about 15 lines.
+
+**What the signed-out puzzle page embeds** (an inline script on `/puzzles/problem/{id}`; no moves, no tags):
+
+```js
+puzzle: {"id":1278569,"initialFen":"5kr1/8/p3Qpr1/1p4p1/8/1P2PP2/q5PP/3R2K1 b - - 0 1",
+         "colorOfUser":"white","rating":1303,"passRate":73.4,"attemptCount":20080,"targetSeconds":36}
+```
+
+`passRate` and `attemptCount` are live counters (1471858 went from 70.5 % / 23029 to 70.4 % / 23045 in a day), so ingest overwrites them with the latest values. `targetSeconds` is a useful extra: Chess.com's own target solve time, which could set a per-puzzle "Good" threshold in the review app.
+
+**Signed-in puzzle page: CONFIRMED.** When the page is fetched in the signed-in session, the same inline object adds `tcnMoveList` and a **fully annotated PGN**. It takes one GET per puzzle and needs no solving UI:
+
+```
+fetch('/puzzles/problem/{id}') → HTML; extract with  /puzzle: (\{.*?\}),\s*\w+:/  then JSON.parse
+```
+
+```jsonc
+{
+  "id": 1471858,
+  "initialFen": "2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1",
+  "tcnMoveList": "CJ69!9c6J767",
+  "colorOfUser": "white", "rating": 1349, "passRate": 70.5, "attemptCount": 23029,
+  "targetSeconds": 36,
+  "pgn": "[SetUp \"1\"]\n[FEN \"2Q2rk1/...\"]\n[ChessExplanationEngineVersion \"Explanation Engine 1.220.4\"]\n[BestPitchAlternative \"-7.5: 1.Qxe1+ Rxe1 2.Rxc8 Rd1 3.Bf6 f4\"]\n[SecondBestPitchAlternative \"-3.91: 1.Qa8 Qxa8 2.Rxa8 Rc6 3.h6 Ra1\"]\n[PuzzleGoals \"Checkmate\"]\n[PuzzleThemes \"MateIn3Plus,BackRankMate\"]\n[PuzzleID \"OTE4NjkzODMxMDM1OTY2NjAyOQ==-e4d5\"]\n\n1... Qd5 { mistake } { Qxf8+: M5, Re8: 0 } 2. Qxf8+ { brilliant } { Kxf8: M4 } 2... Kxf8 { forced } { Rc8+: M3, Rcd1: -6.47 } 3. Rc8+ { greatFind } { Qd8: M2 } 3... Qd8 { forced } { Rxd8#: M1, Rec1: -4.78 } 4. Rxd8# { best } 1-0"
+}
+```
+
+What the PGN gives us:
+- **Machine-readable themes:** the `PuzzleThemes` header (`MateIn3Plus,BackRankMate`). Use it as the main tag source; the Lichess tagger is now optional.
+- **Goal:** the `PuzzleGoals` header (`Checkmate`, presumably also material-win goals).
+- **The setup move and solution in SAN.** Parse the mainline with chess.js; `tcnMoveList` is a cross-check. The TCN decoder above is only a fallback.
+- **Per-move annotations:** move quality (`mistake`/`brilliant`/`greatFind`/`forced`/`best`) plus engine evaluations of the main alternatives at each move (e.g. at move 2, `Rcd1: -6.47`). These are good material for the back of the card: "the tempting alternative and why it fails".
+- **`BestPitchAlternative`:** what happens if the opponent doesn't blunder. This is context only; don't show it while solving.
+- **Eval sign (confirmed 2026-12-08):** evaluations are from White's point of view, whoever is to move. In 5117752 (Black to solve), Black's winning `Qh1+` is `-7.28`; in 1471858, White's mate is `M5`. Flip the sign for a Black solver when showing "why the alternative fails".
+- **Result:** mate puzzles end `1-0`/`0-1`; material puzzles end `*` (5117752, goal `WinMaterialQueen`).
+
+**Confirmed (spike, 2026-12-08):** fetching a puzzle page doesn't record an attempt or a view. 2551972 was in neither `recentRatedPuzzles` nor `recentCustomPuzzles` before or after the fetch.
+
+## 5. Data model (SQLite inside each user's Durable Object)
+
+Times are ISO-8601 `TEXT` (UTC), booleans are `INTEGER` 0/1, and structured values are JSON `TEXT`. Themes get their own table so "miss rate by theme" is a plain join.
+
+```sql
+CREATE TABLE runs (
+  short_uuid TEXT PRIMARY KEY,
+  challenge_uuid TEXT UNIQUE,              -- resolved per §4.2
+  played_at TEXT, type TEXT,
+  score INTEGER, longest_streak INTEGER, highest_resolved_rating INTEGER,
+  time_per_puzzle INTEGER, duration_s INTEGER,
+  raw_json TEXT,                            -- list entry + challenge/view response, verbatim
+  parser_version INTEGER,                   -- §11.3
+  captured_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+
+CREATE TABLE puzzles (                      -- one row per Chess.com puzzle, shared across runs
+  puzzle_id INTEGER PRIMARY KEY,
+  rating INTEGER, initial_fen TEXT, user_color TEXT,
+  setup_move_uci TEXT, solution_uci TEXT,   -- JSON array, from PGN mainline (tcn as cross-check)
+  pgn TEXT,                                 -- full annotated PGN (move quality + alternative evals)
+  tcn_move_list TEXT,
+  cc_goal TEXT,                             -- PGN [PuzzleGoals], e.g. Checkmate
+  target_seconds INTEGER, pass_rate REAL, attempt_count INTEGER,
+  raw_json TEXT,                            -- the page's puzzle object, verbatim
+  parser_version INTEGER,                   -- §11.3
+  enriched_at TEXT
+);
+
+CREATE TABLE puzzle_themes (                -- normalized from [PuzzleThemes] (+ lichess tagger later)
+  puzzle_id INTEGER REFERENCES puzzles, theme TEXT, source TEXT DEFAULT 'chesscom',
+  PRIMARY KEY (puzzle_id, theme, source)
+);
+
+CREATE TABLE run_puzzles (                  -- every puzzle seen in every run, passed or not
+  short_uuid TEXT REFERENCES runs, puzzle_id INTEGER REFERENCES puzzles,
+  position INTEGER, is_passed INTEGER,
+  PRIMARY KEY (short_uuid, puzzle_id)
+);
+
+CREATE TABLE cards (                        -- FSRS state; one card per missed puzzle
+  puzzle_id INTEGER PRIMARY KEY REFERENCES puzzles,
+  source TEXT DEFAULT 'rush_miss',          -- later: 'lichess_theme', 'own_game'
+  fsrs TEXT,                                -- JSON ts-fsrs Card: due, stability, difficulty, reps, lapses, state...
+  due TEXT, suspended INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX cards_due ON cards(due) WHERE suspended = 0;
+
+CREATE TABLE reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, puzzle_id INTEGER REFERENCES cards,
+  reviewed_at TEXT, rating INTEGER,         -- 1 Again, 2 Hard, 3 Good, 4 Easy
+  source TEXT DEFAULT 'pwa',                -- 'pwa' (played in the review app) | 'rush' (seen again in a Rush run, §6.1)
+  short_uuid TEXT REFERENCES runs,          -- set when source = 'rush'; UNIQUE with puzzle_id keeps re-ingest idempotent
+  solve_ms INTEGER, correct INTEGER, first_wrong_move_uci TEXT,
+  UNIQUE (puzzle_id, short_uuid)
+);
+
+CREATE TABLE _meta (                        -- key/value: pre-migration PITR bookmarks, pairing secret, last ingest, upstream version cache
+  key TEXT PRIMARY KEY, value TEXT
+);
+```
+
+Schema version is the `_meta` row `key = 'schema_version'` (§11.2). `PRAGMA user_version` was the first choice, but DO SQLite rejects it (and `schema_version`, `application_id`) with `SQLITE_AUTH` (found 2026-12-08). `parser_version` and `_meta` are part of migration v1.
+
+**Foreign keys are enforced.** DO SQLite has `PRAGMA foreign_keys` on by default, so the `REFERENCES` clauses above are real constraints. Ingest must write parents first: `runs` and `puzzles` before `run_puzzles`, `cards` before `reviews`.
+
+Miss rate by theme:
+
+```sql
+SELECT t.theme, COUNT(*) AS seen, SUM(1 - rp.is_passed) AS missed,
+       ROUND(1.0 * SUM(1 - rp.is_passed) / COUNT(*), 3) AS miss_rate
+FROM run_puzzles rp JOIN puzzle_themes t USING (puzzle_id)
+GROUP BY t.theme HAVING seen >= 5 ORDER BY miss_rate DESC;
+```
+
+**Store every puzzle from a run, not just the misses.** That gives a denominator: the miss rate for a theme is misses with that tag divided by all puzzles seen with that tag. Counting misses alone would just show which themes come up most often. It costs about 15–20 PGN fetches per run, which is fine.
+
+## 6. Component behavior
+
+### 6.1 Capture (extension)
+
+On `chrome.alarms` every 4 hours, and also on browser startup:
+1. Call `GetPuzzlesStats` and collect the `shortUuid`s that aren't already in `runs`.
+2. **Gap check:** if the oldest of the 25 returned runs is newer than the newest run already stored, some runs fell out of the window. Record that and show a badge on the extension.
+3. For each new run, fetch `/puzzles/rush/{username}/{shortUuid}` (username discovered from the signed-in page) and extract its `challenge_uuid` (§4.2). Then call `challenge/view` and upsert `runs` and `run_puzzles`.
+4. For each `puzzle_id` that isn't in `puzzles` yet, fetch `/puzzles/problem/{id}` (§4.4) and parse the `puzzle: {...}` object out of the HTML. From its `pgn`, take the setup move, the solution, `PuzzleThemes` and `PuzzleGoals`, then upsert. Keep `targetSeconds`, `passRate`, `tcnMoveList` and the raw PGN.
+5. **Cards and Rush encounters** (in the Worker, at ingest; decided 2026-12-07):
+   - The first time a puzzle is missed, create a new `cards` row (FSRS state New, due now).
+   - Every later Rush encounter of a puzzle that already has a card is recorded as an FSRS review with `source='rush'` and `short_uuid` set: a **miss is Again** (a lapse), a **pass is Good**. Rush gives no per-puzzle time, so `solve_ms` is null and a pass is never upgraded to Easy.
+   - The run that created the card doesn't also review it.
+   - Apply encounters in `played_at` order. FSRS needs reviews in time order, so an encounter older than the card's latest review (a late backfill) is stored but not applied to the card state.
+   - The `UNIQUE (puzzle_id, short_uuid)` constraint makes re-ingesting a run a no-op.
+6. Throttle to at most about 1 request per second, and back off on 429 or 403.
+7. **Detect breakage:** if a response doesn't match the expected shape, or returns HTML (a Cloudflare challenge page), stop the sync, set the badge to "!" and log the raw response.
+
+**Spike result: CONFIRMED (2026-12-08, Brave).** All capture runs in the background service worker; no chess.com tab is needed.
+- Every GET (run page, `challenge/view`, signed-in puzzle page, `/home`) carries the session and gets through Cloudflare as is.
+- The `GetPuzzlesStats` POST returns a bare 403 (empty body, no challenge page) when it carries `Origin: chrome-extension://…`. It returns 200 once a `declarativeNetRequest` **session rule** sets `Origin: https://www.chess.com` and `Referer: https://www.chess.com/puzzles/rush` on the worker's own requests (`condition: {urlFilter: "|https://www.chess.com/", tabIds: [-1], resourceTypes: ["xmlhttprequest","other"]}`).
+- It must be a session rule: `tabIds` isn't allowed in static rulesets. Session rules are cleared on browser restart, so the extension re-registers the rule in `runtime.onStartup` / `onInstalled` and before every sync. Permission: `declarativeNetRequestWithHostAccess`.
+- `tabIds: [-1]` keeps the rule off the user's own chess.com tabs.
+- Fallback if this ever stops working: run only `GetPuzzlesStats` via `chrome.scripting.executeScript` in a chess.com tab, which also worked in the spike.
+
+Manual backstop: a "Sync now" button in the extension popup.
+
+### 6.2 Enrichment
+
+- **v1:** Chess.com themes from the PGN `[PuzzleThemes]` header, plus PGN parsing with chess.js. No engine needed. On the card back, show the annotated alternatives from the PGN comments (e.g. "Rcd1? −6.47").
+- **Phase 3:** a Python worker that runs [lichess-puzzler/tagger](https://github.com/ornicar/lichess-puzzler) `cook.cook()` on (initial FEN, setup move + solution). This gives consistent Lichess themes such as fork, pin, hanging piece and back-rank mate. Verified working: it needs `pip install chess pymongo`, and the input format is `{"fen","line": "<setup> <sol1> <opp1> <sol2> ...","cp"}`. It's AGPL, which is fine for personal use. The worker can run on the Mac (launchd) or anywhere with Python. Stockfish isn't required when Chess.com supplies the solution.
+
+### 6.3 Review PWA
+
+- **Queue:** cards with `due <= now`, oldest first. Cap new cards per day (setting, default 10).
+- **Card flow:** show `initial_fen` with the board oriented to `user_color` → animate the setup move → the user plays the solution. Opponent replies auto-play, so a multi-move solution is played out fully. Stop at the first wrong move.
+- **Grading:** automatic, with time as part of the grade. Thresholds are configurable; suggested defaults:
+  - Wrong move → **Again**
+  - Correct in more than 15 s → **Hard**
+  - Correct in 5–15 s → **Good**
+  - Correct in under 5 s → **Easy**
+
+  Rush runs average about 9–11 s per puzzle, so "Good" means roughly Rush pace.
+- **FSRS:** `ts-fsrs` with default parameters to start. Once there are a few hundred reviews, fit personal parameters with the FSRS optimizer.
+- **Theme dashboard:** miss rate by tag (with the denominator from §5), puzzles currently due by tag, and a trend over time.
+- Mobile-first, works offline for the current queue (cache `/api/due` plus a local review outbox), and syncs reviews to `/api/review` when back online.
+
+### 6.4 Later phases
+
+- **Theme extension deck:** for the 2–3 themes with the highest miss rates, pull puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0 licensed; each has position, moves, rating and themes), filtered to about 1150–1450, which is Ryan's Rush band. Insert them as cards with `source='lichess_theme'`.
+- **Puzzles from his own games:** game history is available from the public API (`/pub/player/{username}/games/archives`). Run it through `lichess-puzzler/generator` (Stockfish) to make puzzles from his own rapid games, with `source='own_game'`.
+
+## 7. Open items to settle first
+
+1. ~~`shortUuid` → `challengeId` mapping~~ **RESOLVED**: `rushId: '<uuid>'` in the run page's HTML (§4.2).
+2. ~~Signed-in source of moves and tags~~ **RESOLVED**: the signed-in puzzle page embeds `tcnMoveList` and an annotated PGN with `PuzzleThemes` (§4.4).
+3. ~~Service-worker cookie/Cloudflare spike~~ **RESOLVED**: everything works from the service worker, with an Origin-rewrite session rule for the stats POST (§6.1).
+4. ~~App runs appear in web history~~ **RESOLVED (2026-12-08)**: iOS run `3EMh8i` was in `recentPuzzleRushes` about 3 minutes after it was played.
+5. **3-minute vs 5-minute/survival.** Confirm the `type` and `typeCode` values for other modes if Ryan ever plays them.
+
+## 8. Build order and acceptance criteria
+
+| Phase | Deliverable | Done when |
+|---|---|---|
+| 0 | Settle the remaining open items in §7 (3–5) and pin the UUID regex | Service-worker fetch works from Brave; a phone run is visible; UUID extraction is deterministic |
+| 1 | Extension capture → Worker `/api/ingest` → user DO | A run played on the phone appears in `runs`/`run_puzzles` with no manual steps; misses have PGN + solution; gap check works |
+| 2 | Review PWA | Ryan reviews today's due cards on his phone, grading is automatic and timed, and FSRS state persists |
+| 3 | Tagging + dashboard | Miss rate by theme is visible; Lichess tagger fills in untagged puzzles |
+| 4 | Theme extension deck from the Lichess DB | Weak themes get extra cards at his rating band |
+| 5 | Own-game puzzles | Rapid games produce puzzles in the same deck |
+| ∥ | Upgrade machinery (§11): migration runner + PITR bookmark, `/api/version`, `/api/capture-config`, `/api/export`, upstream-update workflow, fixture-upgrade CI | Lands alongside Phase 1; required before anyone other than Ryan deploys |
+
+## 9. Fixtures (from real data)
+
+Missed puzzles in run `etVUz` (3-minute, score 15, ended on three misses at 158 s):
+
+| puzzleId | rating | userColor | initialFen | Chess.com tags / solution |
+|---|---|---|---|---|
+| 2551972 | 1241 | white | `2kr3r/pp1n2p1/2pRqp2/7p/2P2B2/1P3Q2/P3B1P1/6K1 b - -` | ? |
+| 1278569 | 1303 | white | `5kr1/8/p3Qpr1/1p4p1/8/1P2PP2/q5PP/3R2K1 b - -` | ? (signed-out page: targetSeconds 36, passRate 73.4%) |
+| 1471858 | 1349 | white | `2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - -` | Mate in 3+, Back Rank Mate. tcn `CJ69!9c6J767` → ...Qd5 Qxf8+ Kxf8 Rc8+ Qd8 Rxd8# |
+
+Missed puzzles in run `3EMh8i` (2026-12-08, 3-minute, score 11, 14 puzzles, ended on three misses at 90 s; captured verbatim in `fixtures/runs/3EMh8i.json`): 3400092 (1134), 2938724 (1185), 5117752 (1214, black, `EndgameTactics,Skewer`, goal `WinMaterialQueen`: ...Kf1 Qh1+ Ke2 Qxa1; `fixtures/puzzles/5117752.json`). `challenge/view` lists problems in ascending rating order.
+
+Also from `recentCustomPuzzles`: 1483648 (1225, black, `3r1rk1/2p2qpp/pp1bp3/6B1/2P1Q2P/3R4/P1P2PP1/3R2K1 w - -`, "Mate in 3+, Back Rank Mate") and 2544342 (832, black, "Mate in 1").
+
+Baseline over the last 25 runs (23 scored): mean score 13.4 (range 8–18), and the hardest puzzle solved per run averages about 1220. Roughly half the runs end on three misses and half on the clock; this is a rough estimate from score × seconds per puzzle.
+
+## 10. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Internal endpoints change | Keep capture code small and isolated; validate response shapes; set the badge and stop on mismatch |
+| Cloudflare blocks extension-originated requests | Fallback: fetch from a content script in a chess.com tab (§6.1) |
+| Mac off for more than about a week while still playing | Gap detection and badge; "Sync now" from desktop when back |
+| Terms-of-service gray area | Personal data only, low rate, no redistribution |
+| FSRS grade inflation from guessing quickly | The time thresholds only upgrade correct answers; any wrong move is Again |
+| A self-hosted user's upgrade breaks their data | Migration runner with a PITR bookmark taken first and a one-click restore; migrations tested against fixture databases from every past release in CI (§11) |
+
+## 11. Upgrades and migrations
+
+There are four separately-versioned things, and each needs its own upgrade path. The design goal: **most upgrades only redeploy the Worker. The extension changes rarely, and data is never lost.**
+
+| Piece | How it ships | Version signal |
+|---|---|---|
+| Worker + PWA + DO code | User's GitHub copy → Workers Builds | `APP_VERSION` (semver) baked in at build; `GET /api/version` |
+| DO SQLite schema | Runs inside the DO on first request after deploy | `_meta.schema_version` |
+| Derived data (parsed PGN, themes, FSRS format) | Background reprocessing from `raw_json` | `parser_version` column per row |
+| Extension | GitHub release zip (load unpacked), or the Chrome Web Store later | `manifest.version` + `CAPTURE_PROTOCOL` integer |
+
+### 11.1 Getting new code to self-hosted users
+
+- The Deploy button creates a **new repo** in the user's GitHub, not a fork, so there's no "Sync fork" button. Ship a workflow in the template, `.github/workflows/upstream-update.yml`:
+  - It runs weekly and on demand. It fetches the latest upstream **release tag** (never `main`) and opens a PR into the user's `main`, with the release notes as the PR body.
+  - Option `AUTO_MERGE=true` merges it when CI passes, which suits users who never customize.
+  - Merging triggers Workers Builds, which deploys.
+- The Worker checks the upstream GitHub Releases API once a day using the DO alarm, caching the result. If a newer version exists, the PWA shows a banner ("v1.4 available: [release notes] [open update PR]").
+- Releases are tagged with semver. **Major** = needs an extension update or a manual step; release notes must say so at the top.
+
+### 11.2 DO schema migrations
+
+- Keep migrations as an ordered array in code: `migrations: { version: number; up: (sql) => void }[]`. They are forward-only, with no down migrations.
+- The runner lives in the DO constructor, inside `ctx.blockConcurrencyWhile()`:
+  1. `CREATE TABLE IF NOT EXISTS _meta (key TEXT PRIMARY KEY, value TEXT)`, then read `schema_version` from it (missing = 0). If it's current, return. (`PRAGMA user_version` is blocked in DO SQLite.)
+  2. **Take a PITR bookmark first:** `const pre = await ctx.storage.getCurrentBookmark()`. Store it in `_meta(key='pre_migration_bookmark_v{N}')`. SQLite-backed DOs can be restored to any point in the past 30 days.
+  3. Apply each pending migration inside `ctx.storage.transactionSync(() => { up(sql); sql.exec("INSERT OR REPLACE INTO _meta VALUES ('schema_version', ?)", N) })`. Each step is atomic.
+  4. If a migration throws, the transaction rolls back and the DO serves `/api/*` with `503 {error:"migration_failed", version}`. The PWA shows the error and a "restore pre-upgrade backup" button.
+- **Restore:** an owner-only endpoint calls `ctx.storage.onNextSessionRestoreBookmark(pre)` then `ctx.abort()`. The restore returns its own bookmark, so it can itself be undone. Local workerd (`wrangler dev`, vitest) returns a dummy bookmark and does not implement restore, so this path is only testable on a real deploy.
+- **Implementation notes (plan 1.4):** the runner refuses to migrate if it can't take the bookmark, if the stored version is not a plain integer, or if the migration list has gaps. A stored version newer than the code is accepted (rolled-back deploy). `/api/version` is served even while migrations are failing; every other `/api/*` route returns the 503.
+- **Migration style: expand → migrate → contract.**
+  - Add columns and tables freely.
+  - Never rename or drop in the same release that changes the code that reads them.
+  - Drop old columns only one major version later.
+  This keeps an N−1 Worker able to run against an N schema if a deploy is rolled back.
+- **Never rename or delete the DO class.** The Wrangler `migrations` block in the config is append-only: `v1: new_sqlite_classes = ["Trainer"]`, and future tags only add to it.
+- **Export before major upgrades:** `GET /api/export` returns a full JSON dump. The update PR body for a major release tells the user to download it first. PITR is the safety net; the export belongs to the user.
+
+### 11.3 Reprocessing derived data
+
+Every captured payload is stored verbatim (`raw_json`), so parser fixes never need anything captured again:
+- Each derived row carries `parser_version`.
+- When `PARSER_VERSION` in code is greater than a row's value, the DO alarm reparses the stale rows in batches of about 200 per alarm tick, then reschedules itself until done. Reviews and FSRS state are untouched; only puzzle fields and `puzzle_themes` are rebuilt.
+- FSRS card JSON stores `{fsrs_lib: "ts-fsrs@x.y", params_version}`. A scheduler-library upgrade that changes the card format gets a migration like any other; one that only changes parameters needs no migration.
+
+### 11.4 Keeping the extension stable
+
+Unpacked extensions don't auto-update, so the extension should almost never need to change:
+- **It doesn't parse anything.** It fetches and forwards raw responses (the §3 ingest contract). All parsing lives in the Worker.
+- **The capture recipe is data served by the Worker**, not code in the extension. `GET /api/capture-config` returns JSON such as:
+
+  ```json
+  {"protocol": 1, "statsUrl": "...", "statsBody": {...}, "runPageUrl": ".../puzzles/rush/{username}/{shortUuid}",
+   "uuidRegex": "...", "viewUrl": "...?challengeId={uuid}", "puzzlePageUrl": ".../puzzles/problem/{id}",
+   "puzzleObjRegex": "puzzle: (\\{.*?\\}),\\s*\\w+:", "minIntervalMs": 1000}
+  ```
+
+  When Chess.com moves an endpoint or changes page markup, the fix is a Worker release and the extension picks it up on the next sync. This is allowed under MV3: Manifest V3 bans remotely loaded *code*, not remotely loaded configuration. Regexes are applied by the extension's own built-in code.
+- **Compatibility handshake.** Every ingest sends `X-Capture-Protocol: <int>`. The Worker declares `{minProtocol, maxProtocol}` in `/api/version`. If the extension is too old, the Worker rejects the ingest with `426`, the extension shows a "!" badge with a link to the new release, and **raw payloads are kept in extension storage** so they can be retried after updating, so no runs are lost. Bump `CAPTURE_PROTOCOL` only when the capture *steps* change, not when URLs or regexes change.
+
+### 11.5 PWA freshness
+
+The Worker serves the PWA, so the client and API always deploy together. The service worker uses cache-busted, hashed assets. On launch it compares `/api/version` with its own build version and reloads if they differ. The offline review outbox carries `APP_VERSION`, and `/api/review` accepts outbox entries from N−1.
+
+### 11.6 Testing upgrades
+
+- Commit a fixture DO database for every release: SQLite files exported via `/api/export`, built from the §9 fixtures.
+- In CI (vitest + `@cloudflare/vitest-plugin`), load each historical fixture into a DO, run the current migrations, and verify:
+  - `schema_version` is current;
+  - row counts are preserved;
+  - due cards and FSRS state are unchanged;
+  - theme stats match expected values.
+- A release can't be tagged unless upgrades from **every** prior release pass.
+- Pin `compatibility_date` in the Wrangler config and bump it deliberately in its own release.

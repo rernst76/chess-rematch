@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rematch spike: fetch probe</title>
+  <style>
+    body { font: 14px/1.4 system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin: .4rem 0; }
+    label span { display: inline-block; width: 11rem; }
+    input[type=text] { width: 24rem; font-family: ui-monospace, monospace; }
+    table { border-collapse: collapse; margin-top: 1rem; width: 100%; }
+    td, th { border: 1px solid #ccc; padding: .3rem .5rem; text-align: left; vertical-align: top; }
+    .ok { color: #137333; } .bad { color: #b3261e; } .skip { color: #777; }
+    pre { background: #f5f5f5; padding: .75rem; overflow: auto; max-height: 30rem; font-size: 12px; }
+    .warn { background: #fff4e5; padding: .5rem .75rem; border-left: 4px solid #f0a020; }
+  </style>
+</head>
+<body>
+  <h1>Rematch spike: fetch probe</h1>
+  <p>Plan task 0.1. Sign in to chess.com in this browser first. Each run makes about 10 requests, 1 per second.</p>
+
+  <form id="cfg">
+    <label><span>Username</span><input type="text" name="username" placeholder="blank = discover from page"></label>
+    <label><span>playerId (UUID)</span><input type="text" name="playerId" placeholder="blank = discover from page"></label>
+    <label><span>Run shortUuid</span><input type="text" name="shortUuid" value="etVUz" placeholder="blank = newest run"></label>
+    <label><span>Known long UUID</span><input type="text" name="longUuid" value="98ef43a0-f271-11f1-914e-0fc49f0c8f19" placeholder="optional: checked against the run page"></label>
+    <label><span>Puzzle ID</span><input type="text" name="puzzleId" value="2551972"></label>
+    <p>
+      <label><input type="radio" name="mode" value="service-worker" checked> Background service worker (the real test)</label>
+      <label><input type="radio" name="mode" value="tab"> Inside a chess.com tab (fallback)</label>
+      <label><input type="checkbox" name="rewriteOrigin"> Service-worker mode: rewrite Origin/Referer to chess.com (fix for the 403)</label>
+    </p>
+    <button type="submit">Run probe</button> <span id="status"></span>
+  </form>
+
+  <div id="results" hidden>
+    <h2>Steps</h2>
+    <table id="steps"><thead><tr><th>Step</th><th>Status</th><th>Detail</th></tr></thead><tbody></tbody></table>
+    <h2>Findings</h2>
+    <pre id="findings"></pre>
+    <p class="warn">The downloads below contain your username and playerId. Check them before sharing or committing; never commit them unsanitized.</p>
+    <button id="dlReport">Download report</button>
+    <button id="dlFixtures">Download fixture candidates</button>
+  </div>
+
+  <script src="spike.js" type="module"></script>
+</body>
+</html>

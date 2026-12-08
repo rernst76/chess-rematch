@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Rematch Spike: fetch probe",
+  "version": "0.0.2",
+  "description": "Throwaway spike (plan task 0.1): can the extension's service worker read your own puzzle-run data with your existing session?",
+  "permissions": [
+    "scripting",
+    "storage",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://www.chess.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open Rematch spike"
+  }
+}

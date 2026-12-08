@@ -1,0 +1,141 @@
+{
+  "_source": "Captured 2026-12-08 by spikes/sw-fetch (service worker, Origin rewrite), verbatim. listEntry is this run's item from recentPuzzleRushes; challengeUuid was extracted from the run page with the pinned rushId regex (spec §4.2); view is the challenge/view response.",
+  "listEntry": {
+    "shortUuid": "3EMh8i",
+    "timestamp": "2026-12-08T12:28:47Z",
+    "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+    "longestStreak": 11,
+    "highestResolvedRating": 1055,
+    "timePerPuzzle": 6,
+    "result": 11
+  },
+  "challengeUuid": "eaab0f44-f302-11f1-996a-15b3ea13ad24",
+  "view": {
+    "isCompleted": true,
+    "type": "three_minutes",
+    "date": 1796732927,
+    "duration": 90,
+    "average": 6,
+    "rank": 26,
+    "avatarUrl": "https://www.chess.com/bundles/web/images/noavatar_l.84a92436.gif",
+    "challengeRanks": {
+      "global": 26,
+      "day": 4,
+      "week": 4
+    },
+    "problems": [
+      {
+        "initialFen": "1r1qk2r/pQ2bppp/2p2n2/4R3/8/8/PPP2PPP/RNB3K1 w k -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1519194,
+        "rating": 298,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "2N4r/7p/6k1/q1n2Rp1/8/2P5/5PPP/3Q2K1 w - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1836036,
+        "rating": 390,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "3r2k1/6p1/p4p1p/5N1P/Pp4P1/1P2Kp2/2P2P2/8 b - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 3067444,
+        "rating": 510,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "8/8/6kp/5p2/B4K2/N5P1/r7/8 w - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 2887521,
+        "rating": 621,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "rnbqkb1r/pppppp1p/5np1/8/P5PP/8/1PPPPP2/RNBQKBNR b KQkq a3",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 3161822,
+        "rating": 677,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "3r3k/p2b1p2/5Np1/7p/4PQ1K/P1q5/1r4PP/R7 b - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1909324,
+        "rating": 747,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "2kr1b1r/ppp1pppp/8/1qN5/2PP2PP/3bPQ2/PP4B1/n1B3KR b - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 2278778,
+        "rating": 820,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "1R6/3k4/7p/2p3p1/8/7P/3n4/6K1 b - -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 5080688,
+        "rating": 905,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "rnb1k1nr/ppp2p1p/1b2p3/4q1B1/6PK/7N/PPP4P/RN1Q1B1R b kq -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 2424858,
+        "rating": 973,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "r4rk1/p2qn1pp/4N3/3pQ3/2p5/8/PPP2PPP/R3K2R b KQ -",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 2280628,
+        "rating": 1029,
+        "userColor": "white"
+      },
+      {
+        "initialFen": "rnb1k1nr/pppp1p1p/4pq2/2b3p1/2P1P3/3P1N2/PP3PPP/RNBQKB1R w KQkq g6",
+        "isPassed": true,
+        "isComplete": true,
+        "problemId": 1830042,
+        "rating": 1055,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "r4rk1/pb2qppp/1p1p1n2/2p1b3/2P1P3/1PNBQ2P/PB3PP1/R4RK1 w - -",
+        "isPassed": false,
+        "isComplete": true,
+        "problemId": 3400092,
+        "rating": 1134,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "8/1r5p/8/1P1k4/P2n3R/5P1P/5P2/6K1 w - -",
+        "isPassed": false,
+        "isComplete": true,
+        "problemId": 2938724,
+        "rating": 1185,
+        "userColor": "black"
+      },
+      {
+        "initialFen": "8/6kp/4ppp1/8/B3q3/6P1/5PKP/Q7 w - -",
+        "isPassed": false,
+        "isComplete": true,
+        "problemId": 5117752,
+        "rating": 1214,
+        "userColor": "black"
+      }
+    ]
+  }
+}
