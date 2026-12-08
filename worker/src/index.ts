@@ -1,4 +1,5 @@
-import { Hono, type MiddlewareHandler } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
+import { CAPTURE_CONFIG, MAX_CAPTURE_PROTOCOL, MIN_CAPTURE_PROTOCOL } from './capture-config.ts';
 import { bearerToken } from './pairing.ts';
 import { PAIRED_PAGE, SETUP_PAGE } from './setup-page.ts';
 import { Trainer } from './trainer.ts';
@@ -46,7 +47,9 @@ const requireMigrated: MiddlewareHandler<AppEnv> = async (c, next) => {
 // ---- Public -------------------------------------------------------------
 
 // Served even when the DO is broken, so clients can tell which release is live.
-app.get('/api/version', (c) => c.json({ appVersion: c.env.APP_VERSION }));
+app.get('/api/version', (c) =>
+  c.json({ appVersion: c.env.APP_VERSION, minProtocol: MIN_CAPTURE_PROTOCOL, maxProtocol: MAX_CAPTURE_PROTOCOL }),
+);
 
 app.get('/api/health', requireMigrated, async (c) => {
   const status = await trainerFor(c.env).migrationStatus();
@@ -91,5 +94,82 @@ app.use('/api/*', requirePairing, requireMigrated);
 
 // Lets the extension's options page and the PWA test a pairing.
 app.get('/api/auth/check', (c) => c.body(null, 204));
+
+// ---- Capture (spec §6.1, §11.4) --------------------------------------------
+
+app.get('/api/capture-config', (c) => c.json(CAPTURE_CONFIG));
+
+/**
+ * Capture writes carry `X-Capture-Protocol`. Too old → 426 (the extension keeps
+ * the payload in its outbox and asks for an update); too new → 409 (this
+ * Worker needs updating).
+ */
+const requireCaptureProtocol: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const raw = c.req.header('X-Capture-Protocol');
+  const protocol = raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : null;
+  const range = { minProtocol: MIN_CAPTURE_PROTOCOL, maxProtocol: MAX_CAPTURE_PROTOCOL };
+  if (protocol === null) return c.json({ error: 'bad_request', message: 'X-Capture-Protocol header must be an integer', ...range }, 400);
+  if (protocol < MIN_CAPTURE_PROTOCOL) return c.json({ error: 'extension_too_old', ...range }, 426);
+  if (protocol > MAX_CAPTURE_PROTOCOL) return c.json({ error: 'server_too_old', ...range }, 409);
+  await next();
+};
+
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
+
+async function readJsonBody(c: Context<AppEnv>): Promise<{ ok: true; value: unknown } | { ok: false; res: Response }> {
+  const text = await c.req.text();
+  if (text.length > MAX_BODY_BYTES) return { ok: false, res: c.json({ error: 'too_large', message: `body over ${MAX_BODY_BYTES} bytes` }, 413) };
+  try {
+    return { ok: true, value: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false, res: c.json({ error: 'bad_payload', message: 'body is not JSON' }, 400) };
+  }
+}
+
+const failureStatus = (error: 'bad_payload' | 'ingest_failed') => (error === 'bad_payload' ? 400 : 500);
+
+app.post('/api/ingest', requireCaptureProtocol, async (c) => {
+  const body = await readJsonBody(c);
+  if (!body.ok) return body.res;
+  const result = await trainerFor(c.env).ingest(body.value);
+  if (!result.ok) return c.json({ error: result.error, message: result.message }, failureStatus(result.error));
+  return c.json(result.summary);
+});
+
+app.post('/api/puzzles', requireCaptureProtocol, async (c) => {
+  const body = await readJsonBody(c);
+  if (!body.ok) return body.res;
+  const result = await trainerFor(c.env).addPuzzleObjects(body.value);
+  if (!result.ok) return c.json({ error: result.error, message: result.message }, failureStatus(result.error));
+  return c.json(result.summary);
+});
+
+// Puzzles still waiting for their puzzle page, missed ones first.
+app.get('/api/puzzles/pending', async (c) => {
+  const raw = c.req.query('limit') ?? '50';
+  const limit = /^\d+$/.test(raw) ? Math.min(Number(raw), 200) : NaN;
+  if (!(limit >= 1)) return c.json({ error: 'bad_request', message: 'limit must be 1-200' }, 400);
+  return c.json({ puzzleIds: await trainerFor(c.env).pendingPuzzles(limit) });
+});
+
+// Which of the runs Chess.com listed are already stored, plus the newest stored run's time for the gap check.
+app.get('/api/runs/known', async (c) => {
+  const list = (c.req.query('shortUuids') ?? '').split(',').filter(Boolean);
+  if (list.length === 0 || list.length > 50 || !list.every((u) => /^[A-Za-z0-9]{1,32}$/.test(u))) {
+    return c.json({ error: 'bad_request', message: 'shortUuids must be 1-50 comma-separated run ids' }, 400);
+  }
+  return c.json(await trainerFor(c.env).knownRuns(list));
+});
+
+// ---- Export (spec §11.6) ----------------------------------------------------
+
+app.get('/api/export', async (c) => {
+  const { schemaVersion, tables } = await trainerFor(c.env).exportAll();
+  const exportedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return c.json({ format: 'rematch-export', formatVersion: 1, exportedAt, appVersion: c.env.APP_VERSION, schemaVersion, tables }, 200, {
+    'Content-Disposition': `attachment; filename="rematch-export-${exportedAt.slice(0, 10)}.json"`,
+    ...NO_STORE,
+  });
+});
 
 export default app satisfies ExportedHandler<Env>;

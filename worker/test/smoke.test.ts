@@ -9,7 +9,7 @@ describe('worker scaffold', () => {
   it('serves /api/version', async () => {
     const res = await exports.default.fetch('https://rematch.test/api/version');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ appVersion: '0.0.0' });
+    expect(await res.json()).toEqual({ appVersion: '0.0.0', minProtocol: 1, maxProtocol: 1 });
   });
 
   it('reaches a migrated Trainer DO over RPC', async () => {

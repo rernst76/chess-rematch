@@ -331,10 +331,10 @@ GROUP BY t.theme HAVING seen >= 5 ORDER BY miss_rate DESC;
 ### 6.1 Capture (extension)
 
 On `chrome.alarms` every 4 hours, and also on browser startup:
-1. Call `GetPuzzlesStats` and collect the `shortUuid`s that aren't already in `runs`.
+1. Call `GetPuzzlesStats` and collect the `shortUuid`s that aren't already in `runs` (`GET /api/runs/known?shortUuids=…` returns the stored ones and `newestPlayedAt` for step 2).
 2. **Gap check:** if the oldest of the 25 returned runs is newer than the newest run already stored, some runs fell out of the window. Record that and show a badge on the extension.
-3. For each new run, fetch `/puzzles/rush/{username}/{shortUuid}` (username discovered from the signed-in page) and extract its `challenge_uuid` (§4.2). Then call `challenge/view` and upsert `runs` and `run_puzzles`.
-4. For each `puzzle_id` that isn't in `puzzles` yet, fetch `/puzzles/problem/{id}` (§4.4) and parse the `puzzle: {...}` object out of the HTML. From its `pgn`, take the setup move, the solution, `PuzzleThemes` and `PuzzleGoals`, then upsert. Keep `targetSeconds`, `passRate`, `tcnMoveList` and the raw PGN.
+3. For each new run, fetch `/puzzles/rush/{username}/{shortUuid}` (username discovered from the signed-in page) and extract its `challenge_uuid` (§4.2). Then call `challenge/view` and send `POST /api/ingest` `{run, challengeUuid, view, puzzles: []}`; the Worker upserts `runs`, a bare `puzzles` row per puzzle, and `run_puzzles`.
+4. Ask `GET /api/puzzles/pending` for puzzles that still have no puzzle object (missed ones first), fetch `/puzzles/problem/{id}` for each (§4.4), extract the `puzzle: {...}` object with the configured regex, and send them with `POST /api/puzzles` `{puzzles: [{id, puzzleObj}]}` (up to 100 per request). The Worker parses the `pgn` for the setup move, the solution, `PuzzleThemes` and `PuzzleGoals`, and keeps `targetSeconds`, `passRate`, `tcnMoveList` and the raw object. Because pending is a server-side list, a puzzle page that failed to fetch last time is simply retried next sync. (`POST /api/ingest` also accepts puzzle objects inline.)
 5. **Cards and Rush encounters** (in the Worker, at ingest; decided 2026-12-07):
    - The first time a puzzle is missed, create a new `cards` row (FSRS state New, due now).
    - Every later Rush encounter of a puzzle that already has a card is recorded as an FSRS review with `source='rush'` and `short_uuid` set: a **miss is Again** (a lapse), a **pass is Good**. Rush gives no per-puzzle time, so `solve_ms` is null and a pass is never upgraded to Easy.
@@ -486,7 +486,8 @@ Unpacked extensions don't auto-update, so the extension should almost never need
   ```
 
   When Chess.com moves an endpoint or changes page markup, the fix is a Worker release and the extension picks it up on the next sync. This is allowed under MV3: Manifest V3 bans remotely loaded *code*, not remotely loaded configuration. Regexes are applied by the extension's own built-in code.
-- **Compatibility handshake.** Every ingest sends `X-Capture-Protocol: <int>`. The Worker declares `{minProtocol, maxProtocol}` in `/api/version`. If the extension is too old, the Worker rejects the ingest with `426`, the extension shows a "!" badge with a link to the new release, and **raw payloads are kept in extension storage** so they can be retried after updating, so no runs are lost. Bump `CAPTURE_PROTOCOL` only when the capture *steps* change, not when URLs or regexes change.
+- **Shape (implemented in 1.8):** `CaptureConfig` in `packages/shared/src/capture.ts`, served from `worker/src/capture-config.ts`: `identity` (home URL + username/playerId regexes), `stats` (URL, headers, body template), `rewriteHeaders` (Origin/Referer for the DNR session rule), `runPage`, `view`, `puzzlePage`, `minIntervalMs`. URL templates use `{username}`, `{playerId}`, `{shortUuid}`, `{uuid}`, `{id}`; `fillTemplate` fills them.
+- **Compatibility handshake.** Every capture write (`POST /api/ingest`, `POST /api/puzzles`) sends `X-Capture-Protocol: <int>`. A newer protocol than the Worker knows gets `409 server_too_old` (update the Worker); a missing or non-integer header gets 400. The Worker declares `{minProtocol, maxProtocol}` in `/api/version`. If the extension is too old, the Worker rejects the ingest with `426`, the extension shows a "!" badge with a link to the new release, and **raw payloads are kept in extension storage** so they can be retried after updating, so no runs are lost. Bump `CAPTURE_PROTOCOL` only when the capture *steps* change, not when URLs or regexes change.
 
 ### 11.5 PWA freshness
 

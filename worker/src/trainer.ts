@@ -1,6 +1,16 @@
 import { DurableObject } from 'cloudflare:workers';
 import { bookmarkKey, readMeta, runMigrations, writeMeta, type MigrationState } from './migrations.ts';
-import { ingestRun, validateIngestPayload, type IngestSummary } from './ingest.ts';
+import {
+  addPuzzleObjects,
+  exportTables,
+  ingestRun,
+  knownRuns,
+  pendingPuzzles,
+  validateIngestPayload,
+  validatePuzzleObjects,
+  type IngestSummary,
+  type PuzzleObjectsSummary,
+} from './ingest.ts';
 import { digestsEqual, generateSecret, PAIRING_HASH_KEY, sha256Hex } from './pairing.ts';
 import { MIGRATIONS } from './schema.ts';
 
@@ -52,6 +62,30 @@ export class Trainer extends DurableObject<Env> {
       console.error('ingest failed', e);
       return { ok: false, error: 'ingest_failed', message: String(e) };
     }
+  }
+
+  /** Store puzzle objects for puzzles already known from a run (spec §6.1 step 4). Untrusted input. */
+  addPuzzleObjects(body: unknown): { ok: true; summary: PuzzleObjectsSummary } | { ok: false; error: 'bad_payload' | 'ingest_failed'; message: string } {
+    const valid = validatePuzzleObjects(body);
+    if (!valid.ok) return { ok: false, error: 'bad_payload', message: valid.error };
+    try {
+      return { ok: true, summary: this.ctx.storage.transactionSync(() => addPuzzleObjects(this.ctx.storage.sql, valid.value)) };
+    } catch (e) {
+      console.error('addPuzzleObjects failed', e);
+      return { ok: false, error: 'ingest_failed', message: String(e) };
+    }
+  }
+
+  pendingPuzzles(limit: number): number[] {
+    return pendingPuzzles(this.ctx.storage.sql, limit);
+  }
+
+  knownRuns(shortUuids: string[]): { known: string[]; newestPlayedAt: string | null } {
+    return knownRuns(this.ctx.storage.sql, shortUuids);
+  }
+
+  exportAll(): { schemaVersion: number | null; tables: ReturnType<typeof exportTables> } {
+    return { schemaVersion: this.migration.version, tables: exportTables(this.ctx.storage.sql) };
   }
 
   isPaired(): boolean {

@@ -269,7 +269,7 @@ export function ingestRun(sql: SqlStorage, payload: IngestPayload): IngestSummar
 }
 
 /** Store the puzzle object and its parsed fields. Returns false if nothing changed or it failed to parse. */
-function enrichPuzzle(sql: SqlStorage, id: number, puzzleObj: PuzzlePageObject, summary: IngestSummary): boolean {
+function enrichPuzzle(sql: SqlStorage, id: number, puzzleObj: PuzzlePageObject, summary: Pick<IngestSummary, 'puzzleErrors'>): boolean {
   const raw = JSON.stringify(puzzleObj);
   const current = sql.exec<{ raw_json: string | null; parser_version: number | null }>(
     'SELECT raw_json, parser_version FROM puzzles WHERE puzzle_id = ?',
@@ -312,4 +312,75 @@ function enrichPuzzle(sql: SqlStorage, id: number, puzzleObj: PuzzlePageObject, 
     sql.exec("INSERT INTO puzzle_themes (puzzle_id, theme, source) VALUES (?, ?, 'chesscom')", id, theme);
   }
   return true;
+}
+
+// ---- Puzzle objects sent after the run (spec §6.1 step 4) --------------------
+
+export type PuzzleObjectList = { id: number; puzzleObj: PuzzlePageObject }[];
+
+export function validatePuzzleObjects(x: unknown): Validated<PuzzleObjectList> {
+  if (!isObject(x) || !Array.isArray(x.puzzles)) return { ok: false, error: 'body must be {puzzles: [{id, puzzleObj}]}' };
+  if (x.puzzles.length > 100) return { ok: false, error: 'at most 100 puzzles per request' };
+  for (const [i, p] of x.puzzles.entries()) {
+    if (!isObject(p) || !isInt(p.id) || !isObject(p.puzzleObj)) return { ok: false, error: `puzzles[${i}] must be {id, puzzleObj}` };
+    if (p.puzzleObj.id !== p.id) return { ok: false, error: `puzzles[${i}]: puzzleObj.id ${String(p.puzzleObj.id)} does not match id ${p.id}` };
+  }
+  return { ok: true, value: x.puzzles as PuzzleObjectList };
+}
+
+export interface PuzzleObjectsSummary {
+  enriched: number[];
+  /** Already stored with identical raw data. */
+  unchanged: number[];
+  /** Not in any stored run; ignored (puzzles only enter through runs). */
+  unknown: number[];
+  puzzleErrors: { puzzleId: number; error: string }[];
+}
+
+/** Store puzzle objects for puzzles already known from a run. Call inside `transactionSync`. */
+export function addPuzzleObjects(sql: SqlStorage, list: PuzzleObjectList): PuzzleObjectsSummary {
+  const out: PuzzleObjectsSummary = { enriched: [], unchanged: [], unknown: [], puzzleErrors: [] };
+  for (const { id, puzzleObj } of list) {
+    if (sql.exec('SELECT 1 FROM puzzles WHERE puzzle_id = ?', id).toArray().length === 0) {
+      out.unknown.push(id);
+      continue;
+    }
+    const errorsBefore = out.puzzleErrors.length;
+    if (enrichPuzzle(sql, id, puzzleObj, out)) out.enriched.push(id);
+    else if (out.puzzleErrors.length === errorsBefore) out.unchanged.push(id);
+  }
+  return out;
+}
+
+/** Puzzles with no puzzle object yet, missed ones (with a card) first. */
+export function pendingPuzzles(sql: SqlStorage, limit: number): number[] {
+  return sql
+    .exec<{ puzzle_id: number }>(
+      `SELECT p.puzzle_id FROM puzzles p LEFT JOIN cards c USING (puzzle_id)
+       WHERE p.raw_json IS NULL ORDER BY c.puzzle_id IS NULL, p.puzzle_id LIMIT ?`,
+      limit,
+    )
+    .toArray()
+    .map((r) => r.puzzle_id);
+}
+
+/** Which of these runs are stored, and the newest stored run's time (for the §6.1 gap check). */
+export function knownRuns(sql: SqlStorage, shortUuids: string[]): { known: string[]; newestPlayedAt: string | null } {
+  const known = shortUuids.filter((u) => sql.exec('SELECT 1 FROM runs WHERE short_uuid = ?', u).toArray().length > 0);
+  const newest = sql.exec<{ t: string | null }>('SELECT max(played_at) AS t FROM runs').one().t;
+  return { known, newestPlayedAt: newest };
+}
+
+const EXPORT_TABLES = ['runs', 'puzzles', 'puzzle_themes', 'run_puzzles', 'cards', 'reviews', '_meta'] as const;
+/** `_meta` keys never exported. */
+const PRIVATE_META = new Set(['pairing_secret_sha256']);
+
+/** Every table, verbatim (spec §11.6 "Export before major upgrades"). */
+export function exportTables(sql: SqlStorage): Record<(typeof EXPORT_TABLES)[number], Record<string, SqlStorageValue>[]> {
+  const out = {} as Record<(typeof EXPORT_TABLES)[number], Record<string, SqlStorageValue>[]>;
+  for (const t of EXPORT_TABLES) {
+    const rows = sql.exec(`SELECT * FROM ${t}`).toArray();
+    out[t] = t === '_meta' ? rows.filter((r) => !PRIVATE_META.has(String(r.key))) : rows;
+  }
+  return out;
 }
