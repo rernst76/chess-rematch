@@ -51,7 +51,7 @@ Not yet built: the PWA (`pwa/`) and the extension (`extension/`, with a `build:e
 
 **Data**
 - Keep every raw payload verbatim in `raw_json`; derived columns carry `parser_version` and can be rebuilt from raw (§11.3).
-- Store every puzzle in a run, passed or not; the miss rate needs the denominator (§5).
+- Store every puzzle in a run, passed or not; the miss rate needs the denominator (§5). Exception: a puzzle left unfinished when time ran out is not an encounter (§6.1 step 5).
 - A puzzle's first miss creates a card; every later Rush encounter is an FSRS review (`source='rush'`): miss = Again, pass = Good. Apply in `played_at` order; never out of order (§6.1 step 5).
 - Protobuf-JSON omits default values: a missing `result`, `isPassed`, etc. means `0`/`false`.
 - `initialFen` is the position *before* the opponent's setup move; `userColor` is the solver.

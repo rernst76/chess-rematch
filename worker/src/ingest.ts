@@ -117,6 +117,8 @@ export interface IngestSummary {
   run: 'inserted' | 'updated' | 'unchanged';
   /** Encounters seen for the first time in this ingest. */
   newEncounters: number;
+  /** Puzzles left unfinished when time ran out: stored, but not encounters. */
+  unfinished: number[];
   cardsCreated: number[];
   rushReviews: { puzzleId: number; rating: 'again' | 'good'; applied: boolean }[];
   puzzlesEnriched: number[];
@@ -158,6 +160,7 @@ export function ingestRun(sql: SqlStorage, payload: IngestPayload): IngestSummar
     shortUuid: run.shortUuid,
     run: 'unchanged',
     newEncounters: 0,
+    unfinished: [],
     cardsCreated: [],
     rushReviews: [],
     puzzlesEnriched: [],
@@ -209,6 +212,12 @@ export function ingestRun(sql: SqlStorage, payload: IngestPayload): IngestSummar
   // 3. Encounters, cards and Rush reviews (§6.1 step 5).
   view.problems.forEach((p, position) => {
     const passed = p.isPassed === true;
+    // Still on screen when time ran out (decided 2026-12-08): keep the puzzle row and the raw
+    // run, but it isn't an encounter, so no card, no review and no effect on miss rates.
+    if (p.isComplete === false && !passed) {
+      summary.unfinished.push(p.problemId);
+      return;
+    }
     const inserted = sql.exec(
       'INSERT OR IGNORE INTO run_puzzles (short_uuid, puzzle_id, position, is_passed) VALUES (?, ?, ?, ?)',
       run.shortUuid,

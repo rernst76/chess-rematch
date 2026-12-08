@@ -324,7 +324,7 @@ FROM run_puzzles rp JOIN puzzle_themes t USING (puzzle_id)
 GROUP BY t.theme HAVING seen >= 5 ORDER BY miss_rate DESC;
 ```
 
-**Store every puzzle from a run, not just the misses.** That gives a denominator: the miss rate for a theme is misses with that tag divided by all puzzles seen with that tag. Counting misses alone would just show which themes come up most often. It costs about 15–20 PGN fetches per run, which is fine.
+**Store every puzzle from a run, not just the misses** (except one left unfinished when time ran out, §6.1 step 5). That gives a denominator: the miss rate for a theme is misses with that tag divided by all puzzles seen with that tag. Counting misses alone would just show which themes come up most often. It costs about 15–20 PGN fetches per run, which is fine.
 
 ## 6. Component behavior
 
@@ -342,6 +342,7 @@ On `chrome.alarms` every 4 hours, and also on browser startup:
    - Apply encounters in `played_at` order. FSRS needs reviews in time order, so an encounter older than the card's latest review (a late backfill) is stored but not applied to the card state.
    - The `UNIQUE (puzzle_id, short_uuid)` constraint makes re-ingesting a run a no-op.
    - **Implementation (1.6):** an encounter is acted on only when its `run_puzzles` row is first inserted, so re-ingest never adds a card or review, and the creating run never reviews its own card. A new card is created at, and due at, the run's `played_at`. "Older than the card's latest review" means `played_at` ≤ the card's FSRS `last_review` (or its `created_at` if never reviewed). Card state is stored as `{fsrs_lib, params_version, card}`.
+   - **Unfinished puzzles (decided 2026-12-08):** a problem with `isComplete: false` that wasn't passed (on screen when time ran out) keeps its `puzzles` row and stays in the run's `raw_json`, but gets no `run_puzzles` row: no card, no review, no effect on miss rates. **OPEN:** confirm with a fixture of a run that ended on time that such a puzzle really comes back as `isComplete: false`.
    - Every puzzle in the run gets a bare `puzzles` row from `challenge/view` (rating, FEN without move counters, colour); a puzzle object, when sent, fills in the rest. A puzzle object that fails to parse is stored in `raw_json` with `parser_version` set and reported back; the run is still ingested.
 6. Throttle to at most about 1 request per second, and back off on 429 or 403.
 7. **Detect breakage:** if a response doesn't match the expected shape, or returns HTML (a Cloudflare challenge page), stop the sync, set the badge to "!" and log the raw response.

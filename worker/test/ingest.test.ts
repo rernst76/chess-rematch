@@ -139,7 +139,7 @@ describe('ingestRun', () => {
       ingest(storage, laterRunWith(1471858, true));
       const before = snapshot(sql);
       expect(ingest(storage, loadRunPayload('etVUz'))).toEqual({
-        shortUuid: 'etVUz', run: 'unchanged', newEncounters: 0, cardsCreated: [], rushReviews: [], puzzlesEnriched: [], puzzleErrors: [],
+        shortUuid: 'etVUz', run: 'unchanged', newEncounters: 0, unfinished: [], cardsCreated: [], rushReviews: [], puzzlesEnriched: [], puzzleErrors: [],
       });
       expect(ingest(storage, laterRunWith(1471858, true))).toMatchObject({ run: 'unchanged', newEncounters: 0, rushReviews: [], cardsCreated: [] });
       expect(snapshot(sql)).toEqual(before);
@@ -192,6 +192,20 @@ describe('ingestRun', () => {
       expect(ingest(storage, loadRunPayload('etVUz')).rushReviews).toEqual([{ puzzleId: 1471858, rating: 'again', applied: false }]);
       expect(rows(sql, 'SELECT short_uuid, rating FROM reviews')).toEqual([{ short_uuid: 'etVUz', rating: 1 }]);
       expect(card(sql, 1471858)).toEqual(before);
+    });
+  });
+
+  it('ignores a puzzle left unfinished when time ran out: stored, but no card and no encounter', async () => {
+    await withSql('ingest-unfinished', (sql, storage) => {
+      const payload = loadRunPayload('etVUz');
+      const last = payload.view.problems.at(-1)!; // 1471858, a miss
+      last.isComplete = false;
+      const summary = ingest(storage, payload);
+      expect(summary).toMatchObject({ newEncounters: 17, unfinished: [1471858] });
+      expect(summary.cardsCreated.sort()).toEqual([1278569, 2551972]);
+      expect(rows(sql, 'SELECT count(*) AS n FROM run_puzzles WHERE puzzle_id = 1471858')).toEqual([{ n: 0 }]);
+      expect(rows(sql, 'SELECT count(*) AS n FROM puzzles WHERE puzzle_id = 1471858')).toEqual([{ n: 1 }]);
+      expect(rows(sql, 'SELECT max(position) AS p FROM run_puzzles')).toEqual([{ p: 16 }]);
     });
   });
 
