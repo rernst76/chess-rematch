@@ -13,6 +13,17 @@ import {
 } from './ingest.ts';
 import { digestsEqual, generateSecret, PAIRING_HASH_KEY, sha256Hex } from './pairing.ts';
 import { MIGRATIONS } from './schema.ts';
+import {
+  dueQueue,
+  readSettings,
+  recordReview,
+  validateReview,
+  validateSettings,
+  writeSettings,
+  type DueQueue,
+  type ReviewResult,
+  type Settings,
+} from './review.ts';
 import { captureHealth, NIGHTLY_MS, nightlyCaptureCheck, recordCaptureContact, type CaptureHealth } from './health.ts';
 
 /**
@@ -119,6 +130,34 @@ export class Trainer extends DurableObject<Env> {
 
   exportAll(): { schemaVersion: number | null; tables: ReturnType<typeof exportTables> } {
     return { schemaVersion: this.migration.version, tables: exportTables(this.ctx.storage.sql) };
+  }
+
+  // ---- Review (plan 2.1, spec §6.3) ----
+
+  dueQueue(opts: { timeZone: string; limit: number }): DueQueue {
+    return dueQueue(this.ctx.storage.sql, { now: new Date(), ...opts });
+  }
+
+  /** Record one review from the app. Untrusted input. */
+  recordReview(body: unknown): ReviewResult | { ok: false; error: 'bad_review' | 'review_failed'; message: string } {
+    const valid = validateReview(body, new Date());
+    if (!valid.ok) return { ok: false, error: 'bad_review', message: valid.error };
+    try {
+      return this.ctx.storage.transactionSync(() => recordReview(this.ctx.storage.sql, valid.value));
+    } catch (e) {
+      console.error('recordReview failed', e);
+      return { ok: false, error: 'review_failed', message: String(e) };
+    }
+  }
+
+  settings(): Settings {
+    return readSettings(this.ctx.storage.sql);
+  }
+
+  updateSettings(body: unknown): { ok: true; settings: Settings } | { ok: false; error: 'bad_settings'; message: string } {
+    const valid = validateSettings(body);
+    if (!valid.ok) return { ok: false, error: 'bad_settings', message: valid.error };
+    return { ok: true, settings: writeSettings(this.ctx.storage.sql, valid.value) };
   }
 
   isPaired(): boolean {

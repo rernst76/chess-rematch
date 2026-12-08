@@ -372,6 +372,11 @@ Manual backstop: a "Sync now" button in the extension popup.
 ### 6.3 Review PWA
 
 - **Queue:** cards with `due <= now`, oldest first. Cap new cards per day (setting, default 10).
+- **Implementation (2.1, `worker/src/review.ts`; decided 2026-12-08):**
+  - `GET /api/due?tz=<IANA>&limit=` (default UTC, 100; max 500) returns `{now, dayStart, timeZone, newCardsPerDay, newIntroducedToday, counts: {review, new}, cards, nextDueAt}`. Due reviews come first (oldest due first), then today's new cards (oldest miss first). Each card carries what the board needs: `initialFen`, `userColor`, `setupMoveUci`, `solutionUci`, `pgn`, `goal`, `themes`. Only cards whose puzzle page has been fetched are listed. `nextDueAt` tells the app when to look again (e.g. after a learning step).
+  - **The day is the owner's local day**: the app sends its time zone and the new-card cap counts from local midnight. A card counts against the cap when its first review of any kind is a review-app review that day; one first seen again in a Rush run doesn't.
+  - **The cap is configurable**: `GET`/`PUT /api/settings` `{newCardsPerDay}` (0-1000), stored in `_meta` (`setting_new_cards_per_day`).
+  - `POST /api/review` `{puzzleId, reviewedAt, rating, solveMs, correct, firstWrongMoveUci}` → `{recorded, applied, card: {puzzleId, due, state, reps, lapses}}`. The app grades; the server checks that `rating` is 1 (Again) exactly when `correct` is false. A resend of a review already stored (same puzzle and `reviewedAt` to the second, source `pwa`) changes nothing and returns `recorded: false`, so the offline outbox (2.5) can retry safely without a schema change. A review not newer than the card's latest review is stored but not applied (same rule as Rush encounters). A review time more than 5 minutes in the future is rejected.
 - **Card flow:** show `initial_fen` with the board oriented to `user_color` → animate the setup move → the user plays the solution. Opponent replies auto-play, so a multi-move solution is played out fully. Stop at the first wrong move.
 - **Grading:** automatic, with time as part of the grade. Thresholds are configurable; suggested defaults:
   - Wrong move → **Again**

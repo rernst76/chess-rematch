@@ -20,7 +20,7 @@ export const PARSER_VERSION = 1;
 /** Bump when FSRS parameters change (§11.3). */
 export const FSRS_PARAMS_VERSION = 1;
 const FSRS_LIB = `ts-fsrs@${FSRSVersion.replace(/^v/, '')}`;
-const scheduler = fsrs(generatorParameters());
+export const scheduler = fsrs(generatorParameters());
 
 // ---- Payload ---------------------------------------------------------------
 
@@ -137,7 +137,7 @@ interface StoredFsrs {
   card: Omit<Card, 'due' | 'last_review'> & { due: string; last_review?: string };
 }
 
-function toStored(card: Card): StoredFsrs {
+export function toStored(card: Card): StoredFsrs {
   const { due, last_review, ...rest } = card;
   return {
     fsrs_lib: FSRS_LIB,
@@ -146,7 +146,7 @@ function toStored(card: Card): StoredFsrs {
   };
 }
 
-function fromStored(json: string): Card {
+export function fromStored(json: string): Card {
   const { card } = JSON.parse(json) as StoredFsrs;
   const { due, last_review, ...rest } = card;
   return { ...rest, due: new Date(due), ...(last_review ? { last_review: new Date(last_review) } : {}) } as Card;

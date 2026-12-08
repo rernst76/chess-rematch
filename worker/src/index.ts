@@ -1,6 +1,7 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { CAPTURE_CONFIG, MAX_CAPTURE_PROTOCOL, MIN_CAPTURE_PROTOCOL } from './capture-config.ts';
 import { bearerToken } from './pairing.ts';
+import { isTimeZone } from './review.ts';
 import { PAIRED_PAGE, SETUP_PAGE } from './setup-page.ts';
 import { Trainer } from './trainer.ts';
 
@@ -164,6 +165,39 @@ app.get('/api/runs/known', async (c) => {
 
 // Capture health from the nightly check (plan 1.10); the PWA shows it.
 app.get('/api/status/capture', async (c) => c.json(await trainerFor(c.env).captureHealth()));
+
+// ---- Review (plan 2.1, spec §6.3) ---------------------------------------------
+
+// Today's queue. `tz` (IANA, default UTC) sets the local day for the new-card cap.
+app.get('/api/due', async (c) => {
+  const timeZone = c.req.query('tz') ?? 'UTC';
+  if (!isTimeZone(timeZone)) return c.json({ error: 'bad_request', message: 'tz must be an IANA time zone' }, 400);
+  const raw = c.req.query('limit') ?? '100';
+  const limit = /^\d+$/.test(raw) ? Math.min(Number(raw), 500) : NaN;
+  if (!(limit >= 1)) return c.json({ error: 'bad_request', message: 'limit must be 1-500' }, 400);
+  return c.json(await trainerFor(c.env).dueQueue({ timeZone, limit }), 200, NO_STORE);
+});
+
+app.post('/api/review', async (c) => {
+  const body = await readJsonBody(c);
+  if (!body.ok) return body.res;
+  const result = await trainerFor(c.env).recordReview(body.value);
+  if (!result.ok) {
+    const status = result.error === 'bad_review' ? 400 : result.error === 'not_found' ? 404 : 500;
+    return c.json({ error: result.error, message: result.message }, status);
+  }
+  return c.json({ recorded: result.recorded, applied: result.applied, card: result.card });
+});
+
+app.get('/api/settings', async (c) => c.json(await trainerFor(c.env).settings()));
+
+app.put('/api/settings', async (c) => {
+  const body = await readJsonBody(c);
+  if (!body.ok) return body.res;
+  const result = await trainerFor(c.env).updateSettings(body.value);
+  if (!result.ok) return c.json({ error: result.error, message: result.message }, 400);
+  return c.json(result.settings);
+});
 
 // ---- Export (spec §11.6) ----------------------------------------------------
 
