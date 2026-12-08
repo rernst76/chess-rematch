@@ -21,9 +21,20 @@ async function rpcError(call: () => Promise<unknown>): Promise<unknown> {
   throw new Error('expected the RPC call to fail');
 }
 
-/** Run `fn` against a fresh DO's storage (each test name gets its own object). */
+/**
+ * Run `fn` against an empty DO's storage (each test name gets its own object).
+ * The constructor has already applied the real migrations, so wipe them first.
+ */
 async function withStorage<R>(name: string, fn: (storage: Storage) => Promise<R> | R): Promise<R> {
-  return runInDurableObject(trainerFor(env, name), (_i: Trainer, state) => fn(state.storage));
+  return runInDurableObject(trainerFor(env, name), async (_i: Trainer, state) => {
+    await state.storage.deleteAll();
+    return fn(state.storage);
+  });
+}
+
+function setStoredVersion(storage: Storage, value: string): void {
+  storage.sql.exec('CREATE TABLE IF NOT EXISTS _meta (key TEXT PRIMARY KEY, value TEXT)');
+  storage.sql.exec("INSERT OR REPLACE INTO _meta VALUES ('schema_version', ?)", value);
 }
 
 function tableExists(storage: Storage, table: string): boolean {
@@ -110,7 +121,7 @@ describe('runMigrations', () => {
 
   it('accepts a schema newer than the code (rolled-back deploy)', async () => {
     await withStorage('ahead', async (storage) => {
-      storage.sql.exec("INSERT OR REPLACE INTO _meta VALUES ('schema_version', '5')");
+      setStoredVersion(storage, '5');
       expect(await runMigrations(storage, [counting(1, 'a', {})])).toEqual({ ok: true, version: 5, latest: 1 });
       expect(tableExists(storage, 'a')).toBe(false);
     });
@@ -118,7 +129,7 @@ describe('runMigrations', () => {
 
   it('fails on a corrupt stored version instead of guessing', async () => {
     await withStorage('corrupt', async (storage) => {
-      storage.sql.exec("INSERT OR REPLACE INTO _meta VALUES ('schema_version', 'v1')");
+      setStoredVersion(storage, 'v1');
       const state = await runMigrations(storage, [counting(1, 'a', {})]);
       expect(state).toMatchObject({ ok: false, version: null, failedVersion: null });
       expect(state.ok ? '' : state.error).toMatch(/corrupt/);

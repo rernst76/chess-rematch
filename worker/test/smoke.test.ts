@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { env, exports } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';
 import { trainerFor } from '../src/index.ts';
+import { MIGRATIONS } from '../src/schema.ts';
 import type { Trainer } from '../src/trainer.ts';
 
 describe('worker scaffold', () => {
@@ -11,8 +12,8 @@ describe('worker scaffold', () => {
     expect(await res.json()).toEqual({ appVersion: '0.0.0' });
   });
 
-  it('reaches an empty Trainer DO over RPC', async () => {
-    expect(await trainerFor(env).schemaVersion()).toBe(0);
+  it('reaches a migrated Trainer DO over RPC', async () => {
+    expect(await trainerFor(env).schemaVersion()).toBe(MIGRATIONS.length);
   });
 
   it('gives the DO SQLite storage', async () => {
@@ -26,6 +27,6 @@ describe('worker scaffold', () => {
 
   it('routes /api/health through the DO', async () => {
     const res = await exports.default.fetch('https://rematch.test/api/health');
-    expect(await res.json()).toEqual({ ok: true, schemaVersion: 0 });
+    expect(await res.json()).toEqual({ ok: true, schemaVersion: MIGRATIONS.length });
   });
 });

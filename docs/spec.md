@@ -284,6 +284,7 @@ CREATE TABLE run_puzzles (                  -- every puzzle seen in every run, p
   position INTEGER, is_passed INTEGER,
   PRIMARY KEY (short_uuid, puzzle_id)
 );
+CREATE INDEX run_puzzles_puzzle ON run_puzzles(puzzle_id);  -- theme join, "seen before?" lookups, FK checks
 
 CREATE TABLE cards (                        -- FSRS state; one card per missed puzzle
   puzzle_id INTEGER PRIMARY KEY REFERENCES puzzles,
