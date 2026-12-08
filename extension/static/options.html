@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rematch Capture: pairing</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="page">
+  <h1>Rematch Capture</h1>
+  <p>Pair this extension with your own Rematch Worker. The pairing code is shown once on the Worker's setup page, right after you claim it.</p>
+  <form id="form">
+    <label>Worker URL
+      <input id="worker-url" type="url" placeholder="https://rematch.example.workers.dev" required autocomplete="off">
+    </label>
+    <label>Pairing code
+      <span class="row">
+        <input id="secret" type="password" required autocomplete="off" spellcheck="false">
+        <button id="reveal" type="button">Show</button>
+      </span>
+    </label>
+    <button type="submit">Save and test</button>
+  </form>
+  <p id="status" role="status"></p>
+  <p class="note">There is no way to recover a lost pairing code from the Worker. This page can show the one stored here: keep a copy somewhere safe. Anyone with the code can read and change your Rematch data.</p>
+  <p class="note">The extension reads your runs with your existing Chess.com session. It never reads or stores your Chess.com cookies, and sends data only to the Worker above.</p>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -140,7 +140,7 @@ describe('capture flow: runs/known → ingest → puzzles/pending → puzzles', 
     expect(bad.status).toBe(400);
     expect(await bad.json()).toMatchObject({ error: 'bad_payload', message: expect.stringMatching(/shortUuid/) });
     expect((await post('/api/puzzles', { nope: 1 })).status).toBe(400);
-    expect((await call('/api/runs/known')).status).toBe(400);
+    expect(await (await call('/api/runs/known')).json()).toMatchObject({ known: [] }); // heartbeat with no recent runs
     expect((await call('/api/runs/known?shortUuids=../etc')).status).toBe(400);
     expect((await call(`/api/runs/known?shortUuids=${Array.from({ length: 51 }, (_, i) => `r${i}`).join(',')}`)).status).toBe(400);
     expect((await call('/api/puzzles/pending?limit=0')).status).toBe(400);

@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - worker
+  - extension
 onlyBuiltDependencies:
   - esbuild
   - workerd

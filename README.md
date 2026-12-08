@@ -14,6 +14,16 @@ It's self-hosted. You deploy your own copy to your own Cloudflare account, and a
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/OWNER/chess-rematch)
 
+## Capture extension
+
+Not in any store. Build it and load it unpacked in Brave or Chrome:
+
+```bash
+pnpm install && pnpm build:ext
+```
+
+Then open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `extension/dist`. The options page opens: enter your Worker URL and the pairing code from its setup page. The extension syncs every 4 hours and at browser startup; the toolbar popup has **Sync now**.
+
 ## License
 
 [AGPL-3.0](LICENSE)

@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Rematch Capture",
+  "version": "0.1.0",
+  "description": "Captures your timed puzzle runs from your own Chess.com account and sends them to your own Rematch server.",
+  "minimum_chrome_version": "120",
+  "permissions": ["alarms", "storage", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["https://www.chess.com/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Rematch Capture", "default_popup": "popup.html" },
+  "options_ui": { "page": "options.html", "open_in_tab": true }
+}

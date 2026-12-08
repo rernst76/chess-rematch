@@ -13,7 +13,8 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "types:check": "wrangler types worker/worker-configuration.d.ts --check",
     "dev": "wrangler dev",
-    "cf-typegen": "wrangler types worker/worker-configuration.d.ts"
+    "cf-typegen": "wrangler types worker/worker-configuration.d.ts",
+    "build:ext": "pnpm --filter @rematch/extension build"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.4",

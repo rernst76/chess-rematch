@@ -25,6 +25,9 @@ export const CAPTURE_CONFIG: CaptureConfig = {
       accept: 'application/json, text/plain, */*',
     },
     body: { playerId: '{playerId}', timeWindow: 'TIME_WINDOW_90_DAYS' },
+    runsPath: ['puzzlesAttempts', 'recentPuzzleRushes'],
+    listLimit: 25,
+    windowDays: 90,
   },
   rewriteHeaders: { origin: ORIGIN, referer: `${ORIGIN}/puzzles/rush` },
   runPage: {

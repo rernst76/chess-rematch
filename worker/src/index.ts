@@ -153,10 +153,11 @@ app.get('/api/puzzles/pending', async (c) => {
 });
 
 // Which of the runs Chess.com listed are already stored, plus the newest stored run's time for the gap check.
+// Also the capture heartbeat (plan 1.10), so an empty list (no recent runs) is allowed.
 app.get('/api/runs/known', async (c) => {
   const list = (c.req.query('shortUuids') ?? '').split(',').filter(Boolean);
-  if (list.length === 0 || list.length > 50 || !list.every((u) => /^[A-Za-z0-9]{1,32}$/.test(u))) {
-    return c.json({ error: 'bad_request', message: 'shortUuids must be 1-50 comma-separated run ids' }, 400);
+  if (list.length > 50 || !list.every((u) => /^[A-Za-z0-9]{1,32}$/.test(u))) {
+    return c.json({ error: 'bad_request', message: 'shortUuids must be 0-50 comma-separated run ids' }, 400);
   }
   return c.json(await trainerFor(c.env).knownRuns(list));
 });

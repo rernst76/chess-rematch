@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rematch Capture</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <h1>Rematch Capture</h1>
+  <dl>
+    <dt>Worker</dt><dd id="worker"></dd>
+    <dt>Last good sync</dt><dd id="last-success"></dd>
+  </dl>
+  <p id="summary"></p>
+  <p id="progress" class="ok"></p>
+  <p id="problem" class="error"></p>
+  <pre id="raw" hidden></pre>
+  <div id="gap" class="warn" hidden>
+    <p id="gap-text"></p>
+    <button id="dismiss-gap" type="button">Dismiss</button>
+  </div>
+  <p class="row">
+    <button id="sync" type="button">Sync now</button>
+    <button id="options" type="button">Options</button>
+  </p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

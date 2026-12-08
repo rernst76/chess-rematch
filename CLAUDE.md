@@ -11,7 +11,7 @@ If the spec and the code disagree, stop and ask; don't silently pick one. If you
 
 | Component | Where | Tech |
 |---|---|---|
-| Capture extension ("Rematch Capture") | `extension/` | Brave/Chrome MV3, TypeScript, background service worker + `chrome.alarms` |
+| Capture extension ("Rematch Capture") | `extension/` | Brave/Chrome MV3, TypeScript, esbuild, background service worker + `chrome.alarms`. `src/sync.ts` must stay free of `chrome.*` (tested in workerd against the real Worker) |
 | Worker + per-user Durable Object (`Trainer`) | `worker/` | Cloudflare Workers, SQLite-backed DO, TypeScript |
 | Review PWA ("Rematch") | `pwa/` | Vite, chessground, chess.js, ts-fsrs |
 | Shared code (`@rematch/shared`) | `packages/shared/` | TCN decoder, PGN parser, puzzle parser with PGN/TCN cross-check; later types and capture protocol. Must stay runtime-neutral: no Node APIs in `src/` |
@@ -21,18 +21,19 @@ Wrangler config (`wrangler.jsonc`) lives at the repo root so the "Deploy to Clou
 
 ## Commands
 
-Keep this list current. CI (`.github/workflows/ci.yml`) runs the first four.
+Keep this list current. CI (`.github/workflows/ci.yml`) runs the first four and `build:ext`.
 
 ```bash
 pnpm install
 pnpm types:check   # worker-configuration.d.ts matches wrangler.jsonc
 pnpm typecheck     # tsc in every package (TypeScript 7)
-pnpm test          # vitest projects: shared (node) and worker (workerd via @cloudflare/vitest-plugin)
+pnpm test          # vitest projects: shared (node), worker and extension (workerd via @cloudflare/vitest-plugin)
 pnpm dev           # wrangler dev
 pnpm cf-typegen    # regenerate worker/worker-configuration.d.ts after changing wrangler.jsonc
+pnpm build:ext     # extension → extension/dist/ (chrome://extensions → Load unpacked)
 ```
 
-Not yet built: the PWA (`pwa/`) and the extension (`extension/`, with a `build:ext` script).
+Not yet built: the PWA (`pwa/`).
 
 ## Rules that are easy to break
 
