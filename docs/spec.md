@@ -148,6 +148,12 @@ The relevant part of the response is `puzzlesAttempts`:
 
 Watch for this: protobuf-JSON leaves out fields that hold default values (`false`, `0`), so treat a missing field as the default.
 
+**`recentCustomPuzzles`, tested 2026-12-08 (owner, puzzles 2305642 and 5112050 on the web puzzle page):**
+- One entry per attempt, added when the attempt ends; `timestamp` is the end (it showed up within seconds). Opening the page adds nothing.
+- `outcome`: **1** failed, **2** solved after a mistake (a Retry stays the same attempt and the same single entry), **3** solved cleanly.
+- No start time and no solve time. The solve clock starts at the page's "Solve" button (which plays the setup move), so "link opened → `timestamp`" overstated a ~18 s solve as ~35 s.
+- **Decided against (2026-12-08):** reviewing by opening the puzzle on Chess.com and grading from `outcome`. It can't grade by time (no Easy, fast = slow), and grades would wait for the extension's next sync. Reviews stay in the PWA board (§6.3). If ever useful, these entries could be recorded like Rush encounters (1 → Again, 3 → Good).
+
 ### 4.2 Run details: `challenge/view` (REST, JSON)
 
 ```
