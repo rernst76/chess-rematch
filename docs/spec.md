@@ -8,11 +8,11 @@ Naming rule: never use "Chess.com" or "Puzzle Rush" in the product name, repo na
 - DO class `Trainer`;
 - PWA title "Rematch".
 
-Status: design only, nothing built yet. Endpoints were confirmed from two sanitized HAR captures of Ryan's logged-in Chess.com session (Brave, 2026-12-07). Items marked **OPEN** still need confirming.
+Status: design only, nothing built yet. Endpoints were confirmed from two sanitized HAR captures of the owner's logged-in Chess.com session (Brave, 2026-12-07). Items marked **OPEN** still need confirming.
 
 ## 1. Goal
 
-Automatically collect every puzzle Ryan misses in Chess.com Puzzle Rush, whether he plays on his phone or the web. Tag each one by theme, then review the misses on his phone on a spaced-repetition (FSRS) schedule, with time pressure, so that recurring weak patterns get drilled until they become automatic.
+Automatically collect every puzzle the owner misses in Chess.com Puzzle Rush, whether they play on their phone or the web. Tag each one by theme, then review the misses on their phone on a spaced-repetition (FSRS) schedule, with time pressure, so that recurring weak patterns get drilled until they become automatic.
 
 What success looks like:
 - Every missed Rush puzzle ends up in the deck within about 24 hours, with no manual steps.
@@ -22,10 +22,10 @@ What success looks like:
 ## 2. Constraints
 
 - **There is no official API** for Rush runs. The public API (`api.chess.com/pub/player/{u}/stats`) only returns best and daily scores. Everything below uses Chess.com's undocumented internal endpoints, which can break without warning.
-- **Cloudflare bot protection.** The built-in browser in the Claude desktop app failed the Cloudflare check. Server-side scraping (curl, headless Chrome, cloud jobs) will very likely be blocked as well. Capture has to run inside Ryan's real, logged-in Brave session.
+- **Cloudflare bot protection.** The built-in browser in the Claude desktop app failed the Cloudflare check. Server-side scraping (curl, headless Chrome, cloud jobs) will very likely be blocked as well. Capture has to run inside the user's real, logged-in browser session.
 - **25-run window.** Chess.com only exposes the 25 most recent runs. At 3–5 runs a day that's roughly a week, so syncing at least once a day is required.
-- **Phone runs.** Ryan plays mostly in the Chess.com phone app. Run history is stored on Chess.com's servers, so runs played in the app should appear in the same list (**OPEN**: see §7).
-- **Terms of service.** Personal use only: his own data, low request rate, and no redistribution of Chess.com puzzles.
+- **Phone runs.** The owner plays mostly in the Chess.com phone app. Run history is stored on Chess.com's servers, so runs played in the app should appear in the same list (**OPEN**: see §7).
+- **Terms of service.** Personal use only: the owner's own data, low request rate, and no redistribution of Chess.com puzzles.
 - **Don't store or pass around session cookies.** All requests ride on the browser's existing session.
 
 ## 3. Architecture
@@ -77,7 +77,7 @@ The trade-off: there's no `wrangler d1 execute` console for poking at data. **Ad
 
 **Puzzle data stays per user, deliberately.** Puzzles look like shared data, and a single shared catalog (in D1) would avoid fetching the same puzzle twice across users. Don't do that: it would mean storing Chess.com's puzzle content once and serving it to other users, which is redistribution. Keeping each user's puzzles in their own DO, fetched with their own session, keeps it "your own data". Only add D1 for anonymous, aggregate-only stats if those are ever wanted.
 
-**Sharing model: self-hosted, each user deploys their own instance (preferred).** Rather than running a multi-user service, publish the repo and let each user deploy a private copy to *their own* Cloudflare account. No one else's data ever passes through Ryan's infrastructure, no Chess.com content is redistributed, and each user acts only on their own account at their own risk.
+**Sharing model: self-hosted, each user deploys their own instance (preferred).** Rather than running a multi-user service, publish the repo and let each user deploy a private copy to *their own* Cloudflare account. No one else's data ever passes through the maintainer's infrastructure, no Chess.com content is redistributed, and each user acts only on their own account at their own risk.
 
 - **Deploy with Cloudflare's "Deploy to Cloudflare" button, not with the extension holding an API token.** The button copies the repo into the user's GitHub, provisions the resources declared in the Wrangler config, deploys, and sets up Workers Builds so pushes to their copy redeploy automatically. The alternative, having the extension call the Cloudflare API to upload the Worker, DO migrations and static assets, would require:
   - (a) a long-lived Cloudflare token with Workers-edit rights sitting in extension storage, a high-value secret inside an extension that already holds a chess.com session;
@@ -165,7 +165,7 @@ GET /callback/tactics/challenge/view?challengeId=98ef43a0-f271-11f1-914e-0fc49f0
 ```
 
 - `initialFen` is the position **before** the opponent's setup move. The side to move in it is the opponent, and `userColor` is the solver.
-- The response contains no solution moves, no per-puzzle time and no record of what Ryan played. That's why §4.4 is needed.
+- The response contains no solution moves, no per-puzzle time and no record of what the owner played. That's why §4.4 is needed.
 - This endpoint **only takes the long UUID**. `challengeId=etVUz` returns 404. The run list (§4.1) only gives `shortUuid`.
 - **Mapping: CONFIRMED, regex pinned (spike, 2026-12-08).** The HTML of `GET /puzzles/rush/{username}/{shortUuid}` holds about 10 UUIDs (theme IDs, playerId, third-party keys), but the long UUID appears exactly once, as an inline JS property: `rushId: '98ef43a0-f271-11f1-914e-0fc49f0c8f19',`. Pinned regex: `/rushId:\s*'([0-9a-f-]{36})'/`. Exactly one match is required; anything else is breakage.
 
@@ -372,8 +372,8 @@ Manual backstop: a "Sync now" button in the extension popup.
 
 ### 6.4 Later phases
 
-- **Theme extension deck:** for the 2–3 themes with the highest miss rates, pull puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0 licensed; each has position, moves, rating and themes), filtered to about 1150–1450, which is Ryan's Rush band. Insert them as cards with `source='lichess_theme'`.
-- **Puzzles from his own games:** game history is available from the public API (`/pub/player/{username}/games/archives`). Run it through `lichess-puzzler/generator` (Stockfish) to make puzzles from his own rapid games, with `source='own_game'`.
+- **Theme extension deck:** for the 2–3 themes with the highest miss rates, pull puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0 licensed; each has position, moves, rating and themes), filtered to the owner's Rush rating band. Insert them as cards with `source='lichess_theme'`.
+- **Puzzles from the owner's own games:** game history is available from the public API (`/pub/player/{username}/games/archives`). Run it through `lichess-puzzler/generator` (Stockfish) to make puzzles from their own rapid games, with `source='own_game'`.
 
 ## 7. Open items to settle first
 
@@ -381,7 +381,7 @@ Manual backstop: a "Sync now" button in the extension popup.
 2. ~~Signed-in source of moves and tags~~ **RESOLVED**: the signed-in puzzle page embeds `tcnMoveList` and an annotated PGN with `PuzzleThemes` (§4.4).
 3. ~~Service-worker cookie/Cloudflare spike~~ **RESOLVED**: everything works from the service worker, with an Origin-rewrite session rule for the stats POST (§6.1).
 4. ~~App runs appear in web history~~ **RESOLVED (2026-12-08)**: iOS run `3EMh8i` was in `recentPuzzleRushes` about 3 minutes after it was played.
-5. **3-minute vs 5-minute/survival.** Confirm the `type` and `typeCode` values for other modes if Ryan ever plays them.
+5. **3-minute vs 5-minute/survival.** Confirm the `type` and `typeCode` values for other modes if the owner ever plays them.
 
 ## 8. Build order and acceptance criteria
 
@@ -389,11 +389,11 @@ Manual backstop: a "Sync now" button in the extension popup.
 |---|---|---|
 | 0 | Settle the remaining open items in §7 (3–5) and pin the UUID regex | Service-worker fetch works from Brave; a phone run is visible; UUID extraction is deterministic |
 | 1 | Extension capture → Worker `/api/ingest` → user DO | A run played on the phone appears in `runs`/`run_puzzles` with no manual steps; misses have PGN + solution; gap check works |
-| 2 | Review PWA | Ryan reviews today's due cards on his phone, grading is automatic and timed, and FSRS state persists |
+| 2 | Review PWA | The owner reviews today's due cards on their phone, grading is automatic and timed, and FSRS state persists |
 | 3 | Tagging + dashboard | Miss rate by theme is visible; Lichess tagger fills in untagged puzzles |
-| 4 | Theme extension deck from the Lichess DB | Weak themes get extra cards at his rating band |
+| 4 | Theme extension deck from the Lichess DB | Weak themes get extra cards at the owner's rating band |
 | 5 | Own-game puzzles | Rapid games produce puzzles in the same deck |
-| ∥ | Upgrade machinery (§11): migration runner + PITR bookmark, `/api/version`, `/api/capture-config`, `/api/export`, upstream-update workflow, fixture-upgrade CI | Lands alongside Phase 1; required before anyone other than Ryan deploys |
+| ∥ | Upgrade machinery (§11): migration runner + PITR bookmark, `/api/version`, `/api/capture-config`, `/api/export`, upstream-update workflow, fixture-upgrade CI | Lands alongside Phase 1; required before anyone other than the owner deploys |
 
 ## 9. Fixtures (from real data)
 

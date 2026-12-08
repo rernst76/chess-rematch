@@ -1,6 +1,6 @@
 # Rematch: Work Plan
 
-Breaks [`spec.md`](spec.md) §8 into tasks. Status: `todo` / `doing` / `done` / `blocked`. **[Ryan]** means it needs Ryan's logged-in Brave or phone and can't be done by an agent in the cloud.
+Breaks [`spec.md`](spec.md) §8 into tasks. Status: `todo` / `doing` / `done` / `blocked`. **[Owner]** means it needs the owner's logged-in browser or phone and can't be done by an agent in the cloud.
 
 ## Decisions (settled 2026-12-07, folded into the spec)
 
@@ -20,13 +20,13 @@ Everything depends on 0.1. Do it before writing much extension code.
 
 | ID | Task | Who | Done when | Status |
 |---|---|---|---|---|
-| 0.1 | Minimal MV3 spike extension: from the background service worker, `fetch` `GetPuzzlesStats`, one run page, `challenge/view`, one puzzle page. Log status + first 200 chars. | Agent builds, **[Ryan]** runs | All four return real data from the service worker, or we know which ones need the content-script/background-tab fallback (§6.1) | done: all requests work from the worker; the stats POST needs the Origin-rewrite session rule (spec §6.1) |
-| 0.2 | Pin the long-UUID regex: print ~150 chars around the known UUID in `/puzzles/rush/{user}/etVUz` HTML | **[Ryan]** via 0.1 spike | Exact regex committed to the capture config, tested on 2+ saved run pages | done: `rushId:\s*'(uuid)'` (spec §4.2), confirmed on two run pages (`etVUz`, `3EMh8i`) |
-| 0.3 | Find where the signed-in page exposes username + playerId | **[Ryan]** via 0.1 spike | Extraction rule committed; no hard-coded IDs | done: `/home` `"username"` + `"uuid"` (spec §4.1) |
-| 0.4 | Confirm a phone-app run shows up in `recentPuzzleRushes` | **[Ryan]** | Seen in the list | done: iOS run `3EMh8i` appeared within ~3 min |
-| 0.5 | Confirm fetching a puzzle page doesn't record an attempt | **[Ryan]** | `recentCustomPuzzles` unchanged after a fetch | done: no attempt or view recorded (spec §4.4) |
-| 0.6 | Save sanitized fixtures: stats response, 2 run pages, 2 `challenge/view`, puzzle objects for all §9 puzzles (and one with a promotion, if found) | **[Ryan]** captures, agent sanitizes | Files in `fixtures/` with no cookies or tokens | done: stats, runs `3EMh8i` + `etVUz`, puzzles 1471858 + 5117752. Still wanted when one turns up: a promotion puzzle (for 1.2) |
-| 0.7 | Other Rush modes (5-min, survival): `type`/`typeCode` values | **[Ryan]**, low priority | Values recorded in spec §7 | todo |
+| 0.1 | Minimal MV3 spike extension: from the background service worker, `fetch` `GetPuzzlesStats`, one run page, `challenge/view`, one puzzle page. Log status + first 200 chars. | Agent builds, **[Owner]** runs | All four return real data from the service worker, or we know which ones need the content-script/background-tab fallback (§6.1) | done: all requests work from the worker; the stats POST needs the Origin-rewrite session rule (spec §6.1) |
+| 0.2 | Pin the long-UUID regex: print ~150 chars around the known UUID in `/puzzles/rush/{user}/etVUz` HTML | **[Owner]** via 0.1 spike | Exact regex committed to the capture config, tested on 2+ saved run pages | done: `rushId:\s*'(uuid)'` (spec §4.2), confirmed on two run pages (`etVUz`, `3EMh8i`) |
+| 0.3 | Find where the signed-in page exposes username + playerId | **[Owner]** via 0.1 spike | Extraction rule committed; no hard-coded IDs | done: `/home` `"username"` + `"uuid"` (spec §4.1) |
+| 0.4 | Confirm a phone-app run shows up in `recentPuzzleRushes` | **[Owner]** | Seen in the list | done: iOS run `3EMh8i` appeared within ~3 min |
+| 0.5 | Confirm fetching a puzzle page doesn't record an attempt | **[Owner]** | `recentCustomPuzzles` unchanged after a fetch | done: no attempt or view recorded (spec §4.4) |
+| 0.6 | Save sanitized fixtures: stats response, 2 run pages, 2 `challenge/view`, puzzle objects for all §9 puzzles (and one with a promotion, if found) | **[Owner]** captures, agent sanitizes | Files in `fixtures/` with no cookies or tokens | done: stats, runs `3EMh8i` + `etVUz`, puzzles 1471858 + 5117752. Still wanted when one turns up: a promotion puzzle (for 1.2) |
+| 0.7 | Other Rush modes (5-min, survival): `type`/`typeCode` values | **[Owner]**, low priority | Values recorded in spec §7 | todo |
 
 ## Phase 1: Capture → Worker → DO
 
@@ -44,7 +44,7 @@ Tasks 1.1–1.6 need no chess.com access and can start in parallel with Phase 0,
 | 1.8 | API: `POST /api/ingest` (with `X-Capture-Protocol` → 426), `GET /api/version`, `GET /api/capture-config`, `GET /api/runs/known` (so the extension can skip known runs), `GET /api/export` | 1.6, 1.7 | Endpoint tests pass | todo |
 | 1.9 | Extension: options page (Worker URL + pairing code), Origin-rewrite DNR session rule registered on startup/install and before each sync (spec §6.1), alarm every 4 h + on startup, "Sync now" popup, recipe from `/api/capture-config`, 1 req/s throttle, backoff, shape check → "!" badge, gap check badge, outbox for 426/offline | 0.1, 1.8 | Unit tests on the sync loop with mocked fetch | todo |
 | 1.10 | Nightly DO alarm: "no ingest in 48 h" flag (surfaced in the PWA for now; push/email later) | 1.6 | Alarm test | todo |
-| 1.11 | **Acceptance [Ryan]:** play on the phone, wait for sync | 1.9, 0.4 | Run is in `runs`/`run_puzzles`, misses have PGN + solution, gap check works | todo |
+| 1.11 | **Acceptance [Owner]:** play on the phone, wait for sync | 1.9, 0.4 | Run is in `runs`/`run_puzzles`, misses have PGN + solution, gap check works | todo |
 
 ## Phase 2: Review PWA
 
@@ -55,7 +55,7 @@ Tasks 1.1–1.6 need no chess.com access and can start in parallel with Phase 0,
 | 2.3 | Card player: chessground board oriented to `user_color`, animate setup move, user plays solution, auto-play replies, stop at first wrong move | 2.2, 1.3 | Plays 1471858 correctly end to end | todo |
 | 2.4 | Auto-grading by time (Again / >15 s Hard / 5–15 s Good / <5 s Easy, configurable) + card back with annotated alternatives | 2.3, 2.1 | Grade matches thresholds in tests | todo |
 | 2.5 | Offline: cache the due queue, local review outbox, sync on reconnect; `/api/review` accepts N−1 outbox entries | 2.4 | Airplane-mode review syncs later | todo |
-| 2.6 | **Acceptance [Ryan]:** review today's due cards on the phone | 2.5 | Works for a week of daily use | todo |
+| 2.6 | **Acceptance [Owner]:** review today's due cards on the phone | 2.5 | Works for a week of daily use | todo |
 
 ## Phase 3: Tagging + dashboard
 
@@ -68,7 +68,7 @@ Tasks 1.1–1.6 need no chess.com access and can start in parallel with Phase 0,
 
 ## Upgrade machinery (§11), alongside Phase 1
 
-Required before anyone other than Ryan deploys.
+Required before anyone other than the owner deploys.
 
 | ID | Task | Status |
 |---|---|---|
@@ -81,12 +81,12 @@ Required before anyone other than Ryan deploys.
 ## Later
 
 - Phase 4: Lichess theme-extension deck (CC0 puzzle DB, 1150–1450 band) for the weakest 2–3 themes.
-- Phase 5: puzzles from Ryan's own rapid games via `lichess-puzzler/generator`.
+- Phase 5: puzzles from the owner's own rapid games via `lichess-puzzler/generator`.
 - Passkey for the PWA; push/email for the gap alert; FSRS parameter fitting after a few hundred reviews.
 
 ## Suggested order
 
-1. **Now:** build the 0.1 spike extension; Ryan runs it. In parallel, an agent does 1.1 → 1.2 → 1.3 and 1.4 → 1.5.
-2. Ryan captures fixtures (0.2, 0.3, 0.6); swap them into the tests.
+1. **Now:** build the 0.1 spike extension; the owner runs it. In parallel, an agent does 1.1 → 1.2 → 1.3 and 1.4 → 1.5.
+2. The owner captures fixtures (0.2, 0.3, 0.6); swap them into the tests.
 3. 1.6 → 1.7 → 1.8 → 1.9, then the phone acceptance test (1.11).
 4. Phase 2, with U.1–U.2 landing before the first tagged release.
