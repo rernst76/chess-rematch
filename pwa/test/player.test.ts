@@ -2,7 +2,7 @@ import { parsePuzzle } from '@rematch/shared';
 import { describe, expect, it } from 'vitest';
 import p1471858 from '../../fixtures/puzzles/1471858.json' with { type: 'json' };
 import p5117752 from '../../fixtures/puzzles/5117752.json' with { type: 'json' };
-import { grade, moveUci, Player, type CardPuzzle } from '../src/player.ts';
+import { DEFAULT_THRESHOLDS, grade, moveUci, Player, type CardPuzzle } from '../src/player.ts';
 
 const card = (fixture: { puzzle: unknown }): CardPuzzle => parsePuzzle(fixture.puzzle as Parameters<typeof parsePuzzle>[0]);
 
@@ -106,8 +106,25 @@ describe('card player (spec §6.3)', () => {
     expect(() => new Player({ ...puzzle, setupMoveUci: 'zz' })).toThrow();
   });
 
-  it('grades correct as Good and wrong as Again until 2.4', () => {
-    expect(grade(true)).toBe(3);
-    expect(grade(false)).toBe(1);
+  it('grades by time: Again / >15 s Hard / 5–15 s Good / <5 s Easy', () => {
+    const t = DEFAULT_THRESHOLDS;
+    expect(grade(false, 1000, t)).toBe(1);
+    expect(grade(false, 60_000, t)).toBe(1);
+    expect(grade(true, 0, t)).toBe(4);
+    expect(grade(true, 4999, t)).toBe(4);
+    expect(grade(true, 5000, t)).toBe(3);
+    expect(grade(true, 15_000, t)).toBe(3);
+    expect(grade(true, 15_001, t)).toBe(2);
+    expect(grade(true, 120_000, t)).toBe(2);
+  });
+
+  it('uses configured thresholds', () => {
+    const t = { easyUnderSec: 3, hardOverSec: 8 };
+    expect(grade(true, 2999, t)).toBe(4);
+    expect(grade(true, 3000, t)).toBe(3);
+    expect(grade(true, 8000, t)).toBe(3);
+    expect(grade(true, 8001, t)).toBe(2);
+    // Equal thresholds leave Good only at that exact time.
+    expect(grade(true, 10_000, { easyUnderSec: 10, hardOverSec: 10 })).toBe(3);
   });
 });

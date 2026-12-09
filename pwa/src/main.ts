@@ -3,7 +3,7 @@
  * The review board (2.3) is in review.ts.
  */
 import { renderSVG } from 'uqr';
-import { ApiError, createApi, OfflineError, type CaptureHealth, type DueQueue } from './api.ts';
+import { ApiError, createApi, OfflineError, type CaptureHealth, type DueQueue, type Settings } from './api.ts';
 import { fill, h, type Child } from './dom.ts';
 import { freshness } from './freshness.ts';
 import { pairingLink, parsePastedCode, readPairFragment } from './pairing.ts';
@@ -244,20 +244,33 @@ async function homeScreen() {
 async function settingsScreen() {
   const status = h('p', { role: 'status' });
   const perDay = h('input', { type: 'number', min: '0', max: '1000', step: '1', inputMode: 'numeric' });
+  const easy = h('input', { type: 'number', min: '1', max: '600', step: '1', inputMode: 'numeric' });
+  const hard = h('input', { type: 'number', min: '1', max: '600', step: '1', inputMode: 'numeric' });
+  const showSettings = (s: Settings) => {
+    perDay.value = String(s.newCardsPerDay);
+    easy.value = String(s.easyUnderSec);
+    hard.value = String(s.hardOverSec);
+  };
   const save = h('button', { type: 'submit' }, 'Save');
   const form = h(
     'form',
     { class: 'card', onsubmit: async (event: Event) => {
       event.preventDefault();
       const n = Number(perDay.value);
-      if (!Number.isInteger(n) || n < 0 || n > 1000) {
+      const e = Number(easy.value);
+      const t = Number(hard.value);
+      const problem =
+        !Number.isInteger(n) || n < 0 || n > 1000 ? 'New cards per day: enter a whole number from 0 to 1000.'
+        : !Number.isInteger(e) || !Number.isInteger(t) || e < 1 || t < 1 || e > 600 || t > 600 ? 'Times: enter whole seconds from 1 to 600.'
+        : e > t ? 'The Easy time must not be more than the Hard time.'
+        : null;
+      if (problem) {
         status.className = 'error';
-        status.textContent = 'Enter a whole number from 0 to 1000.';
+        status.textContent = problem;
         return;
       }
       try {
-        const s = await api.saveSettings({ newCardsPerDay: n });
-        perDay.value = String(s.newCardsPerDay);
+        showSettings(await api.saveSettings({ newCardsPerDay: n, easyUnderSec: e, hardOverSec: t }));
         status.className = 'ok';
         status.textContent = 'Saved.';
       } catch (e) {
@@ -268,6 +281,10 @@ async function settingsScreen() {
     h('h2', {}, 'Reviews'),
     h('label', {}, 'New cards per day', perDay),
     h('p', { class: 'note' }, 'Missed puzzles you have never reviewed are introduced at most this many per day (your local day).'),
+    h('h2', {}, 'Grading'),
+    h('label', {}, 'Easy if solved in under (seconds)', easy),
+    h('label', {}, 'Hard if solved in over (seconds)', hard),
+    h('p', { class: 'note' }, 'A wrong move is Again. A correct solve between the two times is Good. Puzzle Rush pace is about 10 s a puzzle.'),
     save,
     status,
   );
@@ -285,7 +302,7 @@ async function settingsScreen() {
     h('section', { class: 'card' }, h('h2', {}, 'This device'), unpair, h('p', { class: 'note' }, `Rematch ${APP_VERSION}`)),
   );
   try {
-    perDay.value = String((await api.settings()).newCardsPerDay);
+    showSettings(await api.settings());
   } catch (e) {
     status.className = 'error';
     status.textContent = errorText(e);

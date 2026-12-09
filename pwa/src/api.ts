@@ -67,6 +67,8 @@ export interface DueQueue {
   dayStart: string;
   timeZone: string;
   newCardsPerDay: number;
+  easyUnderSec: number;
+  hardOverSec: number;
   newIntroducedToday: number;
   counts: { review: number; new: number };
   cards: DueCard[];
@@ -75,6 +77,10 @@ export interface DueQueue {
 
 export interface Settings {
   newCardsPerDay: number;
+  /** A correct solve faster than this is Easy (spec §6.3). */
+  easyUnderSec: number;
+  /** A correct solve slower than this is Hard; in between is Good. */
+  hardOverSec: number;
 }
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;

@@ -58,6 +58,9 @@ importers:
 
   pwa:
     dependencies:
+      '@rematch/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
       chess.js:
         specifier: ^1.4.0
         version: 1.4.0
@@ -68,9 +71,6 @@ importers:
         specifier: ^0.1.3
         version: 0.1.3
     devDependencies:
-      '@rematch/shared':
-        specifier: workspace:*
-        version: link:../packages/shared
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

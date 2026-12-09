@@ -155,9 +155,10 @@ export class Trainer extends DurableObject<Env> {
   }
 
   updateSettings(body: unknown): { ok: true; settings: Settings } | { ok: false; error: 'bad_settings'; message: string } {
-    const valid = validateSettings(body);
+    const sql = this.ctx.storage.sql;
+    const valid = validateSettings(body, readSettings(sql));
     if (!valid.ok) return { ok: false, error: 'bad_settings', message: valid.error };
-    return { ok: true, settings: writeSettings(this.ctx.storage.sql, valid.value) };
+    return { ok: true, settings: writeSettings(sql, valid.value) };
   }
 
   isPaired(): boolean {

@@ -12,7 +12,8 @@ import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
 import type { Api, DueCard, ReviewInput } from './api.ts';
 import { fill, h, type Child } from './dom.ts';
-import { grade, parseUci, Player, type Outcome } from './player.ts';
+import { cardBack } from './back.ts';
+import { DEFAULT_THRESHOLDS, grade, GRADE_NAMES, parseUci, Player, type Outcome, type Thresholds } from './player.ts';
 
 export interface ReviewContext {
   api: Api;
@@ -36,6 +37,8 @@ interface Session {
   saving: Promise<void>;
   /** Reviews whose save failed: retried before the next load (2.5 replaces this with the outbox). */
   unsaved: ReviewInput[];
+  /** Grading thresholds, from the latest `/api/due` (settings). */
+  thresholds: Thresholds;
 }
 
 export async function reviewScreen(outer: ReviewContext): Promise<void> {
@@ -44,7 +47,7 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
   let done = 0;
   /** Cards that can't be played: they stay due, so leave them out of later batches. */
   const skipped = new Set<number>();
-  const session: Session = { board: null, saving: Promise.resolve(), unsaved: [] };
+  const session: Session = { board: null, saving: Promise.resolve(), unsaved: [], thresholds: DEFAULT_THRESHOLDS };
   const dropBoard = () => {
     session.board?.destroy();
     session.board = null;
@@ -88,6 +91,7 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
     if (!(await flushUnsaved())) return false;
     try {
       const q = await ctx.api.due(ctx.timeZone);
+      session.thresholds = { easyUnderSec: q.easyUnderSec, hardOverSec: q.hardOverSec };
       cards = q.cards.filter((c) => !skipped.has(c.puzzleId));
       index = 0;
       if (cards.length === 0) finished(q.nextDueAt);
@@ -195,6 +199,8 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
   let startedAt = 0;
   /** The review records the first attempt only; later attempts are practice. */
   let firstAttempt = true;
+  /** The first attempt's wrong move, for the card back. */
+  let firstWrong: { ply: number; uci: string } | null = null;
   /** Wrong moves per solution index, across attempts: from the second miss on, the move is shown. */
   const misses = new Map<number, number>();
   const saveNote = h('p', { class: 'note' });
@@ -300,11 +306,11 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
         if (!live()) return;
         cg.setAutoShapes([]);
         if (firstAttempt) {
-          const solveMs = record(solvedAt, true, null);
+          const { solveMs, rating } = record(solvedAt, true, null);
           const how = outcome.alternative ? 'Solved: a different mate than the stored one, which counts.' : 'Solved.';
-          fill(status, h('p', { class: 'ok' }, `${how} ${(solveMs / 1000).toFixed(1)} s.`), saveNote, nextButton('Next', true));
+          fill(status, h('p', { class: 'ok' }, `${how} ${(solveMs / 1000).toFixed(1)} s · ${GRADE_NAMES[rating]}.`), saveNote, nextButton('Next', true), back());
         } else {
-          fill(status, h('p', { class: 'ok' }, 'Got it. This one still counts as a miss, so it comes back soon.'), saveNote, nextButton('Next', true));
+          fill(status, h('p', { class: 'ok' }, 'Got it. This one still counts as a miss, so it comes back soon.'), saveNote, nextButton('Next', true), back());
         }
         return;
       case 'wrong': {
@@ -312,6 +318,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
         misses.set(ply, (misses.get(ply) ?? 0) + 1);
         if (firstAttempt) {
           record(performance.now(), false, outcome.uci);
+          firstWrong = { ply, uci: outcome.uci };
           firstAttempt = false;
         }
         const wrong = parseUci(outcome.uci);
@@ -338,10 +345,64 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     if (live()) enableInput();
   }
 
-  /** Posts the review of the first attempt; returns its solve time. */
-  function record(endedAt: number, correct: boolean, firstWrongMoveUci: string | null): number {
+  /**
+   * The card back (spec §6.3): Chess.com's annotated line. Tapping a move, or
+   * the arrows, shows that position on the board. Null when the PGN can't be read.
+   */
+  function back(): HTMLElement | null {
+    const line = cardBack(puzzle.pgn, puzzle.userColor, firstWrong);
+    if (!line) return null;
+    const positions = [
+      { fen: line.startFen, lastMove: [] as Key[], check: false },
+      ...line.moves.map((m) => ({ fen: m.fenAfter, lastMove: [m.from as Key, m.to as Key], check: /[+#]$/.test(m.san) })),
+    ];
+    let at = positions.length - 1;
+    const buttons: HTMLButtonElement[] = [];
+    const prev = h('button', { type: 'button', ariaLabel: 'Previous move', onclick: () => go(at - 1) }, '‹');
+    const nextMove = h('button', { type: 'button', ariaLabel: 'Next move', onclick: () => go(at + 1) }, '›');
+    const start = h('button', { type: 'button', onclick: () => go(0) }, 'Start');
+    function mark(i: number) {
+      at = i;
+      buttons.forEach((b, j) => b.classList.toggle('current', j === i - 1));
+      prev.disabled = i === 0;
+      nextMove.disabled = i === positions.length - 1;
+    }
+    function go(i: number) {
+      if (!live() || i < 0 || i >= positions.length) return;
+      mark(i);
+      const pos = positions[i]!;
+      cg.setAutoShapes([]);
+      cg.set({ fen: pos.fen, lastMove: pos.lastMove, check: pos.check, turnColor: pos.fen.split(' ')[1] === 'w' ? 'white' : 'black' });
+    }
+    const items = line.moves.map((m, i) => {
+      const btn = h('button', { type: 'button', class: 'move', onclick: () => go(i + 1) }, `${m.number} ${m.san}`);
+      buttons.push(btn);
+      const extra = m.others.map((o) => `${o.san}${o.evalText ? ` ${o.evalText}` : ''}`).join(' · ');
+      return h(
+        'li',
+        { class: m.solver ? 'solver' : 'opponent' },
+        h('div', { class: 'move-row' }, btn, m.quality ? h('span', { class: `quality q-${m.quality.toLowerCase().replace(/\s+/g, '-')}` }, m.quality) : null, m.evalText ? h('span', { class: 'eval' }, m.evalText) : null),
+        m.yours ? h('p', { class: 'yours' }, `You played ${m.yours.san}${m.yours.evalText ? ` (${m.yours.evalText})` : ' (not rated by Chess.com)'}`) : null,
+        extra ? h('p', { class: 'note' }, `Also considered: ${extra}`) : null,
+      );
+    });
+    // The board already shows the end of the line (or the solver's own mate, which is left as it is).
+    mark(at);
+    return h(
+      'section',
+      { class: 'card back' },
+      h('h2', {}, 'Solution'),
+      h('ol', { class: 'moves' }, ...items),
+      h('div', { class: 'row' }, start, prev, nextMove),
+      h('p', { class: 'note' }, 'Notes and evaluations from Chess.com; plus is good for you.'),
+    );
+  }
+
+  /** Posts the review of the first attempt; returns its solve time and grade. */
+  function record(endedAt: number, correct: boolean, firstWrongMoveUci: string | null): { solveMs: number; rating: ReviewInput['rating'] } {
     const solveMs = Math.max(0, Math.round(endedAt - startedAt - pausedMs));
-    const review: ReviewInput = { puzzleId: card.puzzleId, reviewedAt: new Date().toISOString(), rating: grade(correct), solveMs, correct, firstWrongMoveUci };
+    const rating = grade(correct, solveMs, session.thresholds);
+    const review: ReviewInput = { puzzleId: card.puzzleId, reviewedAt: new Date().toISOString(), rating, solveMs, correct, firstWrongMoveUci };
     const saving = saveNote;
 
     // A failed save stays in session.unsaved, which is retried before the next batch is loaded
@@ -359,7 +420,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
       }
     };
     session.saving = save();
-    return solveMs;
+    return { solveMs, rating };
   }
 
   void (async () => {

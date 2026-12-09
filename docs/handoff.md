@@ -1,33 +1,33 @@
-# Handoff: next up is 2.4 (grading by time, card back)
+# Handoff: 2.4 built; next is 2.7 (engine) or 2.5 (offline), owner's pick
 
-Written 2026-12-09 at the end of the session that built 2.3 (the card player). Earlier sessions built 1.5–1.11, 2.1, 2.2, U.1 and the deploy workflow. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
+Written 2026-12-09 at the end of the session that built 2.3 (card player) and 2.4 (time grading, card back). Earlier sessions built 1.5–1.11, 2.1, 2.2, U.1 and the deploy workflow. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** the owner's instance is deployed (version 0.1.0) and in daily use. Capture works: the first real sync stored 26 runs, 391 puzzles (all with puzzle pages) and 67 cards. The phone app is installed and paired.
-- **Done:**
-  - Phase 1 (capture, ingest, API, extension, health check).
-  - 2.1 (review API: `GET /api/due`, `POST /api/review`, `GET/PUT /api/settings`).
-  - 2.2 (PWA shell: setup, QR/paste pairing, home, settings, service worker, version check).
-  - U.1 (one version, from root `package.json`).
-  - 2.3 (card player, iPhone install hint), deployed 2026-12-09 (`f4998b0`). Owner feedback changes (no goal in the prompt, replay after a miss) deployed the same day.
-- **Tests:** 169 across four vitest projects. CI and deploy are green.
+- **Live:** the owner's instance is deployed (version 0.1.0) and in daily use. Capture works; the phone app is installed and paired. 2.3 and its feedback changes are on `main` (`5b2ec9a`).
+- **2.4 is on the session branch, not on `main` yet.** Push to `main` only when the owner asks.
+- **Done:** Phase 1, 2.1, 2.2, U.1, 2.3, 2.4.
+- **Tests:** 179 across four vitest projects.
+
+## What 2.4 added (spec §6.3)
+
+- **Settings** `easyUnderSec` (default 5) and `hardOverSec` (default 15), whole seconds 1-600, easy ≤ hard. In `worker/src/review.ts` (`SETTINGS` table drives read/validate/write), returned by `GET /api/due` too, editable on the settings screen.
+- **`grade(correct, solveMs, thresholds)`** in `pwa/src/player.ts`; the solved message shows the time and grade ("Solved. 4.2 s · Easy.").
+- **Card back** `pwa/src/back.ts` (pure, tested in `pwa/test/back.test.ts`): annotated line from the PGN, evals turned to the solver's side, mate counts from half-moves to moves, the first wrong move shown under the move it replaced. `review.ts` renders it below Next; tapping a move steps the board.
+- `@rematch/shared` is now a PWA runtime dependency (for `parsePgn`).
+- Verified in Chromium (iPhone 13) against `wrangler dev`: 1471858 fast → Easy (rating 4 posted); 5117752 with a miss → Again, back says "You played Qe1+ (not rated by Chess.com)"; settings reject easy > hard and save 3/8.
+
+## Next
+
+- **2.7 (engine explains wrong moves)**: the owner asked for it after 2.4. The card back already has the slot: `BackMove.yours.evalText` is null when Chess.com didn't rate the move.
+- **2.5 (offline outbox)**: the due queue now carries the thresholds, so grading works from a cached queue.
+- Ask the owner which first.
 
 ## How work reaches the owner
 
 - Work on the session's branch. **`main` moves only when the owner asks**, and only by fast-forward (`git push origin HEAD:main`).
 - **Every push to `main` deploys.** `.github/workflows/deploy.yml` runs CI, then `wrangler deploy`, with the secrets already set. Don't push to `main` casually.
 - The repo uses the **SHA-256 git object format**. `actions/checkout@v7` handles it; older checkout versions don't.
-
-## Task 2.4: grading by time + card back (spec §6.3)
-
-2.3 is deployed and the owner has started testing it on the phone. Open question from that testing: **explain why a wrong move was wrong.** Options: (a) the PGN's alternatives already carry evaluations (e.g. `{ Qxf8+: M5, Re8: 0 }`), which say how bad the wrong move was when it's listed; (b) Stockfish compiled to WebAssembly in the PWA (GPL-3.0, compatible) would show the refutation for any move, but costs a multi-MB download and needs `'wasm-unsafe-eval'` in the CSP's `script-src`. The owner chose (b): it's plan task 2.7, after 2.4.
-
-Scope of 2.4:
-
-1. **Grade from time:** replace `grade()` in `pwa/src/player.ts` (now correct → 3, wrong → 1). Wrong → Again; correct in > 15 s → Hard, 5–15 s → Good, < 5 s → Easy. Thresholds configurable: add them to `GET/PUT /api/settings` (`_meta` rows, like `setting_new_cards_per_day`) and to the settings screen. `solveMs` is already measured (starts after the setup animation, reply animations subtracted; spec §6.3 "Implementation (2.3)").
-2. **Card back:** after the card ends, show the annotated PGN (`puzzle.pgn`: per-move quality like `brilliant`/`mistake` and alternatives like `{ Qxf8+: M5, Re8: 0 }`). `parsePgn` in `@rematch/shared` already extracts moves with quality and alternatives; the PWA can import `@rematch/shared` (it's already a dev dependency for tests; move it to `dependencies`).
-3. Optionally let the user replay the solution on the back (step through moves).
 
 ## Where 2.3 lives
 
@@ -59,7 +59,7 @@ Scope of 2.4:
   - Don't put model names in commits.
   - Never commit real secrets, cookies or the owner's personal data.
 
-## Open items (not blocking 2.4)
+## Open items
 
 - **PITR restore:** never tried on Cloudflare (`POST /api/admin/restore`). Try it before the first release with migration v2.
 - **Gap check:** never seen live (unit-tested only).

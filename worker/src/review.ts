@@ -16,36 +16,68 @@ const stateName = (s: State): StateName => STATE_NAMES[s] ?? 'New';
 // ---- Settings -------------------------------------------------------------------
 
 export const NEW_CARDS_PER_DAY_KEY = 'setting_new_cards_per_day';
-export const DEFAULT_NEW_CARDS_PER_DAY = 10;
+export const EASY_UNDER_SEC_KEY = 'setting_easy_under_sec';
+export const HARD_OVER_SEC_KEY = 'setting_hard_over_sec';
+export const DEFAULT_SETTINGS: Settings = { newCardsPerDay: 10, easyUnderSec: 5, hardOverSec: 15 };
 export const MAX_NEW_CARDS_PER_DAY = 1000;
+/** Upper bound for the grading thresholds, in seconds. */
+export const MAX_THRESHOLD_SEC = 600;
 
 export interface Settings {
   /** Cards never reviewed that are introduced per local day (spec §6.3). */
   newCardsPerDay: number;
+  /** Grading (spec §6.3): a correct solve faster than this many seconds is Easy. */
+  easyUnderSec: number;
+  /** A correct solve slower than this many seconds is Hard; in between is Good. */
+  hardOverSec: number;
 }
+
+const SETTINGS: { [K in keyof Settings]: { key: string; min: number; max: number } } = {
+  newCardsPerDay: { key: NEW_CARDS_PER_DAY_KEY, min: 0, max: MAX_NEW_CARDS_PER_DAY },
+  easyUnderSec: { key: EASY_UNDER_SEC_KEY, min: 1, max: MAX_THRESHOLD_SEC },
+  hardOverSec: { key: HARD_OVER_SEC_KEY, min: 1, max: MAX_THRESHOLD_SEC },
+};
+const SETTING_NAMES = Object.keys(SETTINGS) as (keyof Settings)[];
 
 export function readSettings(sql: SqlStorage): Settings {
-  const raw = readMeta(sql, NEW_CARDS_PER_DAY_KEY);
-  const n = raw === null ? NaN : Number(raw);
-  return { newCardsPerDay: Number.isInteger(n) && n >= 0 ? n : DEFAULT_NEW_CARDS_PER_DAY };
+  const out = { ...DEFAULT_SETTINGS };
+  for (const name of SETTING_NAMES) {
+    const { key, min, max } = SETTINGS[name];
+    const raw = readMeta(sql, key);
+    const n = raw === null ? NaN : Number(raw);
+    if (Number.isInteger(n) && n >= min && n <= max) out[name] = n;
+  }
+  // A stored pair that no longer makes sense falls back to the defaults for both.
+  if (out.easyUnderSec > out.hardOverSec) {
+    out.easyUnderSec = DEFAULT_SETTINGS.easyUnderSec;
+    out.hardOverSec = DEFAULT_SETTINGS.hardOverSec;
+  }
+  return out;
 }
 
-/** Partial update; unknown keys are rejected. */
-export function validateSettings(x: unknown): Validated<Partial<Settings>> {
+/** Partial update against the `current` settings; unknown keys are rejected. */
+export function validateSettings(x: unknown, current: Settings): Validated<Partial<Settings>> {
   if (typeof x !== 'object' || x === null || Array.isArray(x)) return { ok: false, error: 'settings must be an object' };
   const out: Partial<Settings> = {};
   for (const [k, v] of Object.entries(x)) {
-    if (k !== 'newCardsPerDay') return { ok: false, error: `unknown setting ${k}` };
-    if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > MAX_NEW_CARDS_PER_DAY) {
-      return { ok: false, error: `newCardsPerDay must be an integer 0-${MAX_NEW_CARDS_PER_DAY}` };
+    if (!(SETTING_NAMES as string[]).includes(k)) return { ok: false, error: `unknown setting ${k}` };
+    const name = k as keyof Settings;
+    const { min, max } = SETTINGS[name];
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) {
+      return { ok: false, error: `${name} must be an integer ${min}-${max}` };
     }
-    out.newCardsPerDay = v;
+    out[name] = v;
   }
+  const merged = { ...current, ...out };
+  if (merged.easyUnderSec > merged.hardOverSec) return { ok: false, error: 'easyUnderSec must not be more than hardOverSec' };
   return { ok: true, value: out };
 }
 
 export function writeSettings(sql: SqlStorage, patch: Partial<Settings>): Settings {
-  if (patch.newCardsPerDay !== undefined) writeMeta(sql, NEW_CARDS_PER_DAY_KEY, String(patch.newCardsPerDay));
+  for (const name of SETTING_NAMES) {
+    const v = patch[name];
+    if (v !== undefined) writeMeta(sql, SETTINGS[name].key, String(v));
+  }
   return readSettings(sql);
 }
 
@@ -122,6 +154,9 @@ export interface DueQueue {
   dayStart: string;
   timeZone: string;
   newCardsPerDay: number;
+  /** Grading thresholds (settings), so the app can grade offline from the cached queue. */
+  easyUnderSec: number;
+  hardOverSec: number;
   /** New cards first reviewed in the review app since local midnight. */
   newIntroducedToday: number;
   /** Totals before `limit`: reviews due now, and new cards still allowed today. */
@@ -194,7 +229,7 @@ function newIntroducedSince(sql: SqlStorage, dayStart: string): number {
 export function dueQueue(sql: SqlStorage, opts: { now: Date; timeZone: string; limit: number }): DueQueue {
   const now = isoSeconds(opts.now);
   const dayStart = isoSeconds(localDayStart(opts.now.getTime(), opts.timeZone));
-  const { newCardsPerDay } = readSettings(sql);
+  const { newCardsPerDay, easyUnderSec, hardOverSec } = readSettings(sql);
   const newIntroducedToday = newIntroducedSince(sql, dayStart);
   const newAllowed = Math.max(0, newCardsPerDay - newIntroducedToday);
 
@@ -217,6 +252,8 @@ export function dueQueue(sql: SqlStorage, opts: { now: Date; timeZone: string; l
     dayStart,
     timeZone: opts.timeZone,
     newCardsPerDay,
+    easyUnderSec,
+    hardOverSec,
     newIntroducedToday,
     counts: { review: reviewCount, new: newCount },
     cards: [...reviews, ...fresh].map(toDueCard),

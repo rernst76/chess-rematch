@@ -154,7 +154,24 @@ export class Player {
   }
 }
 
-/** The grade sent with a review. Until 2.4 adds time thresholds: correct → Good, wrong → Again. */
-export function grade(correct: boolean): 1 | 3 {
-  return correct ? 3 : 1;
+/** Grading thresholds in seconds (settings, spec §6.3). */
+export interface Thresholds {
+  easyUnderSec: number;
+  hardOverSec: number;
 }
+
+export const DEFAULT_THRESHOLDS: Thresholds = { easyUnderSec: 5, hardOverSec: 15 };
+
+/**
+ * The grade sent with a review (spec §6.3): wrong → Again (1); correct in
+ * more than `hardOverSec` → Hard (2), under `easyUnderSec` → Easy (4), and
+ * anything in between (both ends included) → Good (3).
+ */
+export function grade(correct: boolean, solveMs: number, t: Thresholds): 1 | 2 | 3 | 4 {
+  if (!correct) return 1;
+  if (solveMs < t.easyUnderSec * 1000) return 4;
+  if (solveMs > t.hardOverSec * 1000) return 2;
+  return 3;
+}
+
+export const GRADE_NAMES = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' } as const;

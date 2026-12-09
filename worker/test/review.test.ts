@@ -5,12 +5,13 @@ import { trainerFor } from '../src/index.ts';
 import { ingestRun, type IngestPayload } from '../src/ingest.ts';
 import { PAIRING_HASH_KEY } from '../src/pairing.ts';
 import {
-  DEFAULT_NEW_CARDS_PER_DAY,
+  DEFAULT_SETTINGS,
   dueQueue,
   localDayStart,
   readSettings,
   recordReview,
   validateReview,
+  validateSettings,
   writeSettings,
   type ReviewInput,
 } from '../src/review.ts';
@@ -67,7 +68,7 @@ describe('due queue', () => {
     await withSql('due-basic', (sql, storage) => {
       seedBoth(storage);
       const q = queue(sql);
-      expect(q).toMatchObject({ now: '2026-12-09T15:00:00Z', dayStart: '2026-12-09T00:00:00Z', newCardsPerDay: DEFAULT_NEW_CARDS_PER_DAY, newIntroducedToday: 0 });
+      expect(q).toMatchObject({ now: '2026-12-09T15:00:00Z', dayStart: '2026-12-09T00:00:00Z', newCardsPerDay: DEFAULT_SETTINGS.newCardsPerDay, easyUnderSec: 5, hardOverSec: 15, newIntroducedToday: 0 });
       // Cards without a puzzle page can't be played yet, so they're left out.
       expect(q.counts).toEqual({ review: 0, new: 2 });
       expect(q.cards.map((c) => c.puzzleId)).toEqual([1471858, 5117752]);
@@ -224,11 +225,32 @@ describe('recording a review', () => {
 });
 
 describe('settings', () => {
-  it('defaults to 10 new cards a day and stores a change', async () => {
+  it('defaults to 10 new cards a day and 5 s / 15 s, and stores a change', async () => {
     await withSql('settings', (sql) => {
-      expect(readSettings(sql)).toEqual({ newCardsPerDay: 10 });
-      expect(writeSettings(sql, { newCardsPerDay: 25 })).toEqual({ newCardsPerDay: 25 });
-      expect(readSettings(sql)).toEqual({ newCardsPerDay: 25 });
+      expect(readSettings(sql)).toEqual({ newCardsPerDay: 10, easyUnderSec: 5, hardOverSec: 15 });
+      expect(writeSettings(sql, { newCardsPerDay: 25 })).toEqual({ newCardsPerDay: 25, easyUnderSec: 5, hardOverSec: 15 });
+      expect(writeSettings(sql, { easyUnderSec: 3, hardOverSec: 20 })).toEqual({ newCardsPerDay: 25, easyUnderSec: 3, hardOverSec: 20 });
+      expect(readSettings(sql)).toEqual({ newCardsPerDay: 25, easyUnderSec: 3, hardOverSec: 20 });
+    });
+  });
+
+  it('validates each value and keeps easy at or below hard', () => {
+    const cur = DEFAULT_SETTINGS;
+    expect(validateSettings({ easyUnderSec: 8 }, cur)).toEqual({ ok: true, value: { easyUnderSec: 8 } });
+    expect(validateSettings({ easyUnderSec: 15 }, cur)).toEqual({ ok: true, value: { easyUnderSec: 15 } });
+    expect(validateSettings({ easyUnderSec: 16 }, cur)).toMatchObject({ ok: false });
+    expect(validateSettings({ easyUnderSec: 20, hardOverSec: 30 }, cur)).toEqual({ ok: true, value: { easyUnderSec: 20, hardOverSec: 30 } });
+    expect(validateSettings({ hardOverSec: 0 }, cur)).toMatchObject({ ok: false });
+    expect(validateSettings({ hardOverSec: 601 }, cur)).toMatchObject({ ok: false });
+    expect(validateSettings({ hardOverSec: 7.5 }, cur)).toMatchObject({ ok: false });
+    expect(validateSettings({ newCardsPerDay: 0 }, cur)).toEqual({ ok: true, value: { newCardsPerDay: 0 } });
+    expect(validateSettings({ theme: 'dark' }, cur)).toMatchObject({ ok: false });
+  });
+
+  it('falls back to the default thresholds when the stored pair is out of order', async () => {
+    await withSql('settings-order', (sql) => {
+      writeSettings(sql, { easyUnderSec: 30, hardOverSec: 10 });
+      expect(readSettings(sql)).toMatchObject({ easyUnderSec: 5, hardOverSec: 15 });
     });
   });
 });
@@ -264,9 +286,12 @@ describe('review API', () => {
     expect(ok.status).toBe(200);
     expect(await ok.json()).toMatchObject({ recorded: true, applied: true, card: { puzzleId: 1471858, state: 'Learning' } });
 
-    expect(await (await call('/api/settings')).json()).toEqual({ newCardsPerDay: 10 });
+    expect(await (await call('/api/settings')).json()).toEqual({ newCardsPerDay: 10, easyUnderSec: 5, hardOverSec: 15 });
     expect((await call('/api/settings', { method: 'PUT', body: JSON.stringify({ newCardsPerDay: -1 }) })).status).toBe(400);
+    expect((await call('/api/settings', { method: 'PUT', body: JSON.stringify({ easyUnderSec: 20 }) })).status).toBe(400);
     expect((await call('/api/settings', { method: 'PUT', body: JSON.stringify({ theme: 'dark' }) })).status).toBe(400);
-    expect(await (await call('/api/settings', { method: 'PUT', body: JSON.stringify({ newCardsPerDay: 20 }) })).json()).toEqual({ newCardsPerDay: 20 });
+    expect(await (await call('/api/settings', { method: 'PUT', body: JSON.stringify({ newCardsPerDay: 20 }) })).json()).toEqual({ newCardsPerDay: 20, easyUnderSec: 5, hardOverSec: 15 });
+    expect(await (await call('/api/settings', { method: 'PUT', body: JSON.stringify({ easyUnderSec: 4, hardOverSec: 12 }) })).json()).toEqual({ newCardsPerDay: 20, easyUnderSec: 4, hardOverSec: 12 });
+    expect(await (await call('/api/due')).json()).toMatchObject({ easyUnderSec: 4, hardOverSec: 12 });
   });
 });
