@@ -2,7 +2,7 @@ import { parsePuzzle } from '@rematch/shared';
 import { describe, expect, it } from 'vitest';
 import p1471858 from '../../fixtures/puzzles/1471858.json' with { type: 'json' };
 import p5117752 from '../../fixtures/puzzles/5117752.json' with { type: 'json' };
-import { cardBack, evalText, qualityLabel } from '../src/back.ts';
+import { cardBack, evalText, qualityLabel, themeLabel } from '../src/back.ts';
 
 const puzzle = (fixture: { puzzle: unknown }) => parsePuzzle(fixture.puzzle as Parameters<typeof parsePuzzle>[0]);
 
@@ -58,5 +58,9 @@ describe('card back (spec §6.3)', () => {
     expect(qualityLabel('greatFind')).toBe('Great find');
     expect(qualityLabel('brilliant')).toBe('Brilliant');
     expect(qualityLabel('excellentMove')).toBe('Excellent move');
+    // Codes from the fixtures' PuzzleThemes headers.
+    expect(['MateIn3Plus', 'BackRankMate', 'EndgameTactics', 'Skewer'].map(themeLabel)).toEqual(['Mate in 3+', 'Back rank mate', 'Endgame tactics', 'Skewer']);
+    expect(themeLabel('MateIn1')).toBe('Mate in 1');
+    expect(themeLabel('Promotion')).toBe('Promotion');
   });
 });

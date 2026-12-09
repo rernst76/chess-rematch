@@ -54,6 +54,20 @@ export function qualityLabel(raw: string): string {
 }
 
 /**
+ * A Chess.com theme code as a label: "MateIn3Plus" → "Mate in 3+",
+ * "BackRankMate" → "Back rank mate", "EndgameTactics" → "Endgame tactics".
+ */
+export function themeLabel(code: string): string {
+  const words = code
+    .replace(/Plus\b/g, '+')
+    .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
+    .replace(/([0-9])([A-Z])/g, '$1 $2')
+    .split(' ')
+    .map((w, i) => (i === 0 ? w : w.toLowerCase()));
+  return words.join(' ').replace(/ \+/g, '+');
+}
+
+/**
  * An evaluation as the solver should read it. Chess.com's mate counts are in
  * half-moves (1471858: `M5` before Qxf8+ Kxf8 Rc8+ Qd8 Rxd8#), so they're
  * turned into full moves.
