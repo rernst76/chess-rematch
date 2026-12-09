@@ -46,6 +46,19 @@ describe('card player (spec §6.3)', () => {
     expect(p.play('c8f8')).toEqual({ kind: 'illegal' });
   });
 
+  it('restarts from the setup move after a wrong move', () => {
+    const p = new Player(card(p1471858));
+    p.start();
+    p.play('c8f8');
+    expect(p.plyIndex).toBe(2);
+    expect(p.play('e1e8')).toMatchObject({ kind: 'wrong', expectedUci: 'c1c8' });
+    expect(moveUci(p.restart())).toBe('e4d5');
+    expect(p.plyIndex).toBe(0);
+    expect(p.done).toBe(false);
+    for (const m of ['c8f8', 'c1c8']) expect(p.play(m).kind).toBe('continue');
+    expect(p.play('c8d8')).toMatchObject({ kind: 'solved' });
+  });
+
   it('ignores illegal moves', () => {
     const p = new Player(card(p1471858));
     p.start();

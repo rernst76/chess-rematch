@@ -2,7 +2,8 @@
  * The card player's rules (plan 2.3, spec §6.3), free of the DOM so they can be
  * unit-tested: start from `initialFen`, play the opponent's setup move, then
  * check the solver's moves against `solutionUci`, answering with the
- * opponent's replies, and stop at the first wrong move.
+ * opponent's replies. A wrong move ends the attempt; the review records the
+ * first attempt, and the app then has the solver restart until it's right.
  *
  * A move other than the expected one still counts as correct if it gives
  * checkmate: Chess.com accepts any mating move, so we do too.
@@ -65,6 +66,20 @@ export class Player {
     if (this.started) throw new Error('already started');
     this.started = true;
     return this.chess.move(parseUci(this.puzzle.setupMoveUci));
+  }
+
+  /** After a wrong move: back to the start, with the setup move played again. */
+  restart(): Move {
+    this.chess.load(this.puzzle.initialFen);
+    this.ply = 0;
+    this.over = false;
+    this.started = false;
+    return this.start();
+  }
+
+  /** Index into `solutionUci` of the solver's next move. */
+  get plyIndex(): number {
+    return this.ply;
   }
 
   get done(): boolean {

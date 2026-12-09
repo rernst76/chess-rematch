@@ -28,13 +28,6 @@ const ANIMATION_MS = 250;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** "WinMaterialQueen" → "Win material queen". */
-export function goalText(goal: string | null): string | null {
-  if (!goal) return null;
-  const words = goal.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 /** State shared by the cards of one review session. */
 interface Session {
   /** The board on screen; destroyed before the next one (chessground binds document listeners). */
@@ -166,7 +159,8 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
   }
 
   const side = puzzle.userColor === 'white' ? 'White' : 'Black';
-  const prompt = h('p', { class: 'prompt' }, `${side} to move`, goalText(puzzle.goal) ? ` · ${goalText(puzzle.goal)}` : '');
+  // No goal or themes here: Puzzle Rush doesn't give that hint either.
+  const prompt = h('p', { class: 'prompt' }, `${side} to move`);
   const boardEl = h('div', { class: 'board' });
   const promo = h('div', { class: 'promo', hidden: true });
   const status = h('div', { class: 'status', role: 'status' });
@@ -199,6 +193,11 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
   const live = () => session.board === cg;
 
   let startedAt = 0;
+  /** The review records the first attempt only; later attempts are practice. */
+  let firstAttempt = true;
+  /** Wrong moves per solution index, across attempts: from the second miss on, the move is shown. */
+  const misses = new Map<number, number>();
+  const saveNote = h('p', { class: 'note' });
   /** Time spent on the app's own pauses and reply animations after the clock started (spec §6.3). */
   let pausedMs = 0;
 
@@ -214,6 +213,14 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
 
   function enableInput() {
     const dests = player.dests() as unknown as Map<Key, Key[]>;
+    const expected = player.expectedUci;
+    if (expected && (misses.get(player.plyIndex) ?? 0) >= 2) {
+      const m = parseUci(expected);
+      cg.setAutoShapes([{ orig: m.from as Key, dest: m.to as Key, brush: 'green' }]);
+      fill(status, h('p', { class: 'note' }, 'Hint: play the green move.'), saveNote);
+    } else {
+      cg.setAutoShapes([]);
+    }
     cg.set({
       turnColor: player.chess.turn() === 'w' ? 'white' : 'black',
       check: player.chess.inCheck(),
@@ -290,40 +297,52 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
         const solvedAt = performance.now();
         showMove(outcome.move);
         if (outcome.reply) await reply(outcome.reply);
-        if (live()) finish(solvedAt, true, null, outcome.alternative ? 'Solved: a different mate than the stored one, which counts.' : 'Solved.');
+        if (!live()) return;
+        cg.setAutoShapes([]);
+        if (firstAttempt) {
+          const solveMs = record(solvedAt, true, null);
+          const how = outcome.alternative ? 'Solved: a different mate than the stored one, which counts.' : 'Solved.';
+          fill(status, h('p', { class: 'ok' }, `${how} ${(solveMs / 1000).toFixed(1)} s.`), saveNote, nextButton('Next', true));
+        } else {
+          fill(status, h('p', { class: 'ok' }, 'Got it. This one still counts as a miss, so it comes back soon.'), saveNote, nextButton('Next', true));
+        }
         return;
       case 'wrong': {
+        const ply = player.plyIndex;
+        misses.set(ply, (misses.get(ply) ?? 0) + 1);
+        if (firstAttempt) {
+          record(performance.now(), false, outcome.uci);
+          firstAttempt = false;
+        }
         const wrong = parseUci(outcome.uci);
-        const right = parseUci(outcome.expectedUci);
         cg.set({ fen: player.chess.fen(), check: player.chess.inCheck() });
-        const shapes: DrawShape[] = [
-          { orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' },
-          { orig: right.from as Key, dest: right.to as Key, brush: 'green' },
-        ];
+        const shapes: DrawShape[] = [{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }];
         cg.setAutoShapes(shapes);
-        finish(performance.now(), false, outcome.uci, `Not that one. The move was ${sanOf(outcome.expectedUci)} (green).`);
+        const again = h('button', { type: 'button', class: 'primary', onclick: () => {
+          if (again.disabled) return;
+          again.disabled = true;
+          void restart();
+        } }, 'Try again');
+        fill(status, h('p', { class: 'error' }, 'Not that one. Play it again from the start.'), saveNote, again);
         return;
       }
     }
   }
 
-  function sanOf(uci: string): string {
-    try {
-      const m = player.chess.move(parseUci(uci));
-      player.chess.undo();
-      return m.san;
-    } catch {
-      return uci;
-    }
+  async function restart() {
+    cg.setAutoShapes([]);
+    fill(status, saveNote);
+    const setup = player.restart();
+    cg.set({ fen: puzzle.initialFen, lastMove: [], check: false, turnColor: setup.color === 'w' ? 'white' : 'black' });
+    await animate(setup);
+    if (live()) enableInput();
   }
 
-  function finish(endedAt: number, correct: boolean, firstWrongMoveUci: string | null, message: string) {
+  /** Posts the review of the first attempt; returns its solve time. */
+  function record(endedAt: number, correct: boolean, firstWrongMoveUci: string | null): number {
     const solveMs = Math.max(0, Math.round(endedAt - startedAt - pausedMs));
     const review: ReviewInput = { puzzleId: card.puzzleId, reviewedAt: new Date().toISOString(), rating: grade(correct), solveMs, correct, firstWrongMoveUci };
-    const saving = h('p', { class: 'note' }, 'Saving…');
-    const nextBtn = nextButton('Next', true);
-    fill(status, h('p', { class: correct ? 'ok' : 'error' }, message, correct ? ` ${(solveMs / 1000).toFixed(1)} s.` : ''), saving, nextBtn);
-    nextBtn.focus();
+    const saving = saveNote;
 
     // A failed save stays in session.unsaved, which is retried before the next batch is loaded
     // (resends are no-ops on the server). 2.5 replaces this with the offline outbox.
@@ -340,6 +359,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
       }
     };
     session.saving = save();
+    return solveMs;
   }
 
   void (async () => {
