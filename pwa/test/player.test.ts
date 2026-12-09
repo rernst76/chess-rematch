@@ -1,0 +1,94 @@
+import { parsePuzzle } from '@rematch/shared';
+import { describe, expect, it } from 'vitest';
+import p1471858 from '../../fixtures/puzzles/1471858.json' with { type: 'json' };
+import p5117752 from '../../fixtures/puzzles/5117752.json' with { type: 'json' };
+import { grade, moveUci, Player, type CardPuzzle } from '../src/player.ts';
+
+const card = (fixture: { puzzle: unknown }): CardPuzzle => parsePuzzle(fixture.puzzle as Parameters<typeof parsePuzzle>[0]);
+
+describe('card player (spec §6.3)', () => {
+  it('plays 1471858 end to end: setup e4d5, solution ends in mate', () => {
+    const puzzle = card(p1471858);
+    expect(puzzle.setupMoveUci).toBe('e4d5');
+    expect(puzzle.solutionUci).toEqual(['c8f8', 'g8f8', 'c1c8', 'd5d8', 'c8d8']);
+    const p = new Player(puzzle);
+    expect(p.dests().size).toBe(0); // nothing to move before the setup move
+    expect(moveUci(p.start())).toBe('e4d5');
+    expect(p.chess.turn()).toBe('w');
+
+    const first = p.play('c8f8');
+    expect(first.kind).toBe('continue');
+    if (first.kind === 'continue') expect(moveUci(first.reply!)).toBe('g8f8');
+    const second = p.play('c1c8');
+    expect(second.kind).toBe('continue');
+    if (second.kind === 'continue') expect(moveUci(second.reply!)).toBe('d5d8');
+    const last = p.play('c8d8');
+    expect(last).toMatchObject({ kind: 'solved', alternative: false });
+    expect(p.chess.isCheckmate()).toBe(true);
+    expect(p.done).toBe(true);
+    expect(p.dests().size).toBe(0);
+  });
+
+  it('plays 5117752 (black to solve, not a mate)', () => {
+    const p = new Player(card(p5117752));
+    expect(moveUci(p.start())).toBe('g2f1');
+    expect(p.play('e4h1')).toMatchObject({ kind: 'continue' });
+    expect(p.play('h1a1')).toMatchObject({ kind: 'solved', alternative: false });
+  });
+
+  it('stops at the first wrong move and leaves the position as it was', () => {
+    const p = new Player(card(p1471858));
+    p.start();
+    const fen = p.chess.fen();
+    expect(p.play('e1e8')).toEqual({ kind: 'wrong', uci: 'e1e8', expectedUci: 'c8f8' });
+    expect(p.chess.fen()).toBe(fen);
+    expect(p.done).toBe(true);
+    expect(p.play('c8f8')).toEqual({ kind: 'illegal' });
+  });
+
+  it('ignores illegal moves', () => {
+    const p = new Player(card(p1471858));
+    p.start();
+    expect(p.play('a1a8')).toEqual({ kind: 'illegal' });
+    expect(p.play('nonsense')).toEqual({ kind: 'illegal' });
+    expect(p.done).toBe(false);
+    expect(p.expectedUci).toBe('c8f8');
+  });
+
+  it('accepts a different move that also gives checkmate', () => {
+    // After ...Kg8 both rooks mate on the back rank; the stored answer is Ra8#.
+    const p = new Player({ initialFen: '7k/5ppp/8/8/8/8/5PPP/RR4K1 b - - 0 1', userColor: 'white', setupMoveUci: 'h8g8', solutionUci: ['a1a8'] });
+    p.start();
+    expect(p.play('b1b8')).toMatchObject({ kind: 'solved', alternative: true });
+    expect(p.chess.isCheckmate()).toBe(true);
+  });
+
+  it('a non-mating alternative is still wrong', () => {
+    const p = new Player({ initialFen: '7k/5ppp/8/8/8/8/5PPP/RR4K1 b - - 0 1', userColor: 'white', setupMoveUci: 'h8g8', solutionUci: ['a1a8'] });
+    p.start();
+    expect(p.play('b1b7')).toMatchObject({ kind: 'wrong', expectedUci: 'a1a8' });
+  });
+
+  it('promotions: the board asks for a piece, and the piece must match', () => {
+    const puzzle: CardPuzzle = { initialFen: '7k/2P5/8/8/8/8/8/K7 b - - 0 1', userColor: 'white', setupMoveUci: 'h8h7', solutionUci: ['c7c8q'] };
+    const p = new Player(puzzle);
+    p.start();
+    expect(p.isPromotion('c7', 'c8')).toBe(true);
+    expect(p.isPromotion('a1', 'a2')).toBe(false);
+    expect(p.dests().get('c7')).toEqual(['c8']); // one destination, not one per piece
+    expect(p.play('c7c8n')).toMatchObject({ kind: 'wrong', uci: 'c7c8n', expectedUci: 'c7c8q' });
+
+    const again = new Player(puzzle);
+    again.start();
+    expect(again.play('c7c8q')).toMatchObject({ kind: 'solved' });
+  });
+
+  it('rejects a puzzle that starts with the solver to move', () => {
+    expect(() => new Player({ initialFen: '7k/8/8/8/8/8/8/K7 w - - 0 1', userColor: 'white', setupMoveUci: 'a1a2', solutionUci: ['a2a3'] })).toThrow();
+  });
+
+  it('grades correct as Good and wrong as Again until 2.4', () => {
+    expect(grade(true)).toBe(3);
+    expect(grade(false)).toBe(1);
+  });
+});

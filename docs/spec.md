@@ -384,6 +384,12 @@ Manual backstop: a "Sync now" button in the extension popup.
   - **The cap is configurable**: `GET`/`PUT /api/settings` `{newCardsPerDay}` (0-1000), stored in `_meta` (`setting_new_cards_per_day`).
   - `POST /api/review` `{puzzleId, reviewedAt, rating, solveMs, correct, firstWrongMoveUci}` → `{recorded, applied, card: {puzzleId, due, state, reps, lapses}}`. The app grades; the server checks that `rating` is 1 (Again) exactly when `correct` is false. A resend of a review already stored (same puzzle and `reviewedAt` to the second, source `pwa`) changes nothing and returns `recorded: false`, so the offline outbox (2.5) can retry safely without a schema change. A review not newer than the card's latest review is stored but not applied (same rule as Rush encounters). A review time more than 5 minutes in the future is rejected.
 - **Card flow:** show `initial_fen` with the board oriented to `user_color` → animate the setup move → the user plays the solution. Opponent replies auto-play, so a multi-move solution is played out fully. Stop at the first wrong move.
+- **Implementation (2.3, `pwa/src/player.ts` rules, `pwa/src/review.ts` screen; decided 2026-12-09):**
+  - chessground (board) + chess.js (legality). The solve timer (`solveMs`) starts when the setup move's animation ends and stops at the solving or first wrong move; it includes the auto-played replies.
+  - **Any checkmate counts.** Chess.com accepts any mating move, so a legal move other than the stored one is correct if it gives checkmate, at any point in the solution (the puzzle ends there). Otherwise moves must match `solutionUci` exactly, promotion piece included (`e7e8n` ≠ `e7e8q`). A promotion asks for the piece.
+  - A wrong move is taken back and the board shows it (red arrow) and the stored move (green arrow); the review is sent as Again with `firstWrongMoveUci`.
+  - The review is posted as soon as the card ends; if that fails, the card offers Retry (2.5 replaces this with the outbox). Until 2.4, correct → Good (3), wrong → Again (1).
+  - Queue: the app works through the `/api/due` batch, then asks again; when nothing is due it shows `nextDueAt`.
 - **Grading:** automatic, with time as part of the grade. Thresholds are configurable; suggested defaults:
   - Wrong move → **Again**
   - Correct in more than 15 s → **Hard**

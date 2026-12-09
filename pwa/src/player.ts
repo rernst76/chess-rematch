@@ -1,0 +1,135 @@
+/**
+ * The card player's rules (plan 2.3, spec §6.3), free of the DOM so they can be
+ * unit-tested: start from `initialFen`, play the opponent's setup move, then
+ * check the solver's moves against `solutionUci`, answering with the
+ * opponent's replies, and stop at the first wrong move.
+ *
+ * A move other than the expected one still counts as correct if it gives
+ * checkmate: Chess.com accepts any mating move, so we do too.
+ */
+import { Chess, type Move, type Square } from 'chess.js';
+
+export interface CardPuzzle {
+  initialFen: string;
+  userColor: 'white' | 'black';
+  setupMoveUci: string;
+  solutionUci: string[];
+}
+
+export type Outcome =
+  /** Right move; `reply` is the opponent's answer to auto-play, if any. */
+  | { kind: 'continue'; move: Move; reply: Move | null }
+  /** Right move, and the puzzle is solved. `alternative` marks a mate other than the stored move. */
+  | { kind: 'solved'; move: Move; alternative: boolean; reply: Move | null }
+  /** Wrong move. The position is left as it was before it; `expectedUci` is what was wanted. */
+  | { kind: 'wrong'; uci: string; expectedUci: string }
+  /** Not a legal move here; nothing changed. */
+  | { kind: 'illegal' };
+
+export function parseUci(uci: string): { from: Square; to: Square; promotion?: string } {
+  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) throw new Error(`bad UCI move ${JSON.stringify(uci)}`);
+  const from = uci.slice(0, 2) as Square;
+  const to = uci.slice(2, 4) as Square;
+  const promotion = uci[4];
+  return promotion ? { from, to, promotion } : { from, to };
+}
+
+export const moveUci = (m: Move): string => `${m.from}${m.to}${m.promotion ?? ''}`;
+
+export class Player {
+  readonly chess: Chess;
+  /** Index into `solutionUci` of the solver's next move. */
+  private ply = 0;
+  private started = false;
+  private over = false;
+
+  constructor(readonly puzzle: CardPuzzle) {
+    this.chess = new Chess(puzzle.initialFen);
+    const solverToMove = (this.chess.turn() === 'w') === (puzzle.userColor === 'white');
+    if (solverToMove) throw new Error('initialFen has the solver to move; expected the setup move first');
+    if (puzzle.solutionUci.length === 0) throw new Error('empty solution');
+  }
+
+  /** Plays the opponent's setup move. */
+  start(): Move {
+    if (this.started) throw new Error('already started');
+    this.started = true;
+    return this.chess.move(parseUci(this.puzzle.setupMoveUci));
+  }
+
+  get done(): boolean {
+    return this.over;
+  }
+
+  get expectedUci(): string | null {
+    return this.over ? null : (this.puzzle.solutionUci[this.ply] ?? null);
+  }
+
+  /** Legal destinations per origin square, for the board. Empty unless it's the solver's turn. */
+  dests(): Map<Square, Square[]> {
+    const dests = new Map<Square, Square[]>();
+    if (!this.started || this.over) return dests;
+    for (const m of this.chess.moves({ verbose: true })) {
+      const list = dests.get(m.from);
+      if (list) {
+        if (!list.includes(m.to)) list.push(m.to);
+      } else {
+        dests.set(m.from, [m.to]);
+      }
+    }
+    return dests;
+  }
+
+  /** True when a move from `from` to `to` is a pawn promotion, so the board must ask which piece. */
+  isPromotion(from: Square, to: Square): boolean {
+    return this.chess.moves({ verbose: true }).some((m) => m.from === from && m.to === to && m.promotion !== undefined);
+  }
+
+  /** The solver plays `uci`. */
+  play(uci: string): Outcome {
+    if (!this.started || this.over) return { kind: 'illegal' };
+    const expected = this.puzzle.solutionUci[this.ply]!;
+    let parsed;
+    try {
+      parsed = parseUci(uci);
+    } catch {
+      return { kind: 'illegal' };
+    }
+    let move: Move;
+    try {
+      move = this.chess.move(parsed);
+    } catch {
+      return { kind: 'illegal' };
+    }
+    const played = moveUci(move);
+    const last = this.ply === this.puzzle.solutionUci.length - 1;
+
+    if (played !== expected) {
+      if (this.chess.isCheckmate()) {
+        this.over = true;
+        return { kind: 'solved', move, alternative: true, reply: null };
+      }
+      this.chess.undo();
+      this.over = true;
+      return { kind: 'wrong', uci: played, expectedUci: expected };
+    }
+    if (last || this.chess.isCheckmate()) {
+      this.over = true;
+      return { kind: 'solved', move, alternative: false, reply: null };
+    }
+    const replyUci = this.puzzle.solutionUci[this.ply + 1]!;
+    const reply = this.chess.move(parseUci(replyUci));
+    this.ply += 2;
+    // A solution that ends on the opponent's move (not seen in real data): nothing left to find.
+    if (this.ply >= this.puzzle.solutionUci.length) {
+      this.over = true;
+      return { kind: 'solved', move, alternative: false, reply };
+    }
+    return { kind: 'continue', move, reply };
+  }
+}
+
+/** The grade sent with a review. Until 2.4 adds time thresholds: correct → Good, wrong → Again. */
+export function grade(correct: boolean): 1 | 3 {
+  return correct ? 3 : 1;
+}

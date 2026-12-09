@@ -27,6 +27,41 @@ export interface CaptureHealth {
   checkedAt: string | null;
 }
 
+/** One card from `GET /api/due` (spec §6.3, `DueCard` in worker/src/review.ts). */
+export interface DueCard {
+  puzzleId: number;
+  due: string;
+  isNew: boolean;
+  state: string;
+  reps: number;
+  lapses: number;
+  puzzle: {
+    rating: number | null;
+    initialFen: string;
+    userColor: 'white' | 'black';
+    setupMoveUci: string;
+    solutionUci: string[];
+    pgn: string | null;
+    goal: string | null;
+    themes: string[];
+  };
+}
+
+export interface ReviewInput {
+  puzzleId: number;
+  reviewedAt: string;
+  rating: 1 | 2 | 3 | 4;
+  solveMs: number;
+  correct: boolean;
+  firstWrongMoveUci: string | null;
+}
+
+export interface ReviewResult {
+  recorded: boolean;
+  applied: boolean;
+  card: { puzzleId: number; due: string; state: string; reps: number; lapses: number };
+}
+
 export interface DueQueue {
   now: string;
   dayStart: string;
@@ -34,7 +69,7 @@ export interface DueQueue {
   newCardsPerDay: number;
   newIntroducedToday: number;
   counts: { review: number; new: number };
-  cards: unknown[];
+  cards: DueCard[];
   nextDueAt: string | null;
 }
 
@@ -79,6 +114,7 @@ export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, in
     },
     captureHealth: () => call<CaptureHealth>('/api/status/capture'),
     due: (timeZone: string) => call<DueQueue>(`/api/due?tz=${encodeURIComponent(timeZone)}`),
+    review: (r: ReviewInput) => call<ReviewResult>('/api/review', { method: 'POST', body: JSON.stringify(r) }),
     settings: () => call<Settings>('/api/settings'),
     saveSettings: (patch: Partial<Settings>) => call<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),
   };

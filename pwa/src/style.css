@@ -37,3 +37,22 @@ code.secret { display: block; word-break: break-all; background: var(--bg); padd
 .warn { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: .6rem .8rem; }
 p:empty { display: none; }
 [hidden] { display: none !important; }
+
+/* Review board (2.3) */
+.prompt { font-weight: 600; margin: 0 0 .5rem; }
+.board-wrap { position: relative; width: 100%; margin: 0 0 1rem; }
+.board { width: 100%; aspect-ratio: 1; }
+.board cg-container { touch-action: none; }
+.promo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; background: rgb(0 0 0 / .55); color: #fff; z-index: 10; border-radius: 4px; }
+.promo p { margin: 0; font-weight: 600; }
+.promo-row { display: flex; gap: .5rem; }
+button.promo-piece { box-sizing: border-box; width: 4.5rem; height: 4.5rem; padding: .3rem; background: var(--card); }
+button.promo-piece piece { position: static; display: block; width: 100%; height: 100%; transform: none; }
+.status p { margin: .25rem 0 .75rem; }
+.install { border-color: var(--accent); }
+/* chessground's base coords CSS expects the app to place them: letters bottom-right, numbers top-left of each square. */
+.board coords { font-size: 11px; font-weight: 600; color: #6b5a3e; opacity: .9; }
+.board coords.files { left: 0; bottom: 1px; height: auto; width: 100%; }
+.board coords.files coord { flex: 1 1 0; text-align: right; padding-right: 3px; }
+.board coords.ranks { left: 3px; top: 0; width: auto; }
+.board coords.ranks coord { flex: 1 1 0; transform: none; padding-top: 1px; }

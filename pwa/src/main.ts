@@ -1,11 +1,13 @@
 /**
  * The review app's shell (plan 2.2): setup, pairing, home, settings.
- * The board arrives in 2.3.
+ * The review board (2.3) is in review.ts.
  */
 import { renderSVG } from 'uqr';
 import { ApiError, createApi, OfflineError, type CaptureHealth, type DueQueue } from './api.ts';
+import { fill, h, type Child } from './dom.ts';
 import { freshness } from './freshness.ts';
 import { pairingLink, parsePastedCode, readPairFragment } from './pairing.ts';
+import { reviewScreen } from './review.ts';
 import { forgetSecret, getSecret, setSecret } from './store.ts';
 import { APP_VERSION } from './version.ts';
 import './style.css';
@@ -14,25 +16,6 @@ let secret: string | null = null;
 const api = createApi(() => secret);
 const root = document.getElementById('app')!;
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-
-// ---- Tiny DOM helpers ----------------------------------------------------------
-
-type Child = Node | string | null | undefined | false;
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { class?: string } = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  const { class: cls, ...rest } = props;
-  if (cls) el.className = cls;
-  Object.assign(el, rest);
-  for (const c of children) if (c !== null && c !== undefined && c !== false) el.append(c);
-  return el;
-}
-
-const present = (children: Child[]) => children.filter((c): c is Node | string => c !== null && c !== undefined && c !== false);
-
-/** Replace an element's children, skipping empty slots. */
-function fill(el: HTMLElement, ...children: Child[]) {
-  el.replaceChildren(...present(children));
-}
 
 function show(...children: Child[]) {
   fill(root, ...children);
@@ -161,11 +144,39 @@ async function tryPair(code: string, status: HTMLElement): Promise<boolean> {
   return true;
 }
 
+/** iPhone/iPad in a browser tab rather than the installed app. */
+function iosBrowserTab(): boolean {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return ios && !standalone;
+}
+
+/**
+ * The QR link opens in the phone's default browser, but only Safari can add to
+ * the Home Screen, and the installed app starts unpaired (plan 2.2), so say how.
+ */
+function installHint(): HTMLElement | null {
+  if (!secret || !iosBrowserTab()) return null;
+  const code = secret;
+  const copy = h('button', { type: 'button', onclick: async () => {
+    await navigator.clipboard.writeText(code);
+    copy.textContent = 'Copied';
+  } }, 'Copy code');
+  return h(
+    'section',
+    { class: 'card install' },
+    h('h2', {}, 'Install on your iPhone'),
+    h('p', {}, 'Open this page in Safari → Share → Add to Home Screen, then paste your code in the app.'),
+    copy,
+  );
+}
+
 async function homeScreen() {
   const dueBox = h('section', { class: 'card' }, h('h2', {}, 'Today'), h('p', { class: 'note' }, 'Loading…'));
   const captureBox = h('section', { class: 'card' }, h('h2', {}, 'Capture'), h('p', { class: 'note' }, 'Loading…'));
   show(
     h('header', { class: 'bar' }, h('h1', {}, 'Rematch'), h('button', { type: 'button', onclick: () => void settingsScreen() }, 'Settings')),
+    installHint(),
     dueBox,
     captureBox,
   );
@@ -177,8 +188,12 @@ async function homeScreen() {
         h('p', { class: 'big' }, `${q.counts.review + q.counts.new}`),
         h('p', {}, `${q.counts.review} review${q.counts.review === 1 ? '' : 's'} due, ${q.counts.new} new (${q.newIntroducedToday} of ${q.newCardsPerDay} new started today).`),
         q.nextDueAt ? h('p', { class: 'note' }, `Next card due ${when(q.nextDueAt)}.`) : null,
-        h('button', { type: 'button', class: 'primary', disabled: true }, 'Start review'),
-        h('p', { class: 'note' }, 'The review board arrives in the next update.'),
+        h('button', {
+          type: 'button',
+          class: 'primary',
+          disabled: q.cards.length === 0,
+          onclick: () => void reviewScreen({ api, timeZone, show, errorText, home: () => void homeScreen() }),
+        }, 'Start review'),
       ),
     (e: unknown) => fill(dueBox, h('h2', {}, 'Today'), h('p', { class: 'error' }, errorText(e))),
   );
