@@ -37,6 +37,11 @@ describe('card back (spec §6.3)', () => {
     const unlisted = cardBack(p.pgn, p.userColor, { ply: 2, uci: 'e1e2' })!;
     expect(unlisted.moves[3]).toMatchObject({ san: 'Rc8+', yours: { san: 'Re2', evalText: null }, others: [{ san: 'Rcd1' }] });
     expect(unlisted.moves.filter((m) => m.yours)).toHaveLength(1);
+    // Plan 2.7: the engine's evaluation fills in when Chess.com didn't rate the move; Chess.com's wins when it did.
+    const engine = cardBack(p.pgn, p.userColor, { ply: 2, uci: 'e1e2', engineEval: '−4.7' })!;
+    expect(engine.moves[3]!.yours).toEqual({ san: 'Re2', evalText: '−4.7', engine: true });
+    const both = cardBack(p.pgn, p.userColor, { ply: 0, uci: 'e1e8', engineEval: '0.3' })!;
+    expect(both.moves[1]!.yours).toEqual({ san: 'Re8', evalText: '0.0' });
   });
 
   it('returns null without a readable PGN', () => {

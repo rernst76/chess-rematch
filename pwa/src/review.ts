@@ -13,6 +13,8 @@ import 'chessground/assets/chessground.cburnett.css';
 import type { Api, DueCard, ReviewInput } from './api.ts';
 import { fill, h, type Child } from './dom.ts';
 import { cardBack } from './back.ts';
+import { Engine } from './engine.ts';
+import { explain, type Explanation } from './explain.ts';
 import { DEFAULT_THRESHOLDS, grade, GRADE_NAMES, parseUci, Player, type Outcome, type Thresholds } from './player.ts';
 
 export interface ReviewContext {
@@ -39,6 +41,16 @@ interface Session {
   unsaved: ReviewInput[];
   /** Grading thresholds, from the latest `/api/due` (settings). */
   thresholds: Thresholds;
+  /** Stockfish, started with the review so the first miss is explained quickly (plan 2.7); null if it can't run. */
+  engine: Engine | null;
+}
+
+function startEngine(): Engine | null {
+  try {
+    return new Engine();
+  } catch {
+    return null;
+  }
 }
 
 export async function reviewScreen(outer: ReviewContext): Promise<void> {
@@ -47,10 +59,14 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
   let done = 0;
   /** Cards that can't be played: they stay due, so leave them out of later batches. */
   const skipped = new Set<number>();
-  const session: Session = { board: null, saving: Promise.resolve(), unsaved: [], thresholds: DEFAULT_THRESHOLDS };
+  const session: Session = { board: null, saving: Promise.resolve(), unsaved: [], thresholds: DEFAULT_THRESHOLDS, engine: startEngine() };
   const dropBoard = () => {
     session.board?.destroy();
     session.board = null;
+  };
+  const stopEngine = () => {
+    session.engine?.destroy();
+    session.engine = null;
   };
   const ctx: ReviewContext = {
     ...outer,
@@ -58,6 +74,7 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
       const n = session.unsaved.length;
       if (n > 0 && !confirm(`${n} review${n === 1 ? ' is' : 's are'} not saved yet and will be lost. Leave anyway?`)) return;
       dropBoard();
+      stopEngine();
       outer.home();
     },
   };
@@ -109,6 +126,7 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
 
   function finished(nextDueAt: string | null) {
     dropBoard();
+    stopEngine();
     ctx.show(
       h('header', { class: 'bar' }, h('h1', {}, 'All done')),
       h(
@@ -199,8 +217,10 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
   let startedAt = 0;
   /** The review records the first attempt only; later attempts are practice. */
   let firstAttempt = true;
-  /** The first attempt's wrong move, for the card back. */
-  let firstWrong: { ply: number; uci: string } | null = null;
+  /** The first attempt's wrong move, for the card back; `engineEval` once the engine has rated it. */
+  let firstWrong: { ply: number; uci: string; engineEval: string | null } | null = null;
+  /** Bumped on each attempt, so a late engine result for an earlier miss is dropped. */
+  let attempt = 0;
   /** Wrong moves per solution index, across attempts: from the second miss on, the move is shown. */
   const misses = new Map<number, number>();
   const saveNote = h('p', { class: 'note' });
@@ -318,7 +338,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
         misses.set(ply, (misses.get(ply) ?? 0) + 1);
         if (firstAttempt) {
           record(performance.now(), false, outcome.uci);
-          firstWrong = { ply, uci: outcome.uci };
+          firstWrong = { ply, uci: outcome.uci, engineEval: null };
           firstAttempt = false;
         }
         const wrong = parseUci(outcome.uci);
@@ -330,13 +350,70 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
           again.disabled = true;
           void restart();
         } }, 'Try again');
-        fill(status, h('p', { class: 'error' }, 'Not that one. Play it again from the start.'), saveNote, again);
+        const why = h('div', { class: 'why' });
+        fill(status, h('p', { class: 'error' }, 'Not that one. Play it again from the start.'), why, saveNote, again);
+        void explainMiss(why, player.chess.fen(), outcome.uci, outcome.expectedUci, firstWrong?.uci === outcome.uci && firstWrong.ply === ply);
         return;
       }
     }
   }
 
+  /**
+   * Asks the engine why `uci` was wrong (plan 2.7) and shows the reason, with a
+   * button that plays the refutation out on the board. Quietly says so if the
+   * engine can't run. `forBack` also keeps the move's evaluation for the card back.
+   */
+  async function explainMiss(box: HTMLElement, fenBefore: string, uci: string, expectedUci: string, forBack: boolean) {
+    const engine = session.engine;
+    if (!engine) return;
+    const mine = attempt;
+    const current = () => live() && attempt === mine;
+    fill(box, h('p', { class: 'note' }, 'Asking the engine why…'));
+    let e: Explanation;
+    try {
+      const afterWrong = await engine.analyse(fenBefore, [uci]);
+      if (!current()) return;
+      if (!afterWrong) throw new Error('no result');
+      const afterBest = await engine.analyse(fenBefore, [expectedUci]);
+      if (!current()) return;
+      e = explain(fenBefore, uci, afterWrong, afterBest);
+    } catch (err) {
+      if (current()) fill(box, h('p', { class: 'note' }, `The engine couldn't explain this one (${ctx.errorText(err)}).`));
+      return;
+    }
+    if (forBack && firstWrong) firstWrong.engineEval = e.wrongEval;
+    const show = h('button', { type: 'button', onclick: () => void playLine(e, show) }, 'Show me');
+    fill(
+      box,
+      h('p', { class: 'why-reason' }, e.reason, e.answer ? ` ${e.answer}` : ''),
+      h('p', { class: 'note' }, `Engine: this move ${e.wrongEval}${e.bestEval ? ` · solution ${e.bestEval}` : ''}`),
+      e.line.length > 1 ? show : null,
+    );
+  }
+
+  /** Plays the wrong move and the engine's line after it on the board, then goes back. */
+  async function playLine(e: Explanation, button: HTMLButtonElement) {
+    const mine = attempt;
+    const current = () => live() && attempt === mine;
+    button.disabled = true;
+    cg.setAutoShapes([]);
+    const before = player.chess.fen();
+    for (const m of e.line) {
+      await sleep(PAUSE_MS + ANIMATION_MS);
+      if (!current()) return;
+      cg.set({ fen: m.fenAfter, lastMove: [m.from as Key, m.to as Key], check: m.check, turnColor: m.fenAfter.split(' ')[1] === 'w' ? 'white' : 'black' });
+    }
+    await sleep(1500);
+    if (!current()) return;
+    cg.set({ fen: before, lastMove: [], check: player.chess.inCheck() });
+    const wrong = parseUci(e.line[0]!.uci);
+    cg.setAutoShapes([{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }]);
+    button.disabled = false;
+  }
+
   async function restart() {
+    attempt++;
+    session.engine?.stop();
     cg.setAutoShapes([]);
     fill(status, saveNote);
     const setup = player.restart();
@@ -382,7 +459,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
         'li',
         { class: m.solver ? 'solver' : 'opponent' },
         h('div', { class: 'move-row' }, btn, m.quality ? h('span', { class: `quality q-${m.quality.toLowerCase().replace(/\s+/g, '-')}` }, m.quality) : null, m.evalText ? h('span', { class: 'eval' }, m.evalText) : null),
-        m.yours ? h('p', { class: 'yours' }, `You played ${m.yours.san}${m.yours.evalText ? ` (${m.yours.evalText})` : ' (not rated by Chess.com)'}`) : null,
+        m.yours ? h('p', { class: 'yours' }, `You played ${m.yours.san} ${m.yours.evalText ? `(${m.yours.evalText}${m.yours.engine ? ', engine' : ''})` : '(not rated by Chess.com)'}`) : null,
         extra ? h('p', { class: 'note' }, `Also considered: ${extra}`) : null,
       );
     });

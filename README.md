@@ -41,6 +41,8 @@ Then open `chrome://extensions`, turn on Developer mode, choose **Load unpacked*
 
 [AGPL-3.0](LICENSE)
 
+The review app ships [Stockfish.js](https://github.com/nmrugg/stockfish.js) (the `stockfish` npm package, GPL-3.0) unchanged, as `engine/<version>/` in the built app; its source and license are in that package.
+
 ---
 
 *Chess.com and Puzzle Rush are trademarks of Chess.com, LLC. This project is not affiliated with, endorsed by, or sponsored by Chess.com.*

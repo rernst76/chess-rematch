@@ -14,6 +14,8 @@ export interface BackAlternative {
   san: string;
   /** Evaluation from the solver's point of view, e.g. "Mate in 3", "+7.3", "−0.5"; null when Chess.com's value wasn't readable. */
   evalText: string | null;
+  /** True when `evalText` is the in-app engine's (plan 2.7), because Chess.com didn't rate the move. */
+  engine?: boolean;
 }
 
 export interface BackMove {
@@ -73,11 +75,16 @@ export function evalText(e: Eval, solver: 'white' | 'black'): string {
  * Builds the card back, or null when there's no PGN or it can't be read (the
  * card still works without it).
  *
- * `wrong` is the solver's first wrong move: `ply` is its index into the
+ * `wrong` is the solver's first wrong move (with the engine's evaluation of
+ * it, used when Chess.com didn't rate it): `ply` is its index into the
  * solution (as `Player.plyIndex`), which is PGN move `ply + 1` (move 0 is
  * the opponent's setup move).
  */
-export function cardBack(pgn: string | null, solver: 'white' | 'black', wrong: { ply: number; uci: string } | null = null): CardBack | null {
+export function cardBack(
+  pgn: string | null,
+  solver: 'white' | 'black',
+  wrong: { ply: number; uci: string; engineEval?: string | null } | null = null,
+): CardBack | null {
   if (!pgn) return null;
   let parsed;
   try {
@@ -100,7 +107,10 @@ export function cardBack(pgn: string | null, solver: 'white' | 'black', wrong: {
     let yours: BackAlternative | null = null;
     if (wrong && i === wrong.ply + 1) {
       const san = sanOf(before, wrong.uci);
-      if (san && san !== m.san) yours = { san, evalText: textOf(san) };
+      if (san && san !== m.san) {
+        const rated = textOf(san);
+        yours = rated !== null ? { san, evalText: rated } : wrong.engineEval ? { san, evalText: wrong.engineEval, engine: true } : { san, evalText: null };
+      }
     }
     moves.push({
       number: m.color === 'w' ? `${fullMove}.` : `${fullMove}…`,

@@ -14,7 +14,7 @@ If the spec and the code disagree, stop and ask; don't silently pick one. If you
 |---|---|---|
 | Capture extension ("Rematch Capture") | `extension/` | Brave/Chrome MV3, TypeScript, esbuild, background service worker + `chrome.alarms`. `src/sync.ts` must stay free of `chrome.*` (tested in workerd against the real Worker) |
 | Worker + per-user Durable Object (`Trainer`) | `worker/` | Cloudflare Workers, SQLite-backed DO, TypeScript |
-| Review PWA ("Rematch") | `pwa/` | Vite, plain TypeScript (no framework), hand-written service worker; chessground + chess.js from 2.3. Served by the Worker as static assets at `/`, including the setup screen |
+| Review PWA ("Rematch") | `pwa/` | Vite, plain TypeScript (no framework), hand-written service worker; chessground + chess.js from 2.3; Stockfish (WASM, lite single-threaded) in a Web Worker from 2.7. Served by the Worker as static assets at `/`, including the setup screen |
 | Shared code (`@rematch/shared`) | `packages/shared/` | TCN decoder, PGN parser, puzzle parser with PGN/TCN cross-check; later types and capture protocol. Must stay runtime-neutral: no Node APIs in `src/` |
 | Fixtures | `fixtures/` | Sanitized real Chess.com payloads (§9) |
 

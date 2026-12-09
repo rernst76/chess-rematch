@@ -74,3 +74,8 @@ button.move.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px v
 .eval { font-variant-numeric: tabular-nums; font-size: .9rem; }
 .moves p { margin: .2rem 0 0; }
 .yours { color: var(--error); font-size: .9rem; }
+
+/* Why a move was wrong (2.7) */
+.why { margin: 0 0 .75rem; }
+.why-reason { font-weight: 600; }
+.why button { margin-top: .25rem; }
