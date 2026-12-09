@@ -4,6 +4,7 @@ Rematch: spaced-repetition (FSRS) review of the tactics you miss in timed puzzle
 
 - **Design spec (source of truth):** [`docs/spec.md`](docs/spec.md). Section numbers below (§N) refer to it.
 - **Work plan and status:** [`docs/plan.md`](docs/plan.md). Update the task status there when you finish a task.
+- **Handoff from the last session:** [`docs/handoff.md`](docs/handoff.md): what's next, how to test it, gotchas. Rewrite it at the end of a session.
 
 If the spec and the code disagree, stop and ask; don't silently pick one. If you change a design decision, update the spec in the same change.
 
