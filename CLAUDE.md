@@ -21,7 +21,7 @@ Wrangler config (`wrangler.jsonc`) lives at the repo root so the "Deploy to Clou
 
 ## Commands
 
-Keep this list current. CI (`.github/workflows/ci.yml`) runs the first four, `build:pwa` and `build:ext`.
+Keep this list current. CI (`.github/workflows/ci.yml`) runs the first four, `build:pwa` and `build:ext`. On `main`, `.github/workflows/deploy.yml` runs CI and then `wrangler deploy` (skipped unless the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets are set), so pushing to `main` deploys the owner's instance.
 
 ```bash
 pnpm install

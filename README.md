@@ -14,6 +14,15 @@ It's self-hosted. You deploy your own copy to your own Cloudflare account, and a
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/OWNER/chess-rematch)
 
+### Deploying from GitHub Actions (optional)
+
+If you deploy from your own clone instead of the button, `.github/workflows/deploy.yml` deploys every push to `main` once the checks pass. Add two repository secrets (Settings → Secrets and variables → Actions):
+
+- `CLOUDFLARE_API_TOKEN`: create one at dash.cloudflare.com → My Profile → API Tokens, from the **Edit Cloudflare Workers** template.
+- `CLOUDFLARE_ACCOUNT_ID`: shown on your Cloudflare dashboard's Workers overview.
+
+Without them the deploy job skips itself.
+
 ## Pairing and the review app
 
 Open your Worker's address right after deploying and choose **Create pairing code**: until you do, anyone who finds the address can claim it. The page shows the code (for the extension) and a QR code: scan it with your phone, then add Rematch to your home screen. Settings in the app can show the QR code again for another device.
