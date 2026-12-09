@@ -398,6 +398,7 @@ Manual backstop: a "Sync now" button in the extension popup.
   - Correct in under 5 s → **Easy**
 
   Rush runs average about 9–11 s per puzzle, so "Good" means roughly Rush pace.
+- **Why a move was wrong (planned, task 2.7):** an engine (Stockfish compiled to WebAssembly, run in the PWA) analyses the wrong move and shows its refutation on the board, plus a short reason and the evaluation swing. Chess.com's PGN alternatives only cover the moves it lists, so they're a fallback, not the answer.
 - **FSRS:** `ts-fsrs` with default parameters to start. Once there are a few hundred reviews, fit personal parameters with the FSRS optimizer.
 - **Theme dashboard:** miss rate by tag (with the denominator from §5), puzzles currently due by tag, and a trend over time.
 - Mobile-first, works offline for the current queue (cache `/api/due` plus a local review outbox), and syncs reviews to `/api/review` when back online.

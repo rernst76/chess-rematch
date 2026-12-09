@@ -10,7 +10,7 @@ Written 2026-12-09 at the end of the session that built 2.3 (the card player). E
   - 2.1 (review API: `GET /api/due`, `POST /api/review`, `GET/PUT /api/settings`).
   - 2.2 (PWA shell: setup, QR/paste pairing, home, settings, service worker, version check).
   - U.1 (one version, from root `package.json`).
-  - 2.3 (card player, iPhone install hint), deployed 2026-12-09 (`f4998b0`). Owner feedback changes (no goal in the prompt, replay after a miss) are on the session branch `claude/busy-mendel-m3erwy`.
+  - 2.3 (card player, iPhone install hint), deployed 2026-12-09 (`f4998b0`). Owner feedback changes (no goal in the prompt, replay after a miss) deployed the same day.
 - **Tests:** 169 across four vitest projects. CI and deploy are green.
 
 ## How work reaches the owner
@@ -21,7 +21,7 @@ Written 2026-12-09 at the end of the session that built 2.3 (the card player). E
 
 ## Task 2.4: grading by time + card back (spec §6.3)
 
-2.3 is deployed and the owner has started testing it on the phone. Open question from that testing: **explain why a wrong move was wrong.** Options: (a) the PGN's alternatives already carry evaluations (e.g. `{ Qxf8+: M5, Re8: 0 }`), which say how bad the wrong move was when it's listed; (b) Stockfish compiled to WebAssembly in the PWA (GPL-3.0, compatible) would show the refutation for any move, but costs a multi-MB download and needs `'wasm-unsafe-eval'` in the CSP's `script-src`. Wait for the owner's choice.
+2.3 is deployed and the owner has started testing it on the phone. Open question from that testing: **explain why a wrong move was wrong.** Options: (a) the PGN's alternatives already carry evaluations (e.g. `{ Qxf8+: M5, Re8: 0 }`), which say how bad the wrong move was when it's listed; (b) Stockfish compiled to WebAssembly in the PWA (GPL-3.0, compatible) would show the refutation for any move, but costs a multi-MB download and needs `'wasm-unsafe-eval'` in the CSP's `script-src`. The owner chose (b): it's plan task 2.7, after 2.4.
 
 Scope of 2.4:
 
