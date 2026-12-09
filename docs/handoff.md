@@ -25,7 +25,7 @@ Written 2026-12-09 at the end of the session that built 2.3 (the card player). E
 
 Scope of 2.4:
 
-1. **Grade from time:** replace `grade()` in `pwa/src/player.ts` (now correct → 3, wrong → 1). Wrong → Again; correct in > 15 s → Hard, 5–15 s → Good, < 5 s → Easy. Thresholds configurable: add them to `GET/PUT /api/settings` (`_meta` rows, like `setting_new_cards_per_day`) and to the settings screen. `solveMs` is already measured (starts after the setup animation, includes auto-played replies; spec §6.3 "Implementation (2.3)"). Decide whether reply animation time (500 ms pause + 250 ms per reply) should be subtracted before grading, and record it in the spec.
+1. **Grade from time:** replace `grade()` in `pwa/src/player.ts` (now correct → 3, wrong → 1). Wrong → Again; correct in > 15 s → Hard, 5–15 s → Good, < 5 s → Easy. Thresholds configurable: add them to `GET/PUT /api/settings` (`_meta` rows, like `setting_new_cards_per_day`) and to the settings screen. `solveMs` is already measured (starts after the setup animation, reply animations subtracted; spec §6.3 "Implementation (2.3)").
 2. **Card back:** after the card ends, show the annotated PGN (`puzzle.pgn`: per-move quality like `brilliant`/`mistake` and alternatives like `{ Qxf8+: M5, Re8: 0 }`). `parsePgn` in `@rematch/shared` already extracts moves with quality and alternatives; the PWA can import `@rematch/shared` (it's already a dev dependency for tests; move it to `dependencies`).
 3. Optionally let the user replay the solution on the back (step through moves).
 

@@ -10,7 +10,7 @@ import type { Move, Square } from 'chess.js';
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
-import type { Api, DueCard } from './api.ts';
+import type { Api, DueCard, ReviewInput } from './api.ts';
 import { fill, h, type Child } from './dom.ts';
 import { grade, parseUci, Player, type Outcome } from './player.ts';
 
@@ -35,32 +35,83 @@ export function goalText(goal: string | null): string | null {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export async function reviewScreen(ctx: ReviewContext): Promise<void> {
+/** State shared by the cards of one review session. */
+interface Session {
+  /** The board on screen; destroyed before the next one (chessground binds document listeners). */
+  board: Board | null;
+  /** The latest review's save, awaited before asking for more cards so a just-reviewed card isn't served again. */
+  saving: Promise<void>;
+  /** Reviews whose save failed: retried before the next load (2.5 replaces this with the outbox). */
+  unsaved: ReviewInput[];
+}
+
+export async function reviewScreen(outer: ReviewContext): Promise<void> {
   let cards: DueCard[] = [];
   let index = 0;
   let done = 0;
+  /** Cards that can't be played: they stay due, so leave them out of later batches. */
+  const skipped = new Set<number>();
+  const session: Session = { board: null, saving: Promise.resolve(), unsaved: [] };
+  const dropBoard = () => {
+    session.board?.destroy();
+    session.board = null;
+  };
+  const ctx: ReviewContext = {
+    ...outer,
+    home: () => {
+      const n = session.unsaved.length;
+      if (n > 0 && !confirm(`${n} review${n === 1 ? ' is' : 's are'} not saved yet and will be lost. Leave anyway?`)) return;
+      dropBoard();
+      outer.home();
+    },
+  };
+
+  /** Retries failed saves; true when none are left. */
+  async function flushUnsaved(): Promise<boolean> {
+    for (const r of [...session.unsaved]) {
+      try {
+        await ctx.api.review(r);
+        const i = session.unsaved.indexOf(r);
+        if (i >= 0) session.unsaved.splice(i, 1);
+      } catch (e) {
+        dropBoard();
+        const n = session.unsaved.length;
+        ctx.show(
+          h('header', { class: 'bar' }, h('button', { type: 'button', onclick: ctx.home }, '‹ Home'), h('h1', {}, 'Review')),
+          h('p', { class: 'error' }, `${n} review${n === 1 ? '' : 's'} not saved: ${ctx.errorText(e)}`),
+          h('button', { type: 'button', class: 'primary', onclick: () => void next() }, 'Try again'),
+        );
+        return false;
+      }
+    }
+    return true;
+  }
 
   const loading = h('p', { class: 'note' }, 'Loading…');
   ctx.show(h('header', { class: 'bar' }, h('button', { type: 'button', onclick: ctx.home }, '‹ Home'), h('h1', {}, 'Review')), loading);
 
   async function load(): Promise<boolean> {
+    await session.saving;
+    if (!(await flushUnsaved())) return false;
     try {
       const q = await ctx.api.due(ctx.timeZone);
-      cards = q.cards;
+      cards = q.cards.filter((c) => !skipped.has(c.puzzleId));
       index = 0;
       if (cards.length === 0) finished(q.nextDueAt);
       return cards.length > 0;
     } catch (e) {
+      dropBoard();
       ctx.show(
         h('header', { class: 'bar' }, h('button', { type: 'button', onclick: ctx.home }, '‹ Home'), h('h1', {}, 'Review')),
         h('p', { class: 'error' }, ctx.errorText(e)),
-        h('button', { type: 'button', onclick: () => void reviewScreen(ctx) }, 'Try again'),
+        h('button', { type: 'button', onclick: () => void next() }, 'Try again'),
       );
       return false;
     }
   }
 
   function finished(nextDueAt: string | null) {
+    dropBoard();
     ctx.show(
       h('header', { class: 'bar' }, h('h1', {}, 'All done')),
       h(
@@ -76,8 +127,13 @@ export async function reviewScreen(ctx: ReviewContext): Promise<void> {
   async function next() {
     if (index >= cards.length && !(await load())) return;
     const card = cards[index++]!;
-    playCard(ctx, card, `${index} of ${cards.length}`, () => {
-      done++;
+    dropBoard();
+    playCard(ctx, session, card, `${index} of ${cards.length}`, (reviewed) => {
+      if (reviewed) {
+        done++;
+      } else {
+        skipped.add(card.puzzleId);
+      }
       void next();
     });
   }
@@ -85,8 +141,18 @@ export async function reviewScreen(ctx: ReviewContext): Promise<void> {
   await next();
 }
 
-function playCard(ctx: ReviewContext, card: DueCard, progress: string, onNext: () => void) {
+/** `onNext(reviewed)`: false when the card was skipped without a review. Called at most once. */
+function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress: string, onNext: (reviewed: boolean) => void) {
   const { puzzle } = card;
+  /** A button that moves on once, however often it's tapped. */
+  const nextButton = (label: string, reviewed: boolean) => {
+    const btn = h('button', { type: 'button', class: 'primary', onclick: () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      onNext(reviewed);
+    } }, label);
+    return btn;
+  };
   let player: Player;
   try {
     player = new Player(puzzle);
@@ -94,7 +160,7 @@ function playCard(ctx: ReviewContext, card: DueCard, progress: string, onNext: (
     ctx.show(
       h('header', { class: 'bar' }, h('button', { type: 'button', onclick: ctx.home }, '‹ Home'), h('span', { class: 'note' }, progress)),
       h('p', { class: 'error' }, `Puzzle ${card.puzzleId} can't be played: ${ctx.errorText(e)}`),
-      h('button', { type: 'button', class: 'primary', onclick: onNext }, 'Skip'),
+      nextButton('Skip', false),
     );
     return;
   }
@@ -128,8 +194,13 @@ function playCard(ctx: ReviewContext, card: DueCard, progress: string, onNext: (
     draggable: { enabled: true, showGhost: true },
     drawable: { enabled: false },
   });
+  session.board = cg;
+  /** False once the board was replaced or the user left: stop driving it. */
+  const live = () => session.board === cg;
 
   let startedAt = 0;
+  /** Time spent on the app's own pauses and reply animations after the clock started (spec §6.3). */
+  let pausedMs = 0;
 
   /** Show the position after `move` (handles castling, en passant and promotion). */
   function showMove(move: Move) {
@@ -156,9 +227,17 @@ function playCard(ctx: ReviewContext, card: DueCard, progress: string, onNext: (
 
   async function animate(move: Move) {
     await sleep(PAUSE_MS);
+    if (!live()) return;
     cg.move(move.from as Key, move.to as Key);
     await sleep(ANIMATION_MS);
-    showMove(move);
+    if (live()) showMove(move);
+  }
+
+  /** Auto-plays an opponent reply without counting it against the solver's time. */
+  async function reply(move: Move) {
+    const t = performance.now();
+    await animate(move);
+    pausedMs += performance.now() - t;
   }
 
   function onUserMove(orig: Key, dest: Key) {
@@ -204,13 +283,14 @@ function playCard(ctx: ReviewContext, card: DueCard, progress: string, onNext: (
         return;
       case 'continue':
         showMove(outcome.move);
-        if (outcome.reply) await animate(outcome.reply);
-        enableInput();
+        if (outcome.reply) await reply(outcome.reply);
+        if (live()) enableInput();
         return;
       case 'solved':
+        const solvedAt = performance.now();
         showMove(outcome.move);
-        if (outcome.reply) await animate(outcome.reply);
-        finish(true, null, outcome.alternative ? 'Solved: a different mate than the stored one, which counts.' : 'Solved.');
+        if (outcome.reply) await reply(outcome.reply);
+        if (live()) finish(solvedAt, true, null, outcome.alternative ? 'Solved: a different mate than the stored one, which counts.' : 'Solved.');
         return;
       case 'wrong': {
         const wrong = parseUci(outcome.uci);
@@ -221,7 +301,7 @@ function playCard(ctx: ReviewContext, card: DueCard, progress: string, onNext: (
           { orig: right.from as Key, dest: right.to as Key, brush: 'green' },
         ];
         cg.setAutoShapes(shapes);
-        finish(false, outcome.uci, `Not that one. The move was ${sanOf(outcome.expectedUci)} (green).`);
+        finish(performance.now(), false, outcome.uci, `Not that one. The move was ${sanOf(outcome.expectedUci)} (green).`);
         return;
       }
     }
@@ -237,30 +317,35 @@ function playCard(ctx: ReviewContext, card: DueCard, progress: string, onNext: (
     }
   }
 
-  function finish(correct: boolean, firstWrongMoveUci: string | null, message: string) {
-    const solveMs = Math.max(0, Math.round(performance.now() - startedAt));
-    const review = { puzzleId: card.puzzleId, reviewedAt: new Date().toISOString(), rating: grade(correct), solveMs, correct, firstWrongMoveUci };
+  function finish(endedAt: number, correct: boolean, firstWrongMoveUci: string | null, message: string) {
+    const solveMs = Math.max(0, Math.round(endedAt - startedAt - pausedMs));
+    const review: ReviewInput = { puzzleId: card.puzzleId, reviewedAt: new Date().toISOString(), rating: grade(correct), solveMs, correct, firstWrongMoveUci };
     const saving = h('p', { class: 'note' }, 'Saving…');
-    const nextBtn = h('button', { type: 'button', class: 'primary', onclick: onNext }, 'Next');
+    const nextBtn = nextButton('Next', true);
     fill(status, h('p', { class: correct ? 'ok' : 'error' }, message, correct ? ` ${(solveMs / 1000).toFixed(1)} s.` : ''), saving, nextBtn);
     nextBtn.focus();
 
+    // A failed save stays in session.unsaved, which is retried before the next batch is loaded
+    // (resends are no-ops on the server). 2.5 replaces this with the offline outbox.
+    session.unsaved.push(review);
     const save = async () => {
       fill(saving, 'Saving…');
       try {
         await ctx.api.review(review);
+        const i = session.unsaved.indexOf(review);
+        if (i >= 0) session.unsaved.splice(i, 1);
         fill(saving, '');
       } catch (e) {
-        // 2.5 adds an offline outbox; until then, offer a retry (resends are no-ops on the server).
-        fill(saving, h('span', { class: 'error' }, `Not saved: ${ctx.errorText(e)} `), h('button', { type: 'button', onclick: () => void save() }, 'Retry'));
+        fill(saving, h('span', { class: 'error' }, `Not saved: ${ctx.errorText(e)} `), h('button', { type: 'button', onclick: () => void (session.saving = save()) }, 'Retry'));
       }
     };
-    void save();
+    session.saving = save();
   }
 
   void (async () => {
     const setup = player.start();
     await animate(setup);
+    if (!live()) return;
     startedAt = performance.now();
     enableInput();
   })();

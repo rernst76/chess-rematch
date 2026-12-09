@@ -87,6 +87,12 @@ describe('card player (spec §6.3)', () => {
     expect(() => new Player({ initialFen: '7k/8/8/8/8/8/8/K7 w - - 0 1', userColor: 'white', setupMoveUci: 'a1a2', solutionUci: ['a2a3'] })).toThrow();
   });
 
+  it('rejects a stored line with an illegal move up front, not halfway through', () => {
+    const puzzle = card(p1471858);
+    expect(() => new Player({ ...puzzle, solutionUci: ['c8f8', 'g8g1', 'c1c8'] })).toThrow(/g8g1/);
+    expect(() => new Player({ ...puzzle, setupMoveUci: 'zz' })).toThrow();
+  });
+
   it('grades correct as Good and wrong as Again until 2.4', () => {
     expect(grade(true)).toBe(3);
     expect(grade(false)).toBe(1);

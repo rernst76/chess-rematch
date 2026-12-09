@@ -48,6 +48,16 @@ export class Player {
     const solverToMove = (this.chess.turn() === 'w') === (puzzle.userColor === 'white');
     if (solverToMove) throw new Error('initialFen has the solver to move; expected the setup move first');
     if (puzzle.solutionUci.length === 0) throw new Error('empty solution');
+    // Replay the whole line once, so a corrupt stored move fails here (the card can be skipped)
+    // rather than halfway through, when an opponent reply is auto-played.
+    const check = new Chess(puzzle.initialFen);
+    for (const uci of [puzzle.setupMoveUci, ...puzzle.solutionUci]) {
+      try {
+        check.move(parseUci(uci));
+      } catch {
+        throw new Error(`stored move ${JSON.stringify(uci)} is not legal in this line`);
+      }
+    }
   }
 
   /** Plays the opponent's setup move. */

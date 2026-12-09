@@ -29,6 +29,20 @@ function errorText(e: unknown): string {
   return String(e);
 }
 
+/** Copies `code`; if the browser refuses, calls `onFail` so the code can be shown for copying by hand. */
+function copyButton(code: string, onFail: () => void): HTMLButtonElement {
+  const copy = h('button', { type: 'button', onclick: async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      copy.textContent = 'Copied';
+    } catch {
+      copy.textContent = "Couldn't copy: select the code";
+      onFail();
+    }
+  } }, 'Copy code');
+  return copy;
+}
+
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : 'never');
 
 /** QR code for pairing another device, plus the code itself behind a reveal button. */
@@ -41,10 +55,10 @@ function pairingPanel(code: string): HTMLElement {
     codeBox.hidden = !codeBox.hidden;
     reveal.textContent = codeBox.hidden ? 'Show code' : 'Hide code';
   } }, 'Show code');
-  const copy = h('button', { type: 'button', onclick: async () => {
-    await navigator.clipboard.writeText(code);
-    copy.textContent = 'Copied';
-  } }, 'Copy code');
+  const copy = copyButton(code, () => {
+    codeBox.hidden = false;
+    reveal.textContent = 'Hide code';
+  });
   return h(
     'section',
     { class: 'card' },
@@ -158,17 +172,24 @@ function iosBrowserTab(): boolean {
 function installHint(): HTMLElement | null {
   if (!secret || !iosBrowserTab()) return null;
   const code = secret;
-  const copy = h('button', { type: 'button', onclick: async () => {
-    await navigator.clipboard.writeText(code);
-    copy.textContent = 'Copied';
-  } }, 'Copy code');
+  const codeBox = h('code', { class: 'secret', hidden: true }, code);
   return h(
     'section',
     { class: 'card install' },
     h('h2', {}, 'Install on your iPhone'),
     h('p', {}, 'Open this page in Safari → Share → Add to Home Screen, then paste your code in the app.'),
-    copy,
+    copyButton(code, () => (codeBox.hidden = false)),
+    codeBox,
   );
+}
+
+/** True on the review screen: a version reload then waits, so a card or an unsaved review isn't lost. */
+let reviewing = false;
+
+async function leaveReview() {
+  reviewing = false;
+  if (await checkFreshness()) return;
+  await homeScreen();
 }
 
 async function homeScreen() {
@@ -192,7 +213,10 @@ async function homeScreen() {
           type: 'button',
           class: 'primary',
           disabled: q.cards.length === 0,
-          onclick: () => void reviewScreen({ api, timeZone, show, errorText, home: () => void homeScreen() }),
+          onclick: () => {
+            reviewing = true;
+            void reviewScreen({ api, timeZone, show, errorText, home: () => void leaveReview() });
+          },
         }, 'Start review'),
       ),
     (e: unknown) => fill(dueBox, h('h2', {}, 'Today'), h('p', { class: 'error' }, errorText(e))),
@@ -339,6 +363,6 @@ if ('serviceWorker' in navigator) {
 }
 // An iOS home-screen app can sit in the background for days: check again on return.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') void checkFreshness();
+  if (document.visibilityState === 'visible' && !reviewing) void checkFreshness();
 });
 void boot();
