@@ -46,3 +46,5 @@ The review app ships [Stockfish.js](https://github.com/nmrugg/stockfish.js) (the
 ---
 
 *Chess.com and Puzzle Rush are trademarks of Chess.com, LLC. This project is not affiliated with, endorsed by, or sponsored by Chess.com.*
+
+Puzzle themes come from Chess.com and from `packages/tagger`, a TypeScript port of the [lichess-puzzler](https://github.com/ornicar/lichess-puzzler) tagger (AGPL-3.0, by Thibault Duplessis and contributors), built on [chessops](https://github.com/niklasf/chessops) (GPL-3.0-or-later). See [`packages/tagger/README.md`](packages/tagger/README.md).

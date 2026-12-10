@@ -62,7 +62,7 @@ Chess.com app (phone) ──plays──► Chess.com servers (last 25 runs)
 | API + hosting | One Cloudflare Worker with static assets | Hono or plain `fetch` routing. Handles auth, resolves the user and forwards to that user's Durable Object via RPC. Serves the PWA from the same origin, so there's no CORS |
 | Store | **Durable Object per user, SQLite-backed** (`new_sqlite_classes` migration) | Schema in §5 runs inside each DO. Schema version is the `_meta` row `schema_version`, with migrations applied in the DO constructor under `blockConcurrencyWhile` (§11.2). v1 has exactly one instance (`idFromName("owner")`) |
 | Auth | **Pairing secret** (decided 2026-12-07) | Single-tenant deploy; a setup page generates a random secret that the extension and PWA send as a bearer token (see "Pairing, not accounts" below). Cloudflare Access is optional: an owner may put it in front as an extra layer, but the app never depends on it |
-| Enrichment | Inside the Worker at ingest time | chess.js PGN parse, `[PuzzleThemes]`/`[PuzzleGoals]` extraction. No Python in v1; the Lichess tagger (Python) is a later, optional local script that writes back via the API |
+| Enrichment | Inside the Worker at ingest time | chess.js PGN parse, `[PuzzleThemes]`/`[PuzzleGoals]` extraction, and Lichess themes from `@rematch/tagger`, a TypeScript port of the lichess-puzzler tagger on chessops (§6.2, plan 3.4). No Python |
 | Scheduled jobs | DO `alarm()` per user | **Not for capture.** Cloudflare has no chess.com session, and chess.com's bot protection would almost certainly block requests from Cloudflare's servers. Use alarms for a nightly capture check and housekeeping. The check is "no contact from the extension in 48 h" (decided 2026-12-08, plan 1.10), not "no ingest": every sync calls `/api/runs/known` even with no new runs, so a quiet spell of not playing doesn't trip it. Stored in `_meta` (`last_capture_at`, `last_ingest_at`, `capture_stale_since`), reported by `GET /api/status/capture`; push or email later |
 | Review | PWA (Vite + chessground + chess.js + ts-fsrs) | Built into the Worker's static assets; installed to the iOS home screen |
 
@@ -243,7 +243,7 @@ fetch('/puzzles/problem/{id}') → HTML; extract with  /puzzle: (\{.*?\}),\s*\w+
 ```
 
 What the PGN gives us:
-- **Machine-readable themes:** the `PuzzleThemes` header (`MateIn3Plus,BackRankMate`). Use it as the main tag source; the Lichess tagger is now optional.
+- **Machine-readable themes:** the `PuzzleThemes` header (`MateIn3Plus,BackRankMate`). It's one tag source; the Lichess tagger is the other (§6.2), because Chess.com's tags are often broad ("Endgame tactics", "Mate in 3+") and can miss a motif.
 - **Goal:** the `PuzzleGoals` header (`Checkmate`, presumably also material-win goals).
 - **The setup move and solution in SAN.** Parse the mainline with chess.js; `tcnMoveList` is a cross-check. The TCN decoder above is only a fallback.
 - **Per-move annotations:** move quality (`mistake`/`brilliant`/`greatFind`/`forced`/`best`) plus engine evaluations of the main alternatives at each move (e.g. at move 2, `Rcd1: -6.47`). These are good material for the back of the card: "the tempting alternative and why it fails".
@@ -282,7 +282,7 @@ CREATE TABLE puzzles (                      -- one row per Chess.com puzzle, sha
   enriched_at TEXT
 );
 
-CREATE TABLE puzzle_themes (                -- normalized from [PuzzleThemes] (+ lichess tagger later)
+CREATE TABLE puzzle_themes (                -- [PuzzleThemes] (source 'chesscom') + the Lichess tagger (source 'lichess', §6.2)
   puzzle_id INTEGER REFERENCES puzzles, theme TEXT, source TEXT DEFAULT 'chesscom',
   PRIMARY KEY (puzzle_id, theme, source)
 );
@@ -373,7 +373,14 @@ Manual backstop: a "Sync now" button in the extension popup.
 ### 6.2 Enrichment
 
 - **v1:** Chess.com themes from the PGN `[PuzzleThemes]` header, plus PGN parsing with chess.js. No engine needed. On the card back, show the annotated alternatives from the PGN comments (e.g. "Rcd1? −6.47").
-- **Phase 3:** a Python worker that runs [lichess-puzzler/tagger](https://github.com/ornicar/lichess-puzzler) `cook.cook()` on (initial FEN, setup move + solution). This gives consistent Lichess themes such as fork, pin, hanging piece and back-rank mate. Verified working: it needs `pip install chess pymongo`, and the input format is `{"fen","line": "<setup> <sol1> <opp1> <sol2> ...","cp"}`. It's AGPL, which is fine for personal use. The worker can run on the Mac (launchd) or anywhere with Python. Stockfish isn't required when Chess.com supplies the solution.
+- **Lichess themes (plan 3.4, built 2026-12-10):** `packages/tagger` (`@rematch/tagger`) is a TypeScript port of [lichess-puzzler](https://github.com/ornicar/lichess-puzzler) `tagger/` at commit `8e24b6d` (AGPL-3.0, like Rematch), on [chessops](https://github.com/niklasf/chessops) (GPL-3.0-or-later). It finds specific motifs from the moves themselves (promotion, underPromotion, fork, pin, skewer, deflection, hangingPiece, backRankMate, …). It replaces the earlier plan of a local Python script.
+  - **Input:** `cook({fen, moves, cp})`. `fen` is `initial_fen` (before the setup move), `moves` is `setup_move_uci` + `solution_uci`, and the solver is the side not to move, i.e. `user_color`. This is exactly upstream's `Puzzle`.
+  - **`cp`** only picks one of crushing (> 600) / advantage (> 200) / equality when the line doesn't end in checkmate (mates are found from the board). It's Chess.com's evaluation of the solver's first move in the PGN alternatives (§4.4), turned from White's side to the solver's. With none, those three tags are left out rather than guessed.
+  - **Not ported:** `zugzwang`, which upstream decides with a deep Stockfish search. No puzzle gets that tag.
+  - **Where:** at ingest, right after the Chess.com themes, the puzzle's `source='lichess'` rows are replaced. A tagger error is reported in the ingest summary (`tagErrors`) and leaves the puzzle without Lichess tags; it never fails the ingest.
+  - **Versioned** like the parser (§11.3): `TAGGER_VERSION` in `worker/src/tags.ts`. The tagged version is the `_meta` row `lichess_tagger_version`; while it's behind, the DO alarm re-tags every stored puzzle from `raw_json` in batches of 200 (cursor in `_meta` `lichess_retag_after`), then goes back to the nightly schedule. `POST /api/admin/retag` (`{"force": true}` to redo it at the current version) does it in one call.
+  - **Agreement with Chess.com** on the fixtures: 5117752 is a skewer for both. 1471858 is `MateIn3Plus, BackRankMate` for Chess.com but `mateIn3, mate, attraction, sacrifice, long` for Lichess: Lichess's back-rank mate needs the king's own pieces on all three squares in front of it, and e7 is empty (covered by White's e1 rook).
+  - **On the card back** (§6.3) Chess.com's themes come first, then Lichess's, each theme once: a Lichess tag with the same label as a Chess.com theme is dropped (`backRankMate` next to `BackRankMate`), as are Lichess's mate count when Chess.com gives one and its plain "Checkmate" next to any mate count. Lichess's length and evaluation tags (oneMove, short, long, veryLong, crushing, advantage, equality) are stored for stats but not shown.
 
 ### 6.3 Review PWA
 
@@ -400,7 +407,7 @@ Manual backstop: a "Sync now" button in the extension popup.
   Rush runs average about 9–11 s per puzzle, so "Good" means roughly Rush pace.
 
   **Implementation (2.4, `grade()` in `pwa/src/player.ts`; decided 2026-12-09):** whole-second thresholds from settings; `solveMs < easyUnderSec·1000` → Easy, `solveMs > hardOverSec·1000` → Hard, otherwise Good (both ends inclusive, so exactly 5 s or 15 s is Good). A retry after a miss never changes the grade (Again).
-- **Card back (2.4, `pwa/src/back.ts`):** once the line is played through, the screen lists Chess.com's annotated line from `puzzle.pgn`: each move with its quality label (Brilliant, Great find, Mistake, …), its evaluation, and the other candidates Chess.com considered at that ply. Evaluations are shown from the solver's side (plus is good for you), and Chess.com's mate counts, which are in half-moves (`M5` before Qxf8+ … Rxd8# in 1471858), are shown as full moves ("Mate in 3"). The first wrong move is listed under the move it replaced, with its evaluation when Chess.com listed it and "not rated by Chess.com" otherwise (2.7 fills that gap). Tapping a move, or Start/‹/›, shows that position on the board. A PGN that can't be parsed just leaves the back out. The puzzle's themes (Chess.com's `PuzzleThemes`, labelled: `MateIn3Plus` → "Mate in 3+") head the back (owner request 2026-12-09); they're never shown while solving.
+- **Card back (2.4, `pwa/src/back.ts`):** once the line is played through, the screen lists Chess.com's annotated line from `puzzle.pgn`: each move with its quality label (Brilliant, Great find, Mistake, …), its evaluation, and the other candidates Chess.com considered at that ply. Evaluations are shown from the solver's side (plus is good for you), and Chess.com's mate counts, which are in half-moves (`M5` before Qxf8+ … Rxd8# in 1471858), are shown as full moves ("Mate in 3"). The first wrong move is listed under the move it replaced, with its evaluation when Chess.com listed it and "not rated by Chess.com" otherwise (2.7 fills that gap). Tapping a move, or Start/‹/›, shows that position on the board. A PGN that can't be parsed just leaves the back out. The puzzle's themes head the back (owner request 2026-12-09): Chess.com's `PuzzleThemes` (`MateIn3Plus` → "Mate in 3+"), then the Lichess tagger's (`underPromotion` → "Underpromotion"), each theme once (§6.2, 3.4); they're never shown while solving.
 - **Why a move was wrong (2.7; `pwa/src/engine.ts`, `pwa/src/explain.ts`; decided 2026-12-09):** an engine in the PWA analyses each wrong move and shows a short reason, the opponent's answer, and the evaluations of the move and of the solution's move ("Misses mate in 3. Black answers Bxf2+." / "Engine: this move 0.0 · solution Mate in 3"). **Show me** plays the wrong move and up to six engine moves after it on the board, then puts the position back. Chess.com's PGN alternatives only cover the moves it lists, so they're kept for the card back, with the engine's evaluation filling in for a move Chess.com didn't rate.
   - **Engine:** Stockfish 19 via the `stockfish` npm package (GPL-3.0), the **lite single-threaded** build: ~1.9 MB (1.2 MB gzipped), and it needs no cross-origin isolation (`SharedArrayBuffer`), only `'wasm-unsafe-eval'` in `script-src`. Shipped unchanged under `/engine/<package version>/` (immutable), run in a Web Worker, started when the review screen opens and closed when it's left. The service worker keeps it in its own cache (`rematch-engine-v1`) that survives app updates; other versions are dropped.
   - **Search:** two searches per miss, one after the wrong move and one after the solution's move, each `go depth 16 movetime 3000` (0.1–0.4 s on a desktop). A result that arrives after the solver tapped Try again is dropped.
@@ -430,7 +437,7 @@ Manual backstop: a "Sync now" button in the extension popup.
 | 0 | Settle the remaining open items in §7 (3–5) and pin the UUID regex | Service-worker fetch works from Brave; a phone run is visible; UUID extraction is deterministic |
 | 1 | Extension capture → Worker `/api/ingest` → user DO | A run played on the phone appears in `runs`/`run_puzzles` with no manual steps; misses have PGN + solution; gap check works |
 | 2 | Review PWA | The owner reviews today's due cards on their phone, grading is automatic and timed, and FSRS state persists |
-| 3 | Tagging + dashboard | Miss rate by theme is visible; Lichess tagger fills in untagged puzzles |
+| 3 | Tagging + dashboard | Miss rate by theme is visible; every puzzle has Lichess tags next to Chess.com's |
 | 4 | Theme extension deck from the Lichess DB | Weak themes get extra cards at the owner's rating band |
 | 5 | Own-game puzzles | Rapid games produce puzzles in the same deck |
 | ∥ | Upgrade machinery (§11): migration runner + PITR bookmark, `/api/version`, `/api/capture-config`, `/api/export`, upstream-update workflow, fixture-upgrade CI | Lands alongside Phase 1; required before anyone other than the owner deploys |
@@ -505,6 +512,7 @@ There are four separately-versioned things, and each needs its own upgrade path.
 Every captured payload is stored verbatim (`raw_json`), so parser fixes never need anything captured again:
 - Each derived row carries `parser_version`.
 - When `PARSER_VERSION` in code is greater than a row's value, the DO alarm reparses the stale rows in batches of about 200 per alarm tick, then reschedules itself until done. Reviews and FSRS state are untouched; only puzzle fields and `puzzle_themes` are rebuilt.
+- Lichess tags have their own `TAGGER_VERSION` (3.4, §6.2), built this way: one version for the whole table in `_meta` (`lichess_tagger_version`), since every puzzle is re-tagged together; the alarm re-tags 200 puzzles per tick from `raw_json` and rewrites only `source='lichess'` rows.
 - FSRS card JSON stores `{fsrs_lib: "ts-fsrs@x.y", params_version}`. A scheduler-library upgrade that changes the card format gets a migration like any other; one that only changes parameters needs no migration.
 
 ### 11.4 Keeping the extension stable

@@ -1,32 +1,36 @@
-# Handoff: 2.4 and 2.7 built on the branch; next is 2.5 (offline)
+# Handoff: 3.4 (Lichess themes) built on the branch; next is 2.5 (offline)
 
-Written 2026-12-09 at the end of the session that built 2.3 (card player), 2.4 (time grading, card back) and 2.7 (engine explains wrong moves). Earlier sessions built 1.5–1.11, 2.1, 2.2, U.1 and the deploy workflow. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
+Written 2026-12-10 at the end of the session that built 3.4: a TypeScript port of the lichess-puzzler tagger, run at ingest. Earlier sessions built Phase 1, 2.1–2.4, 2.7, U.1 and the deploy workflow. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** the owner's instance is deployed (version 0.1.0) and in daily use. 2.3 and its feedback changes are on `main` (`5b2ec9a`).
-- **2.4 and 2.7 are on the session branch, not on `main` yet.** Push to `main` only when the owner asks. 2.7's acceptance (a wrong first move on 1471858 explained on the phone) is the owner's to check after that deploy; first engine download is ~1.2 MB gzipped.
-- **Done:** Phase 1, 2.1, 2.2, U.1, 2.3, 2.4; 2.7 built.
-- **Tests:** 187 across four vitest projects.
+- **Live:** the owner's instance runs `main`. `main` (`c21159c`) has 2.3, 2.4, 2.7 and the themes on the card back.
+- **3.4 is on the branch `claude/lichess-tagger`, not on `main` yet.** Push to `main` only when the owner asks.
+- **Done:** Phase 1, 2.1–2.4, 2.7 (built; the owner checks it on the phone), U.1, 3.4 (on the branch).
+- **Tests:** 333 across five vitest projects (shared, tagger, pwa, worker, extension).
 
-## What 2.4 added (spec §6.3)
+## What 3.4 added (spec §6.2)
 
-- **Settings** `easyUnderSec` (default 5) and `hardOverSec` (default 15), whole seconds 1-600, easy ≤ hard. In `worker/src/review.ts` (`SETTINGS` table drives read/validate/write), returned by `GET /api/due` too, editable on the settings screen.
-- **`grade(correct, solveMs, thresholds)`** in `pwa/src/player.ts`; the solved message shows the time and grade.
-- **Card back** `pwa/src/back.ts` (pure, tested): annotated line from the PGN, evals turned to the solver's side, mate counts from half-moves to moves, the first wrong move shown under the move it replaced. `review.ts` renders it below Next; tapping a move steps the board.
+- **`packages/tagger` (`@rematch/tagger`):** lichess-puzzler `tagger/` at `8e24b6d`, ported to TypeScript on chessops. `cook({fen, moves, cp})`. Self-contained (its own README with credits and how to re-check against the Python). `zugzwang` is left out (it needs a deep engine search).
+  - `src/model.ts` (`model.py` + `tagger.read`), `src/util.ts` (`util.py`), `src/cook.ts` (`cook.py`), and `src/board.ts`: the python-chess `Board` methods the tagger uses (attackers, `pin`, `legal_moves` in python-chess encoding, `is_capture`, `mirror`).
+  - Python quirks are kept on purpose (falsy square 0, `values` without a king, a value compared with a piece-type number in `deflection`). Don't "fix" them; the point is the same tags as upstream.
+  - **Checked against the Python** (python-chess 1.3.0): `test/upstream.test.ts` is `test.py` converted by `scripts/convert_tests.py` (127 assertions), plus the full `cook()` output of its 115 puzzles, 961 of 20,000 random lines (all 20,000 matched), and hand-made mates for the five patterns nothing else covers.
+- **Worker** (`worker/src/tags.ts`): at ingest, after the Chess.com themes, the puzzle's `source='lichess'` rows are replaced. `cp` = Chess.com's eval of the solver's first move (from the PGN alternatives), turned to the solver's side; none → no crushing/advantage/equality. Tagger errors go to the summary's `tagErrors` and never fail an ingest.
+  - **`TAGGER_VERSION`** (1): `_meta` `lichess_tagger_version` records what the stored rows were tagged with. When it's behind, the constructor sets the alarm to now and the alarm re-tags 200 puzzles per tick from `raw_json` (cursor `lichess_retag_after`), a second apart, then returns to the nightly schedule. A new instance with no puzzles just records the version.
+  - **`POST /api/admin/retag`** (pairing secret; body `{"force": true}` to redo at the current version) re-tags everything in one call and returns `{tagged, failed, done}`.
+- **Due queue** lists Chess.com themes first, then Lichess (`worker/src/review.ts`). **Card back** (`pwa/src/back.ts` `themeLabels`): labels camelCase tags, shows each theme once, hides length and evaluation tags.
+- **Fixtures:** 1471858 → `mateIn3, mate, attraction, sacrifice, long`. No `backRankMate`, unlike Chess.com: Lichess requires the king's own pieces on all three squares in front of it, and e7 is empty (covered by White's e1 rook). 5117752 → `crushing, skewer, short`, agreeing with Chess.com's Skewer. Both confirmed with the Python original.
 
-## What 2.7 added (spec §6.3 "Why a move was wrong")
+## For the owner after merging
 
-- `stockfish@19.0.1` (pinned), lite single-threaded build. `pwa/vite.config.ts` copies its `.js`/`.wasm` to `dist/engine/<version>/` and defines `__ENGINE_DIR__`/`__ENGINE_SCRIPT__`. `_headers`: `'wasm-unsafe-eval'` and immutable `/engine/*`. `sw.ts`: separate `rematch-engine-v1` cache (the shell cache deletes `/assets/*` not in `index.html`, so the engine can't live there).
-- `pwa/src/engine.ts`: UCI over a Web Worker, one search at a time; `parseInfo`/`resultOf` are pure and tested.
-- `pwa/src/explain.ts`: reason, answer, evals and the line to play out. Tested in `pwa/test/explain.test.ts` with **real engine output recorded in Chromium** (depth 16) for 1471858 and 5117752.
-- `review.ts`: engine started with the review screen and closed on leaving; on a miss, two searches (after the wrong move, after the solution move), then reason + **Show me**. Stale results (after Try again) are dropped.
-- **Gotcha:** the engine crashes (`RuntimeError: unreachable`) under **Node** at depth ≳ 13 in some positions, while the same searches run fine in Chromium. Don't test it in Node; record output in a browser (Playwright page with a `new Worker(...)`) and test the pure code.
+- After the deploy, the first request wakes the DO and the alarm re-tags all stored puzzles (≈391, a few seconds). To see it at once: `POST /api/admin/retag` with the pairing secret returns how many were tagged and any failures. `GET /api/export` shows the `puzzle_themes` rows.
+- Puzzles whose page object hasn't been fetched yet have no moves, so no Lichess tags until it arrives (same as Chess.com's themes).
 
 ## Next
 
 - **2.5 (offline outbox):** the due queue carries the thresholds, so grading works from a cached queue. The engine is cached too, so explanations work offline after the first use.
-- Possible follow-ups the owner may ask for: show the engine's best move for the position (not just the puzzle's), or let the solver tap through the refutation line instead of the fixed animation.
+- **3.1 (stats):** the miss-rate-by-theme query (spec §5) now sees both sources. Decide whether to group a Chess.com theme and its Lichess twin (`BackRankMate`/`backRankMate`), probably by the same label key as `themeLabels`, and whether to leave the length/evaluation tags out of the stats.
+- Still no real promotion fixture. The tagger's promotion and underPromotion logic is covered by the `test.py` cases.
 
 ## How work reaches the owner
 
@@ -34,39 +38,27 @@ Written 2026-12-09 at the end of the session that built 2.3 (card player), 2.4 (
 - **Every push to `main` deploys.** `.github/workflows/deploy.yml` runs CI, then `wrangler deploy`, with the secrets already set. Don't push to `main` casually.
 - The repo uses the **SHA-256 git object format**. `actions/checkout@v7` handles it; older checkout versions don't.
 
-## Where the review screen lives
+## Testing
 
-- `pwa/src/player.ts`: pure rules (no DOM), unit-tested in `pwa/test/player.test.ts` with the real fixtures.
-- `pwa/src/review.ts`: the review screen (chessground board, promotion picker, queue, posting reviews).
-- `pwa/src/dom.ts`: the `h`/`fill` helpers, shared by `main.ts` and `review.ts`.
-- chessground's base CSS leaves coordinate placement to the app; `style.css` places them (letters bottom-right, numbers top-left).
-- Promotions are unit-tested and were driven in the browser with a synthetic card (Playwright `page.route` on `/api/due`). There is still no real promotion fixture; the TCN decoder's off-board promotion check is still a known unfixed finding.
-
-## Testing the PWA
-
-- Unit-test the pure logic (move checking, flow state) in `pwa/test/` (vitest, node).
-- End to end:
-  1. `pnpm dev` (builds the PWA, serves on :8787).
-  2. Seed the local DO by claiming via `POST /api/setup`. Then `POST /api/ingest` the fixture runs (`fixtures/runs/*.json` → `{run: listEntry, challengeUuid, view, puzzles}`, header `X-Capture-Protocol: 1`) and `POST /api/puzzles` the fixture puzzle objects. 1471858 and 5117752 are the playable cards.
-  3. Drive it with Playwright (preinstalled; `chromium.launch()`), using `devices['iPhone 13']` for the phone layout. Pair by opening `/#pair=<secret>`. chessground takes click-click moves: click the centre of the from and to squares, computed from `cg-board`'s bounding box (flip for black). Wait ~1.2 s after "Start review" for the setup animation.
-  - `rm -rf .wrangler/state` gives a fresh local DO.
-- This sandbox can't reach `*.workers.dev` or chess.com. Anything live is the owner's to check.
+- Unit tests: `pnpm test`. The tagger runs in Node (`packages/tagger/test`) and in workerd through the Worker tests (`worker/test/tags.test.ts`).
+- To re-check the tagger against the Python (a new upstream commit, or a change to the port), follow `packages/tagger/README.md`. `node --experimental-strip-types scripts/compare.ts <cases.json>` runs the port on a case file; the package source avoids non-erasable TypeScript (no parameter properties) so this works.
+- End to end against `wrangler dev`: `pnpm dev`, `POST /api/setup`, `POST /api/ingest` the fixture runs (`fixtures/runs/*.json` → `{run: listEntry, challengeUuid, view, puzzles: []}`, header `X-Capture-Protocol: 1`), `POST /api/puzzles` the fixture puzzle objects, then `GET /api/due?tz=UTC` shows both sources' themes. Done this session; `POST /api/admin/retag` returned `{tagged: 2}`. For the PWA in a browser, see the Playwright notes in git history (`docs/handoff.md` at `c21159c`).
+- `rm -rf .wrangler/state` gives a fresh local DO. Stop `pnpm dev` when done; it respawns `wrangler` if only `workerd` is killed.
+- This sandbox can't reach `*.workers.dev`, chess.com or database.lichess.org. Anything live is the owner's to check.
 
 ## Gotchas learned the hard way
 
 - `wrangler types` (and so `pnpm types:check`) runs the PWA build first.
-- The Worker tests don't need `pwa/dist`.
-- `ts-fsrs` 6: `State` is a plain object, not an enum: no `State[n]` reverse lookup (see `stateName` in `worker/src/review.ts`).
-  - A Good on a new card is due again 10 minutes later (learning step).
+- `ts-fsrs` 6: `State` is a plain object, not an enum: no `State[n]` reverse lookup.
 - DO SQLite: `PRAGMA user_version` is blocked, foreign keys are enforced, and storage persists between tests in one file (reset tables yourself).
-- Headless Chromium needs `channel: 'chromium'` to load an unpacked extension.
-- The owner prefers Markdown documents. Commits use the GitHub no-reply address.
-  - Don't put model names in commits.
-  - Never commit real secrets, cookies or the owner's personal data.
+- The DO constructor sets the alarm to *now* when a re-tag is pending, which replaces the nightly time once; tests that check the nightly alarm work because a new DO with no puzzles skips that.
+- chessops validates positions (`Chess.fromSetup`), python-chess doesn't. One `test.py` util case has no black king; the test sets it up unchecked.
+- Stockfish crashes under Node at depth ≳ 13 in some positions; record engine output in a browser and test the pure code.
+- The owner prefers Markdown documents. Commits use the GitHub no-reply address. Don't put model names in commits. Never commit real secrets, cookies or the owner's personal data.
 
 ## Open items
 
-- **PITR restore:** never tried on Cloudflare (`POST /api/admin/restore`). Try it before the first release with migration v2.
+- **PITR restore:** never tried on Cloudflare (`POST /api/admin/restore`). Try it before the first release with migration v2. (3.4 needed no migration.)
 - **Gap check:** never seen live (unit-tested only).
-- **U.2–U.5:** release fixture DBs, the upstream-update workflow, the update banner, the Deploy button on a fresh account (Workers Builds might not clone a SHA-256 repo).
-- **Puzzles replayed on Chess.com:** `recentCustomPuzzles` (spec §4.1) could later count as reviews (1 → Again, 3 → Good). Not planned.
+- **U.2–U.5:** release fixture DBs, the upstream-update workflow, the update banner, the Deploy button on a fresh account.
+- **Puzzles replayed on Chess.com:** `recentCustomPuzzles` (spec §4.1) could later count as reviews. Not planned.

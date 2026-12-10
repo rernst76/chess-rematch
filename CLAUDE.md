@@ -16,6 +16,7 @@ If the spec and the code disagree, stop and ask; don't silently pick one. If you
 | Worker + per-user Durable Object (`Trainer`) | `worker/` | Cloudflare Workers, SQLite-backed DO, TypeScript |
 | Review PWA ("Rematch") | `pwa/` | Vite, plain TypeScript (no framework), hand-written service worker; chessground + chess.js from 2.3; Stockfish (WASM, lite single-threaded) in a Web Worker from 2.7. Served by the Worker as static assets at `/`, including the setup screen |
 | Shared code (`@rematch/shared`) | `packages/shared/` | TCN decoder, PGN parser, puzzle parser with PGN/TCN cross-check; later types and capture protocol. Must stay runtime-neutral: no Node APIs in `src/` |
+| Lichess tagger (`@rematch/tagger`) | `packages/tagger/` | TypeScript port of the lichess-puzzler tagger (`cook()`, AGPL-3.0) on chessops; the Worker runs it at ingest (spec §6.2). Self-contained: imports nothing from Rematch, keep it that way so it can move to its own repo. Runtime-neutral. Function names follow the Python (`backRankMate`, `pinPreventsAttack`) and Python quirks are kept on purpose; check changes against the Python (`packages/tagger/README.md`) |
 | Fixtures | `fixtures/` | Sanitized real Chess.com payloads (§9) |
 
 Wrangler config (`wrangler.jsonc`) lives at the repo root so the "Deploy to Cloudflare" button works. pnpm workspaces, vitest, Hono for Worker routing. Auth is a pairing secret sent as a bearer token; Cloudflare Access is never required. License is AGPL-3.0.
@@ -28,7 +29,7 @@ Keep this list current. CI (`.github/workflows/ci.yml`) runs the first four, `bu
 pnpm install
 pnpm types:check   # worker-configuration.d.ts matches wrangler.jsonc
 pnpm typecheck     # tsc in every package (TypeScript 7)
-pnpm test          # vitest projects: shared and pwa (node), worker and extension (workerd via @cloudflare/vitest-plugin)
+pnpm test          # vitest projects: shared, tagger and pwa (node), worker and extension (workerd via @cloudflare/vitest-plugin)
 pnpm dev           # wrangler dev (builds the PWA first)
 pnpm build:pwa     # PWA → pwa/dist/ (wrangler deploy and dev run this for you)
 pnpm cf-typegen    # regenerate worker/worker-configuration.d.ts after changing wrangler.jsonc
@@ -57,6 +58,7 @@ pnpm build:ext     # extension → extension/dist/ (chrome://extensions → Load
 - A puzzle's first miss creates a card; every later Rush encounter is an FSRS review (`source='rush'`): miss = Again, pass = Good. Apply in `played_at` order; never out of order (§6.1 step 5).
 - Protobuf-JSON omits default values: a missing `result`, `isPassed`, etc. means `0`/`false`.
 - `initialFen` is the position *before* the opponent's setup move; `userColor` is the solver.
+- `puzzle_themes.source` is `'chesscom'` (PGN `[PuzzleThemes]`, PascalCase) or `'lichess'` (the tagger, camelCase). Bump `TAGGER_VERSION` (`worker/src/tags.ts`) when the tagger's output or its input changes; the alarm then re-tags every puzzle.
 - DO SQLite enforces foreign keys by default: insert parents before children.
 
 **Migrations (§11.2)**
