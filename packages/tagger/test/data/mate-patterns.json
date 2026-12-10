@@ -1,0 +1,104 @@
+{
+ "smothered": {
+  "fen": "6rk/p5pp/8/6N1/8/8/8/K7 b - - 0 1",
+  "moves": "a7a6 g5f7",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "smotheredMate",
+   "oneMove"
+  ]
+ },
+ "arabian": {
+  "fen": "7k/pR6/5N2/8/8/8/8/K7 b - - 0 1",
+  "moves": "a7a6 b7h7",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "arabianMate",
+   "oneMove"
+  ]
+ },
+ "anastasia": {
+  "fen": "8/p3N1pk/8/8/8/3R4/8/K7 b - - 0 1",
+  "moves": "a7a6 d3h3",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "anastasiaMate",
+   "oneMove"
+  ]
+ },
+ "hook": {
+  "fen": "6k1/p4Np1/4P3/8/8/8/8/K6R b - - 0 1",
+  "moves": "a7a6 h1h8",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "hookMate",
+   "oneMove"
+  ]
+ },
+ "dovetail": {
+  "fen": "8/p2r4/2rk4/8/5P2/8/8/K3Q3 b - - 0 1",
+  "moves": "a7a6 e1e5",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "dovetailMate",
+   "queenRookEndgame",
+   "oneMove"
+  ]
+ },
+ "smothered-black": {
+  "fen": "k7/8/8/8/6n1/8/P5PP/6RK w - - 0 1",
+  "moves": "a2a3 g4f2",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "smotheredMate",
+   "oneMove"
+  ]
+ },
+ "arabian-black": {
+  "fen": "k7/8/8/8/8/5n2/Pr6/7K w - - 0 1",
+  "moves": "a2a3 b2h2",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "arabianMate",
+   "oneMove"
+  ]
+ },
+ "anastasia-black": {
+  "fen": "k7/8/3r4/8/8/8/P3n1PK/8 w - - 0 1",
+  "moves": "a2a3 d6h6",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "anastasiaMate",
+   "oneMove"
+  ]
+ },
+ "hook-black": {
+  "fen": "k6r/8/8/8/8/4p3/P4nP1/6K1 w - - 0 1",
+  "moves": "a2a3 h8h1",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "hookMate",
+   "oneMove"
+  ]
+ },
+ "dovetail-black": {
+  "fen": "k3q3/8/8/5p2/8/2RK4/P2R4/8 w - - 0 1",
+  "moves": "a2a3 e8e4",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "dovetailMate",
+   "queenRookEndgame",
+   "oneMove"
+  ]
+ }
+}

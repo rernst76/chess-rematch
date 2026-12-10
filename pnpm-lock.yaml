@@ -56,6 +56,19 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(vite@8.4.2(esbuild@0.28.2))
 
+  packages/tagger:
+    dependencies:
+      chessops:
+        specifier: ^0.15.2
+        version: 0.15.2
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(vite@8.4.2(esbuild@0.28.2))
+
   pwa:
     dependencies:
       '@rematch/shared':
@@ -89,6 +102,9 @@ importers:
       '@rematch/shared':
         specifier: workspace:*
         version: link:../packages/shared
+      '@rematch/tagger':
+        specifier: workspace:*
+        version: link:../packages/tagger
       hono:
         specifier: ^5.0.0
         version: 5.0.0
@@ -107,6 +123,10 @@ importers:
         version: 4.1.12(vite@8.4.2(esbuild@0.28.2))
 
 packages:
+
+  '@badrap/result@0.3.1':
+    resolution: {integrity: sha512-ECvpsyZYknoRD0peG1K+UkX5llld3TyK1Ot9Cq2epSoWK19nyzpGKVl98sadSmohu5wHNuiDl+Ex9SVdcIjiFg==}
+    engines: {node: '>= 22'}
 
   '@cloudflare/kv-asset-handler@0.5.1':
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==}
@@ -820,6 +840,9 @@ packages:
     resolution: {integrity: sha512-KIdxm0zD69e62XRwdnFB0XUNYSzn5HM3pMazRCwpfruRUowFI8y+1OAK5YSyBff29myeV1/4o5Q8T191+Irbog==}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
+  chessops@0.15.2:
+    resolution: {integrity: sha512-hmszjYaj+ANrWja8NZdo9qEHP/CDMcfsrR6WDHaZ9qYdI+YIeE9HIydt9T/qMS9Sug1QZ3bpGleb+RB7lR8usA==}
+
   cjs-module-lexer@1.2.3:
     resolution: {integrity: sha512-0TNiGstbQmCFwt4akjjBg5pLRTSyj/PkWQ1ZoO2zntmg9yLqSRxwEa4iCfQLGjqhiqBfOJa7W/E8wfGrTDmlZQ==}
 
@@ -1320,6 +1343,8 @@ packages:
 
 snapshots:
 
+  '@badrap/result@0.3.1': {}
+
   '@cloudflare/kv-asset-handler@0.5.1': {}
 
   '@cloudflare/unenv-preset@2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261203.1)':
@@ -1799,6 +1824,10 @@ snapshots:
   chess.js@1.4.0: {}
 
   chessground@9.2.1: {}
+
+  chessops@0.15.2:
+    dependencies:
+      '@badrap/result': 0.3.1
 
   cjs-module-lexer@1.2.3: {}
 

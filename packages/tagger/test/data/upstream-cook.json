@@ -1,0 +1,1138 @@
+{
+ "yUM8F": {
+  "fen": "r1bq1rk1/ppp1bppp/2n2n2/4p1B1/4N1P1/3P1N1P/PPP2P2/R2QKB1R w KQ - 1 9",
+  "moves": "d1d2 f6e4 d3e4 c6d4 e1c1 d4f3 d2d8 e7g5 d8g5 f3g5",
+  "tags": [
+   "crushing",
+   "sacrifice",
+   "fork",
+   "veryLong"
+  ]
+ },
+ "wFGMa": {
+  "fen": "4r1k1/1R3ppp/1N3n2/1bP5/1P6/3p3P/6P1/3R2K1 w - - 0 28",
+  "moves": "b6d5 f6d5 b7b5 d5c3 d1d3 c3b5",
+  "tags": [
+   "crushing",
+   "fork",
+   "long"
+  ]
+ },
+ "uf4XN": {
+  "fen": "r4rk1/pp3pp1/7p/b2Pn3/4N3/6RQ/P4PPP/q1B1R1K1 b - - 8 26",
+  "moves": "a5e1 g3g7 g8g7 h3h6 g7g8 e4f6",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "attraction",
+   "sacrifice",
+   "kingsideAttack",
+   "long"
+  ]
+ },
+ "wRDRr": {
+  "fen": "2kr1b1r/1p1b2pp/p1P1p2n/2P3N1/P4q2/5N2/4BKPP/R2Q3R b - - 2 18",
+  "moves": "d7c6 d1d8 c8d8 g5e6 d8c8 e6f4",
+  "tags": [
+   "crushing",
+   "attraction",
+   "sacrifice",
+   "fork",
+   "long"
+  ]
+ },
+ "1NHUV": {
+  "fen": "r1b2rk1/pppp1ppp/2n5/3Q2B1/2B5/2P2N2/P1q3PP/4RK1R b - - 1 14",
+  "moves": "d7d6 d5f7 f8f7 e1e8",
+  "tags": [
+   "mateIn2",
+   "mate",
+   "sacrifice",
+   "pin",
+   "kingsideAttack",
+   "short"
+  ]
+ },
+ "1HDGN": {
+  "fen": "3qr1k1/R4pbp/2p3p1/1p1p4/1P3Q2/2P1P3/3B2P1/7K b - - 0 33",
+  "moves": "d8b8 f4f7 g8h8 f7g7",
+  "tags": [
+   "mateIn2",
+   "mate",
+   "short"
+  ]
+ },
+ "1PljR": {
+  "fen": "1R1r2k1/5ppp/p7/3q1P2/2pr1B2/3n2PP/4Q3/5RK1 b - - 4 30",
+  "moves": "d3f4 e2e8 d8e8 b8e8",
+  "tags": [
+   "mateIn2",
+   "mate",
+   "backRankMate",
+   "sacrifice",
+   "xRayAttack",
+   "short"
+  ]
+ },
+ "7frsv": {
+  "fen": "4r1k1/pb3ppp/1p1b1n2/2pP4/4P1q1/2N5/PBQ2PPP/R4RK1 w - - 0 19",
+  "moves": "c2e2 d6h2 g1h2 g4h4 h2g1 f6g4 e2g4 h4g4",
+  "tags": [
+   "crushing",
+   "attraction",
+   "sacrifice",
+   "kingsideAttack",
+   "veryLong"
+  ]
+ },
+ "2FSmI": {
+  "fen": "r2q1rk1/pp3p2/4pn1R/8/3Q4/5N2/PPP2PPb/R5K1 w - - 0 19",
+  "moves": "g1h2 d8d4 f3d4 f6g4 h2g3 g4h6",
+  "tags": [
+   "crushing",
+   "fork",
+   "long"
+  ]
+ },
+ "6UjJO": {
+  "fen": "r1bqnrk1/pp1n2p1/3bp1N1/3p1p2/2pP1P2/2P1PN1R/PP4PP/R1BQ2K1 b - - 1 15",
+  "moves": "f8f6 h3h8 g8f7 f3g5 f7g6 d1h5",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "sacrifice",
+   "kingsideAttack",
+   "long"
+  ]
+ },
+ "uHVch": {
+  "fen": "4r3/1b4p1/p7/1p1Pp1kr/4Qp2/1B1R1RP1/PP3P1P/2q3K1 w - - 1 31",
+  "moves": "g1g2 h5h2 g2h2 e8h8 e4h7 h8h7 h2g2 c1h1",
+  "tags": [
+   "mateIn4",
+   "mate",
+   "attraction",
+   "sacrifice",
+   "veryLong"
+  ]
+ },
+ "51K8X": {
+  "fen": "r3r1k1/pp1n1pp1/2p3p1/3p4/3PnqPN/2P4P/PPQN1P2/4RRK1 w - - 2 18",
+  "moves": "h4g2 f4d2 c2d2 e4d2 e1e8 a8e8",
+  "tags": [
+   "crushing",
+   "long"
+  ]
+ },
+ "2pqYA": {
+  "fen": "6k1/p6p/2r2bp1/1pp4r/5P2/3R2P1/P5BP/3R3K b - - 1 29",
+  "moves": "c5c4 d3d8 f6d8 d1d8 g8f7 g2c6",
+  "tags": [
+   "crushing",
+   "sacrifice",
+   "long"
+  ]
+ },
+ "bIcc9": {
+  "fen": "8/8/2R5/7P/2Pk4/p1r5/6P1/6K1 w - - 0 41",
+  "moves": "h5h6 a3a2 c6d6 d4c5 d6d1 c3b3 h6h7 b3b1 h7h8q b1d1 g1h2 a2a1q",
+  "tags": [
+   "crushing",
+   "advancedPawn",
+   "quietMove",
+   "defensiveMove",
+   "promotion",
+   "rookEndgame",
+   "veryLong"
+  ]
+ },
+ "6MVFt": {
+  "fen": "8/2P5/3K4/8/4pk2/2r3p1/R7/8 b - - 0 50",
+  "moves": "f4f3 a2a3 c3a3 c7c8q",
+  "tags": [
+   "crushing",
+   "deflection",
+   "advancedPawn",
+   "promotion",
+   "rookEndgame",
+   "short"
+  ]
+ },
+ "5Winv": {
+  "fen": "6k1/2Q2pp1/p5rp/3P4/2pn3r/5P1q/P1N2RPP/4R1K1 w - - 0 32",
+  "moves": "c2d4 h4d4 c7b8 g8h7",
+  "tags": [
+   "crushing",
+   "pin",
+   "short"
+  ]
+ },
+ "i6rNU": {
+  "fen": "1R6/1P4p1/8/6k1/4K3/1r4pP/8/8 w - - 0 39",
+  "moves": "h3h4 g5g4",
+  "tags": [
+   "crushing",
+   "defensiveMove",
+   "rookEndgame",
+   "oneMove"
+  ]
+ },
+ "P6RR5": {
+  "fen": "3rk3/1RRn4/3r1p2/3pp3/8/2P1B3/5KP1/8 b - - 3 33",
+  "moves": "d8b8 c7d7 d6d7 b7b8",
+  "tags": [
+   "crushing",
+   "capturingDefender",
+   "short"
+  ]
+ },
+ "gfj87": {
+  "fen": "2rqk2r/pp2ppbp/1n1p2p1/3P4/2P5/2N1B3/PP2QPPP/R4RK1 b k - 0 14",
+  "moves": "c8c4 e3b6 d8b6 e2c4",
+  "tags": [
+   "crushing",
+   "intermezzo",
+   "capturingDefender",
+   "short"
+  ]
+ },
+ "i73wX": {
+  "fen": "2r3k1/1p4bp/pq2p1p1/3pr3/4nPP1/2N4P/PPPB3K/1R1Q1R2 b - - 2 22",
+  "moves": "e4c3 b2c3 b6b1 d1b1",
+  "tags": [
+   "crushing",
+   "short"
+  ]
+ },
+ "0PQep": {
+  "fen": "6q1/p6p/6p1/4k3/1P2N3/2B2P2/4K1P1/8 b - - 3 43",
+  "moves": "e5d5 e4f6 d5c4 f6g8",
+  "tags": [
+   "crushing",
+   "fork",
+   "short"
+  ]
+ },
+ "0O5RW": {
+  "fen": "rnb1k2r/p1B2ppp/4p3/1Bb5/8/4P3/PP1K1PPP/nN4NR b kq - 0 12",
+  "moves": "b8d7 b5c6 c8a6 c6a8 c5b4 b1c3",
+  "tags": [
+   "crushing",
+   "defensiveMove",
+   "trappedPiece",
+   "long"
+  ]
+ },
+ "1NxIN": {
+  "fen": "r3k2r/p2q1ppp/4pn2/1Qp5/8/4P3/PP1N1PPP/R3K2R w KQkq - 2 16",
+  "moves": "b5c5 d7d2 e1d2 f6e4 d2e2 e4c5",
+  "tags": [
+   "crushing",
+   "attraction",
+   "sacrifice",
+   "fork",
+   "long"
+  ]
+ },
+ "6ppA2": {
+  "fen": "8/p7/1p6/2p5/P6P/2P2Nk1/1r4P1/4R1K1 w - - 1 39",
+  "moves": "f3d2 b2d2 h4h5 d2g2",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "short"
+  ]
+ },
+ "bypCs": {
+  "fen": "rnbq1b1r/p1k1pQp1/2p4p/1p1nP1p1/2pP4/2N3B1/PP3P1P/R3KBNR w KQ - 5 14",
+  "moves": "c3d5 d8d5 f7d5 c6d5",
+  "tags": [
+   "crushing",
+   "short"
+  ]
+ },
+ "qgSLr": {
+  "fen": "2r3k1/6p1/p2q1rRp/3pp3/3P1p1R/3Q3P/PP3PP1/6K1 w - - 0 31",
+  "moves": "g6f6 d6f6 h4h5 e5e4 d3b3 g7g5 b3d5 f6f7 d5e4 c8c1 g1h2 f7h5",
+  "tags": [
+   "crushing",
+   "quietMove",
+   "veryLong"
+  ]
+ },
+ "2eqdQ": {
+  "fen": "r4rk1/pp2qppp/5p2/1b1p4/1b1Q4/2N1B3/PPP2PPP/2KR3R b - - 7 13",
+  "moves": "b4c5 d4c5 e7c5 e3c5",
+  "tags": [
+   "crushing",
+   "short"
+  ]
+ },
+ "QNrtc": {
+  "fen": "r2qr1k1/5p1p/pn3bp1/1p6/3P2bN/1P1B2PP/PB3PQ1/R3R1K1 b - - 0 19",
+  "moves": "f6d4 e1e8 d8e8 b2d4",
+  "tags": [
+   "crushing",
+   "kingsideAttack",
+   "short"
+  ]
+ },
+ "J72FN": {
+  "fen": "6k1/7p/3R2p1/8/5p2/P4P2/1P1N2PP/3r1nK1 w - - 0 33",
+  "moves": "d2e4 f1d2 g1f2 d2e4",
+  "tags": [
+   "crushing",
+   "discoveredAttack",
+   "short"
+  ]
+ },
+ "00ZSZ": {
+  "fen": "3r4/6pp/pNnNpk2/1p6/3pR3/8/PPP2PPK/8 w - - 4 32",
+  "moves": "e4f4 f6e5 d6f7 e5f4 f7d8 c6d8",
+  "tags": [
+   "crushing",
+   "defensiveMove",
+   "fork",
+   "long"
+  ]
+ },
+ "nPqjh": {
+  "fen": "r4rk1/pp1nppbp/3p1n2/q4p2/8/N1P1PP2/PP1BB1PP/2RQ1RK1 b - - 0 13",
+  "moves": "b7b6 e2b5 a7a6 c3c4 a5a3 b2a3",
+  "tags": [
+   "crushing",
+   "quietMove",
+   "trappedPiece",
+   "long"
+  ]
+ },
+ "pjqyb": {
+  "fen": "r1b1k3/1pp4R/3p4/p2P4/2P5/8/PP2pKPP/8 b - - 1 34",
+  "moves": "c8f5 h7h8 e8e7 h8a8 e2e1q f2e1",
+  "tags": [
+   "crushing",
+   "skewer",
+   "long"
+  ]
+ },
+ "pqkqG": {
+  "fen": "rnb1k2r/ppppqppp/8/2b4n/4P1N1/2N5/PPPP1PPP/R1BQKB1R w KQkq - 3 6",
+  "moves": "f2f3 e7h4 g2g3 h5g3 h2g3 h4h1",
+  "tags": [
+   "crushing",
+   "trappedPiece",
+   "long"
+  ]
+ },
+ "23J63": {
+  "fen": "2r2rk1/3bbpp1/p2p1n1p/1p1Pp3/4P3/5QNP/PPq2PPN/R1B1R1K1 w - - 6 19",
+  "moves": "e1e2 c2d1 h2f1 c8c1 a1c1 d1c1",
+  "tags": [
+   "crushing",
+   "discoveredAttack",
+   "long"
+  ]
+ },
+ "2NQ68": {
+  "fen": "3qr1k1/p5pp/1p3n2/3p2P1/2rQ4/5B1P/PBb2P2/2R2RK1 w - - 1 21",
+  "moves": "f3d5 d8d5 d4d5 f6d5",
+  "tags": [
+   "crushing",
+   "short"
+  ]
+ },
+ "yKXxP": {
+  "fen": "2kr4/Qp3ppp/1p1q1n2/4r3/8/8/PPP1B1PP/2K1R2R w - - 0 19",
+  "moves": "e2d3 e5a5 a7a5 b6a5",
+  "tags": [
+   "crushing",
+   "trappedPiece",
+   "short"
+  ]
+ },
+ "ybteL": {
+  "fen": "1r3rk1/4qppp/p1P1p3/Qp2P3/2n5/1R3BP1/P4P1P/1R4K1 w - - 3 30",
+  "moves": "a5a6 b8b6 a6b6 c4b6",
+  "tags": [
+   "crushing",
+   "trappedPiece",
+   "short"
+  ]
+ },
+ "sXDZi": {
+  "fen": "r5k1/5Npp/8/3r4/4b3/2R2RP1/P5PP/6K1 w - - 1 28",
+  "moves": "f3e3 a8a2 f7h6 g7h6",
+  "tags": [
+   "crushing",
+   "trappedPiece",
+   "short"
+  ]
+ },
+ "0fuIS": {
+  "fen": "6k1/pp2rpp1/2p4p/8/1Pr5/PB2PpP1/5PbP/1R2K1R1 b - - 3 28",
+  "moves": "c4c3 e1d2 e7e3 f2e3 c3b3 b1b3",
+  "tags": [
+   "crushing",
+   "trappedPiece",
+   "long"
+  ]
+ },
+ "sBEHV": {
+  "fen": "r2q1r1k/pbp2pp1/3b1n1p/2p1Q3/8/2NB3P/PPP2PP1/R1B1R1K1 w - - 1 16",
+  "moves": "e5f5 g7g6 f5f4 d6f4",
+  "tags": [
+   "crushing",
+   "trappedPiece",
+   "short"
+  ]
+ },
+ "0e7Q3": {
+  "fen": "5rk1/2pqnrpp/p3p1b1/N3P3/1PRPPp2/P4Q2/3B1RPP/6K1 w - - 3 30",
+  "moves": "d2f4 f7f4 f3f4 f8f4",
+  "tags": [
+   "crushing",
+   "short"
+  ]
+ },
+ "0ZSP0": {
+  "fen": "5rk1/3R4/p1p3pp/1p2b3/2P1n2q/4Q2P/PP3PP1/4R1K1 w - - 4 27",
+  "moves": "e3e4 h4f2 g1h1 f2f1 e1f1 f8f1",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "sacrifice",
+   "long"
+  ]
+ },
+ "01Y7w": {
+  "fen": "r2q1rk1/pppb1pbp/2n1pnp1/1BPpB3/3P4/4PN2/PP3PPP/RN1QK2R w KQ - 3 9",
+  "moves": "e1g1 c6e5 d4e5 d7b5",
+  "tags": [
+   "crushing",
+   "discoveredAttack",
+   "short"
+  ]
+ },
+ "07jQK": {
+  "fen": "r4rk1/p1p1qppp/3b4/4n3/Q7/2NP4/PP3PPP/R1B2RK1 w - - 0 16",
+  "moves": "f1e1 e5f3 g2f3 e7e1",
+  "tags": [
+   "crushing",
+   "discoveredAttack",
+   "kingsideAttack",
+   "short"
+  ]
+ },
+ "0VlKP": {
+  "fen": "5r2/6k1/8/p1p1p1p1/Pp1p2P1/1P1PnN1P/2P1KR2/8 w - - 3 38",
+  "moves": "f3e5 f8e8 e5c6 e3g4 e2f1 g4f2",
+  "tags": [
+   "crushing",
+   "discoveredAttack",
+   "long"
+  ]
+ },
+ "m3h3k": {
+  "fen": "2r3k1/1r2pp1p/bqNp2p1/3P4/1p2P3/4bN2/1P4PP/2RQR2K w - - 0 24",
+  "moves": "c6e7 b7e7 c1c8 a6c8",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "short"
+  ]
+ },
+ "PsryZ": {
+  "fen": "4r2k/6pp/1R6/1pq5/8/P4QPP/1P3P1K/8 w - - 3 41",
+  "moves": "f3c6 c5f2 c6g2 f2b6",
+  "tags": [
+   "crushing",
+   "deflection",
+   "short"
+  ]
+ },
+ "25Qpt": {
+  "fen": "r1bqkbnr/pp3p1p/6p1/2pBp3/4P3/2P1B3/PP3PPP/RN1QK2R b KQkq - 0 9",
+  "moves": "g8f6 d5f7 e8f7 d1d8",
+  "tags": [
+   "crushing",
+   "deflection",
+   "discoveredAttack",
+   "attackingF2F7",
+   "short"
+  ]
+ },
+ "0EgUL": {
+  "fen": "rnb1k2r/pppp2p1/4p2p/5p2/1q1Pn2P/2NQPN2/PPP2PP1/R3KB1R w KQkq - 1 9",
+  "moves": "a2a3 b4b2 a1b1 b2c3 d3c3 e4c3",
+  "tags": [
+   "crushing",
+   "long"
+  ]
+ },
+ "08vBP": {
+  "fen": "8/1R4p1/p5rp/4bN2/5kP1/2P4K/PP6/8 b - - 0 40",
+  "moves": "g6g4 b7b4 f4f5 b4g4",
+  "tags": [
+   "crushing",
+   "short"
+  ]
+ },
+ "3J2Nl": {
+  "fen": "r2q2k1/pp4bp/3pnppn/3N4/4Pp1B/7P/PPPQ2P1/R4RK1 w - - 0 19",
+  "moves": "d5f4 e6f4 f1f4 g6g5 d2d5 g8h8 f4f2 g5h4",
+  "tags": [
+   "crushing",
+   "fork",
+   "veryLong"
+  ]
+ },
+ "3051j": {
+  "fen": "r2k2r1/1b2nQb1/1p2p2p/p3Pp2/2P4q/P6P/NP2R1PN/2R4K b - - 0 26",
+  "moves": "h4d4 a2c3 g8f8 f7g7 f8g8 g7h6",
+  "tags": [
+   "crushing",
+   "quietMove",
+   "long"
+  ]
+ },
+ "7ycL5": {
+  "fen": "r1bqkb1r/4pp1p/p1pp1np1/4P3/P1B5/2N5/1PP2PPP/R1BQK2R b KQkq - 0 9",
+  "moves": "d6e5 c4f7 e8f7 d1d8",
+  "tags": [
+   "crushing",
+   "deflection",
+   "attackingF2F7",
+   "short"
+  ]
+ },
+ "oGLtH": {
+  "fen": "8/8/PR4K1/8/5k1P/r7/4p3/8 w - - 0 52",
+  "moves": "b6e6 a3a6 e6a6 e2e1q",
+  "tags": [
+   "crushing",
+   "deflection",
+   "advancedPawn",
+   "pin",
+   "promotion",
+   "rookEndgame",
+   "short"
+  ]
+ },
+ "bZQyl": {
+  "fen": "8/R4pk1/6p1/P6p/3n3P/5PK1/r4NP1/8 w - - 3 43",
+  "moves": "a5a6 d4f5 g3h2 a2f2",
+  "tags": [
+   "crushing",
+   "deflection",
+   "short"
+  ]
+ },
+ "29HGS": {
+  "fen": "3r4/6p1/5r1p/7k/3N1P2/3K2P1/3R4/3R4 w - - 1 50",
+  "moves": "d2e2 d8d4 d3d4 f6d6 d4e5 d6d1",
+  "tags": [
+   "crushing",
+   "attraction",
+   "sacrifice",
+   "exposedKing",
+   "skewer",
+   "long"
+  ]
+ },
+ "aUuGJ": {
+  "fen": "5R2/p2rkpKp/1p2p1p1/4P1P1/8/8/P7/8 b - - 9 47",
+  "moves": "a7a5 f8f7 e7e8 f7d7 e8d7 g7h7 b6b5 h7g6",
+  "tags": [
+   "crushing",
+   "rookEndgame",
+   "veryLong"
+  ]
+ },
+ "tipFF": {
+  "fen": "1rr5/3k4/3bpp2/q5p1/PpRP3p/1P3N1P/1K1Q1PP1/7R w - - 2 25",
+  "moves": "h1c1 d6f4 d2d3 f4c1",
+  "tags": [
+   "crushing",
+   "skewer",
+   "short"
+  ]
+ },
+ "DcZWN": {
+  "fen": "rn3rk1/p2p3p/1pb1p1pn/4Q3/P1B5/qNP2PP1/3N3P/4RRK1 b - - 2 21",
+  "moves": "c6a4 e1a1 a3e7 a1a4",
+  "tags": [
+   "crushing",
+   "skewer",
+   "short"
+  ]
+ },
+ "GeNY1": {
+  "fen": "3k4/R7/8/1BK3p1/P1P2bPp/6r1/8/8 w - - 3 67",
+  "moves": "a4a5 f4e3 c5c6 e3a7",
+  "tags": [
+   "crushing",
+   "skewer",
+   "short"
+  ]
+ },
+ "frYL7": {
+  "fen": "7r/3q4/5k1p/8/4pp2/2Q5/P1P3PP/6K1 b - - 1 35",
+  "moves": "f6f5 c3h3 f5f6 h3d7",
+  "tags": [
+   "crushing",
+   "skewer",
+   "short"
+  ]
+ },
+ "2t6Xz": {
+  "fen": "6k1/1b1q1pbp/4pnp1/2Pp4/rp1P1P2/3BPRNP/4Q1P1/4B1K1 b - - 1 26",
+  "moves": "f6e4 d3b5 b7c6 b5a4",
+  "tags": [
+   "crushing",
+   "fork",
+   "short"
+  ]
+ },
+ "QssMO": {
+  "fen": "r5k1/ppp2r2/3p3p/3Pp3/1P2N1bb/R5N1/1P3P1K/6R1 b - - 5 25",
+  "moves": "g4f3 g3f5 g8h7 a3f3",
+  "tags": [
+   "crushing",
+   "discoveredAttack",
+   "interference",
+   "short"
+  ]
+ },
+ "fo0LG": {
+  "fen": "5R2/8/p1p4p/1p1p2k1/6r1/1P2P1r1/P1PKR3/8 b - - 3 33",
+  "moves": "g3g2 f8g8 g5f6 e2g2 g4g2 g8g2",
+  "tags": [
+   "crushing",
+   "xRayAttack",
+   "rookEndgame",
+   "long"
+  ]
+ },
+ "SxOf2": {
+  "fen": "7r/3k4/1P3p2/1K1Pp1p1/2N1P1P1/8/8/8 b - - 2 49",
+  "moves": "h8h4 b6b7 h4h1 b7b8n",
+  "tags": [
+   "crushing",
+   "advancedPawn",
+   "promotion",
+   "underPromotion",
+   "short"
+  ]
+ },
+ "P2D4h": {
+  "fen": "2k5/p7/bpq1p3/8/2PP2P1/1K2P1p1/4Q1P1/8 b - - 4 36",
+  "moves": "a6c4 e2c4 c6c4 b3c4",
+  "tags": [
+   "crushing",
+   "pin",
+   "short"
+  ]
+ },
+ "aJPsJ": {
+  "fen": "r2q1r1k/pp3pp1/2p2n1p/3PB2b/3P4/1B5P/P1PQ1PP1/R3R1K1 b - - 0 18",
+  "moves": "f6d5 d2h6 h8g8 h6g7",
+  "tags": [
+   "mateIn2",
+   "mate",
+   "pin",
+   "kingsideAttack",
+   "short"
+  ]
+ },
+ "9CkIh": {
+  "fen": "r4r2/pp3pkp/2p5/3pPp1q/3p1P2/3Q1R2/PPP3PP/R5K1 b - - 3 18",
+  "moves": "c6c5 f3h3 h5g6 h3g3 g7h8 g3g6",
+  "tags": [
+   "crushing",
+   "pin",
+   "long"
+  ]
+ },
+ "0CR44": {
+  "fen": "r2q4/4b1kp/6p1/2ppPr2/3P4/2P2N2/P4RQP/R5K1 w - - 0 27",
+  "moves": "f3d2 f5g5 d2f3 g5g2",
+  "tags": [
+   "crushing",
+   "pin",
+   "short"
+  ]
+ },
+ "NCP9T": {
+  "fen": "1kr5/p3R3/7p/5Pp1/6P1/6K1/PP1R1P1P/6r1 w - - 1 32",
+  "moves": "g3h3 h6h5 g4h5 c8h8 e7e8 h8e8",
+  "tags": [
+   "crushing",
+   "rookEndgame",
+   "long"
+  ]
+ },
+ "6Jh1x": {
+  "fen": "2r5/1KP5/8/4k3/7p/7P/4p3/2R5 b - - 1 49",
+  "moves": "c8e8 c1e1 e5f4 e1e2 e8e2 c7c8q",
+  "tags": [
+   "crushing",
+   "deflection",
+   "advancedPawn",
+   "promotion",
+   "rookEndgame",
+   "long"
+  ]
+ },
+ "069il": {
+  "fen": "r2qr1k1/1p3ppp/p1p2nb1/8/4P3/1P5P/PBQN1PP1/R3R1K1 w - - 1 17",
+  "moves": "c2c4 d8d2 b2f6 g7f6",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "short"
+  ]
+ },
+ "cWlcD": {
+  "fen": "8/p4p2/2p2Pk1/1p1p2pp/1P4P1/2P4P/2r2R2/5K2 b - - 1 40",
+  "moves": "h5g4 f2c2",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "rookEndgame",
+   "oneMove"
+  ]
+ },
+ "YJNLD": {
+  "fen": "2B2k2/pp5p/2p5/2n1p3/1PPbPp1q/P6P/4Q1P1/3N3K b - - 0 28",
+  "moves": "c5e4 e2e4",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "oneMove"
+  ]
+ },
+ "yXCrM": {
+  "fen": "2r3k1/5ppp/bq2p3/p2pPnP1/5PR1/NP3NbP/P2Q4/2BK4 b - - 0 27",
+  "moves": "b6g1 f3g1",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "oneMove"
+  ]
+ },
+ "C3gv2": {
+  "fen": "4r3/R1p2k2/3p1pp1/2r2p1p/1pN2Pn1/1P2PKP1/2P3P1/4R3 b - - 3 39",
+  "moves": "d6d5 c4d6 f7e7 d6e8",
+  "tags": [
+   "crushing",
+   "pin",
+   "short"
+  ]
+ },
+ "JgJgO": {
+  "fen": "1R6/6kp/4Pp1q/3P4/R1P5/P5pP/6P1/7K w - - 1 34",
+  "moves": "e6e7 h6c1",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "queenRookEndgame",
+   "oneMove"
+  ]
+ },
+ "PKGhN": {
+  "fen": "2R5/2P2kpp/8/1p4b1/4n3/P6P/2p2PPK/2B5 b - - 0 41",
+  "moves": "g5c1 c8f8 f7f8 c7c8q",
+  "tags": [
+   "crushing",
+   "attraction",
+   "advancedPawn",
+   "promotion",
+   "short"
+  ]
+ },
+ "qqs1r": {
+  "fen": "6r1/pppq3k/2np2np/8/3P2pB/N1PR1p2/PP2QPBN/6K1 w - - 0 33",
+  "moves": "g2f3 g4f3 e2f1 g6h4",
+  "tags": [
+   "crushing",
+   "discoveredAttack",
+   "kingsideAttack",
+   "short"
+  ]
+ },
+ "qgryh": {
+  "fen": "8/p5KP/k7/6R1/6P1/1p6/8/7r w - - 0 44",
+  "moves": "h7h8q h1h8 g7h8 b3b2 g5h5 b2b1q",
+  "tags": [
+   "crushing",
+   "advancedPawn",
+   "promotion",
+   "long"
+  ]
+ },
+ "p5BrZ": {
+  "fen": "8/4R1P1/8/3r4/6K1/8/4p3/3k4 b - - 0 62",
+  "moves": "e2e1q e7e1 d1e1 g7g8q",
+  "tags": [
+   "crushing",
+   "advancedPawn",
+   "promotion",
+   "short"
+  ]
+ },
+ "j0qyE": {
+  "fen": "8/5p2/5k2/p4p2/8/1PPp1R2/r7/3K2R1 w - - 1 36",
+  "moves": "f3d3 a2a1 d1d2 a1g1",
+  "tags": [
+   "crushing",
+   "skewer",
+   "rookEndgame",
+   "short"
+  ]
+ },
+ "Zjk3J": {
+  "fen": "8/pppk4/3p4/3P1p1p/PP3Rr1/4PpPK/5P2/8 w - - 5 36",
+  "moves": "f4g4 h5g4 h3h4 c7c5 d5c6 b7c6 h4g5 d7e6",
+  "tags": [
+   "crushing",
+   "defensiveMove",
+   "veryLong"
+  ]
+ },
+ "11pYZ": {
+  "fen": "8/5rpk/7p/8/3Q4/B4NKP/R2n2P1/5q2 b - - 3 42",
+  "moves": "d2f3 d4e4 g7g6 g2f3",
+  "tags": [
+   "crushing",
+   "intermezzo",
+   "short"
+  ]
+ },
+ "1E2zU": {
+  "fen": "6k1/4rpp1/3r3p/p2N4/PbB5/1Pq2Q1P/R2p1PP1/3R2K1 b - - 8 31",
+  "moves": "c3f3 d5e7 g8f8 g2f3",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "intermezzo",
+   "short"
+  ]
+ },
+ "1KWbk": {
+  "fen": "3r2k1/p3bqpp/2b1p3/2p2p2/8/2PNB1QP/PP3PP1/R5K1 w - - 2 26",
+  "moves": "d3c5 f5f4 e3f4 e7c5",
+  "tags": [
+   "crushing",
+   "deflection",
+   "fork",
+   "short"
+  ]
+ },
+ "21ViC": {
+  "fen": "4b2r/r6k/6p1/3BQ1Rn/3P1P1P/p1qN4/2P5/2K5 b - - 0 33",
+  "moves": "c3c7 g5h5 g6h5 d5e4 e8g6 e5h5 h7g8 h5g6",
+  "tags": [
+   "crushing",
+   "deflection",
+   "sacrifice",
+   "pin",
+   "veryLong"
+  ]
+ },
+ "tMEri": {
+  "fen": "5r1k/4q1p1/p2pP2p/1p6/1P2Q3/PB6/1BP3PP/6K1 w - - 1 27",
+  "moves": "e4g6 e7a7 b2d4 a7d4 g1h1 f8f1",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "backRankMate",
+   "long"
+  ]
+ },
+ "08VjT": {
+  "fen": "3r2k1/1bQ3p1/p2p3p/3qp1b1/1p6/1P1B4/P1P3PP/1K3R2 b - - 4 25",
+  "moves": "d5c6 c7f7 g8h8 f7f8 d8f8 f1f8",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "sacrifice",
+   "kingsideAttack",
+   "long"
+  ]
+ },
+ "LYKY0": {
+  "fen": "r5k1/pQ3ppp/8/8/B1pp4/4q3/PP5P/5R1K b - - 0 26",
+  "moves": "a8d8 b7f7 g8h8 f7f8 d8f8 f1f8",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "backRankMate",
+   "sacrifice",
+   "long"
+  ]
+ },
+ "ABCL2": {
+  "fen": "3r2k1/1b4pp/1p2pr2/p5N1/8/PP2n1P1/1BR2bBP/4R2K w - - 1 27",
+  "moves": "b2f6 b7g2",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "kingsideAttack",
+   "oneMove"
+  ]
+ },
+ "UTR0G": {
+  "fen": "rn1qk2r/5ppp/2p1p3/pp3bN1/1b1P2n1/1QN1PP2/P3B2P/R1B2RK1 w kq - 0 13",
+  "moves": "f3g4 d8g5 e3e4 g5d8 e4f5 d8d4",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "pin",
+   "long"
+  ]
+ },
+ "KnAMG": {
+  "fen": "6k1/1p4p1/p1p4p/3p1rq1/3Pp1N1/2P5/PP2K1Q1/5R2 w - - 0 39",
+  "moves": "g4h6 g7h6 g2g5 f5g5",
+  "tags": [
+   "crushing",
+   "hangingPiece",
+   "short"
+  ]
+ },
+ "mFqus": {
+  "fen": "3r2k1/1p3ppp/pq6/8/P3B3/5PNb/1PP1Qb1P/R1B3K1 w - - 0 25",
+  "moves": "e2f2 d8d1 g3f1 d1f1",
+  "tags": [
+   "mateIn2",
+   "mate",
+   "kingsideAttack",
+   "short"
+  ]
+ },
+ "XbfXS": {
+  "fen": "r4rk1/bpp3p1/p2p2qp/3bp3/1P6/P1PP3P/1B1Q1PPN/R4RK1 w - - 1 21",
+  "moves": "g2g3 g6g3",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "pin",
+   "kingsideAttack",
+   "oneMove"
+  ]
+ },
+ "djudB": {
+  "fen": "r1b1kb2/pp1n1p2/4p3/3pP2r/3n4/3B1N1q/PP3P1P/R1BQ1RK1 w q - 0 17",
+  "moves": "f3d4 h3h2",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "kingsideAttack",
+   "oneMove"
+  ]
+ },
+ "NZvxf": {
+  "fen": "rn1q1rk1/pp1bbpp1/2p4p/2PpN3/3PnN1P/3B1P2/PPQ3P1/R1B2RK1 b - - 0 15",
+  "moves": "e4g3 d3h7 g8h8 e5f7 f8f7 f4g6 h8h7 g6f8 h7g8 c2h7 g8f8 h7h8",
+  "tags": [
+   "mateIn5",
+   "mate",
+   "deflection",
+   "doubleCheck",
+   "sacrifice",
+   "kingsideAttack",
+   "veryLong"
+  ]
+ },
+ "fLaC0": {
+  "fen": "2r2rk1/1q3pp1/p3p2p/1p1N1b2/8/P3PQ2/1P3PPP/R2R2K1 b - - 0 25",
+  "moves": "f5c2 d5f6 g7f6 f3b7",
+  "tags": [
+   "crushing",
+   "discoveredAttack",
+   "short"
+  ]
+ },
+ "NIxjp": {
+  "fen": "r1b1k2r/pppp2pp/5n2/b3q3/8/2PBP3/PP4PP/RNBQ1RK1 w kq - 3 11",
+  "moves": "b1d2 e5e3 g1h1 e3d3",
+  "tags": [
+   "crushing",
+   "fork",
+   "short"
+  ]
+ },
+ "gO5Jg": {
+  "fen": "2k2b2/1p3b1p/2p2p2/1p1qp3/6PN/1P2Q2P/P1P2P2/2KB4 w - - 1 28",
+  "moves": "h4f5 f8a3 c1b1 d5d1 e3c1 d1c1",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "deflection",
+   "queensideAttack",
+   "long"
+  ]
+ },
+ "Oiyfh": {
+  "fen": "k2r1b2/ppR1p1p1/7r/4B2p/8/1P3B2/P2PK1PP/8 b - - 2 25",
+  "moves": "d8b8 f3b7 b8b7 c7c8 b7b8 c8b8",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "sacrifice",
+   "fork",
+   "long"
+  ]
+ },
+ "TiK0f": {
+  "fen": "1kq5/pp3pQ1/2p5/4p3/4Pn1p/5P1P/1PP2P1K/5B2 b - - 0 38",
+  "moves": "c8c7 g7h8 c7c8 h8e5",
+  "tags": [
+   "crushing",
+   "deflection",
+   "short"
+  ]
+ },
+ "Zk4Jr": {
+  "fen": "3rr1k1/p5pp/2p5/8/1P1bbp2/P1PP1B2/6PP/RK3R2 w - - 0 28",
+  "moves": "c3d4 e4d3 b1b2 d3f1",
+  "tags": [
+   "crushing",
+   "fork",
+   "short"
+  ]
+ },
+ "umd5a": {
+  "fen": "r4r1k/5p1p/5qp1/p3b1RP/1p3P2/8/PP1BQ3/2K4R w - - 0 32",
+  "moves": "g5e5 f6c6 c1d1 c6h1",
+  "tags": [
+   "crushing",
+   "fork",
+   "short"
+  ]
+ },
+ "1nFrQ": {
+  "fen": "8/1Pp3p1/8/2p5/2P5/5kbp/3p4/7K w - - 0 52",
+  "moves": "b7b8q d2d1r",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "advancedPawn",
+   "promotion",
+   "oneMove"
+  ]
+ },
+ "2WyFZ": {
+  "fen": "3R3r/p1P1kp1b/4pnpp/7P/6P1/2p5/P4P2/3R2K1 b - - 0 31",
+  "moves": "c3c2 c7c8n",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "advancedPawn",
+   "promotion",
+   "underPromotion",
+   "oneMove"
+  ]
+ },
+ "0Xyxz": {
+  "fen": "6k1/p7/4pr2/2P3r1/4Bp1q/1Q3PpP/P4bP1/3R1R1K w - - 1 33",
+  "moves": "d1d7 h4h3 g2h3 g3g2 h1h2 g2f1n h2h1 g5g1",
+  "tags": [
+   "mateIn4",
+   "mate",
+   "advancedPawn",
+   "sacrifice",
+   "fork",
+   "promotion",
+   "underPromotion",
+   "veryLong"
+  ]
+ },
+ "AB2ON": {
+  "fen": "R7/P7/8/8/6k1/7p/r7/5K2 b - - 0 51",
+  "moves": "g4g3 a8g8 g3h2 a7a8r",
+  "tags": [
+   "crushing",
+   "advancedPawn",
+   "clearance",
+   "promotion",
+   "underPromotion",
+   "rookEndgame",
+   "short"
+  ]
+ },
+ "DzdfL": {
+  "fen": "6k1/P5P1/1n4K1/8/8/8/8/8 b - - 2 68",
+  "moves": "b6c8 a7a8b c8e7 g6f6",
+  "tags": [
+   "crushing",
+   "advancedPawn",
+   "defensiveMove",
+   "promotion",
+   "underPromotion",
+   "short"
+  ]
+ },
+ "iLgxo": {
+  "fen": "3B4/1pp5/p1b1B3/P3Q1N1/1P5k/2P5/R3R1p1/1q4K1 w - - 2 39",
+  "moves": "g1h2 g2g1b",
+  "tags": [
+   "mateIn1",
+   "mate",
+   "advancedPawn",
+   "promotion",
+   "oneMove"
+  ]
+ },
+ "00ueM": {
+  "fen": "2kr4/2pR4/2P1K1P1/8/8/p3n3/8/8 b - - 1 49",
+  "moves": "a3a2 d7d8 c8d8 g6g7 a2a1q g7g8q",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "advancedPawn",
+   "promotion",
+   "long"
+  ]
+ },
+ "col01": {
+  "fen": "r1bq1r1k/1p2bp1n/p1n1p2Q/8/3P3B/2N5/PP2BPPP/2R2RK1 b - - 0 1",
+  "moves": "a6a5 h4f6",
+  "tags": [
+   "crushing",
+   "collinearMove",
+   "oneMove"
+  ]
+ },
+ "col02": {
+  "fen": "3r2k1/1p3ppp/2p1p3/p3P2b/Pb2PP2/1QN3Pq/1P2B2P/5R1K w - - 0 23",
+  "moves": "f1d1 d8d2 d1d2 h5f3 e2f3 h3f1",
+  "tags": [
+   "mateIn3",
+   "mate",
+   "sacrifice",
+   "collinearMove",
+   "kingsideAttack",
+   "long"
+  ]
+ },
+ "col03": {
+  "fen": "2b1k2r/pp2P3/2p3RQ/3r4/5P2/7P/Pq4PK/4R3 b - - 2 40",
+  "moves": "d5d2 h6h5",
+  "tags": [
+   "crushing",
+   "collinearMove",
+   "oneMove"
+  ]
+ },
+ "col04": {
+  "fen": "4k3/8/8/8/1r5Q/8/8/R5K1 w - - 0 1",
+  "moves": "a1e1 b4e4",
+  "tags": [
+   "crushing",
+   "defensiveMove",
+   "queenRookEndgame",
+   "oneMove"
+  ]
+ }
+}
