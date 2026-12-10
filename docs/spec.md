@@ -422,6 +422,7 @@ Manual backstop: a "Sync now" button in the extension popup.
   - **Ranking:** a theme is `rated` once seen `minSeen` times (5, as in §5). Rated themes come first, highest miss rate first; then the rest, most seen first. Unrated themes are still listed, so their due cards show.
   - **Totals** add `runs` and `untaggedSeen`: encounters of puzzles with no themes yet (page not fetched), which count in the totals but no theme.
   - **Trend:** one entry per local week (Monday 00:00 in `tz`), the last `weeks` weeks oldest first, empty weeks included: `runs`, Rush `seen`/`missed`/`missRate`, and review-app `reviews`/`reviewsCorrect`.
+  - **Dashboard (3.2, `pwa/src/dashboard.ts`, view logic in `pwa/src/statsView.ts`; decided 2026-12-10):** Home gets a **Themes** card with the three weakest rated themes and an **All themes** button. The Themes screen shows: overall miss rate (with the untagged count); a 12-week bar chart of the weekly miss rate (inline SVG, bars scaled to the worst week, empty weeks greyed); **Weakest themes**, the rated motifs with a bar, "N of M missed", the last 30 days with a verdict (better / worse / about the same, given ≥ 3 recent encounters and a change of 5 points or more), and cards/due/reviews; then, folded away, themes with too little data, and Lichess's length and evaluation tags. Themes stay hidden during review (no hints).
 - Mobile-first, works offline for the current queue (cache `/api/due` plus a local review outbox), and syncs reviews to `/api/review` when back online.
 
 ### 6.4 Later phases

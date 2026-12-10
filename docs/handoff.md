@@ -1,13 +1,21 @@
-# Handoff: 3.1 (stats API) on the branch; next is 3.2 (dashboard)
+# Handoff: 3.1 + 3.2 (theme stats and dashboard) on the branch; next is 2.5 (offline)
 
-Written 2026-12-10. This session built 2.3, 2.4, 2.7 and 3.1; a separate session built 3.4 (the Lichess tagger), merged to `main`. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
+Written 2026-12-10. This session built 2.3, 2.4, 2.7, 3.1 and 3.2; a separate session built 3.4 (the Lichess tagger), merged to `main`. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
 - **Live:** the owner's instance runs `main` (`683bf5f`): 2.3, 2.4, 2.7, themes on the card back, and 3.4.
-- **3.1 is on the session branch, not on `main` yet.** Push to `main` only when the owner asks.
-- **Done:** Phase 1, 2.1–2.4, 2.7 (the owner checks it on the phone), U.1, 3.4, 3.1 (branch).
-- **Tests:** 341 across five vitest projects.
+- **3.1 and 3.2 are on the session branch, not on `main` yet.** Push to `main` only when the owner asks.
+- **Done:** Phase 1, 2.1–2.4, 2.7 (the owner checks it on the phone), U.1, 3.4, 3.1 and 3.2 (branch).
+- **Tests:** 345 across five vitest projects.
+
+## What 3.2 added (spec §6.3 "Dashboard")
+
+- Home: a **Themes** card (three weakest rated themes, **All themes** button), between Today and Capture. It makes one `GET /api/stats` call per Home visit.
+- `pwa/src/dashboard.ts`: the Themes screen (overall, 12-week SVG bars, weakest themes with meters and the recent-vs-all-time verdict, folded sections for thin themes and Lichess length/evaluation tags). Meter widths are set from script (`el.style.width`), which the CSP allows.
+- `pwa/src/statsView.ts`: pure view logic (`groups`, `direction`, `trendBars`, …), tested in `pwa/test/statsView.test.ts`.
+- Checked in Chromium (iPhone 13) against `wrangler dev` with the fixture data (most themes "not enough data") and with a mocked `/api/stats` shaped like a few weeks of real use (Playwright `page.route`).
+- **Not done:** practising one theme (a queue filtered by theme). It would need `/api/due?theme=`; a natural next step if the owner wants to drill their weakest theme.
 
 ## What 3.1 added (spec §6.3 "Theme dashboard")
 
