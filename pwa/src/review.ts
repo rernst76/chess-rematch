@@ -37,7 +37,7 @@ interface Session {
   board: Board | null;
   /** The latest review's save, awaited before asking for more cards so a just-reviewed card isn't served again. */
   saving: Promise<void>;
-  /** Reviews whose save failed: retried before the next load (2.5 replaces this with the outbox). */
+  /** Reviews whose save failed: retried before the next load (reviews are online-only, spec §6.3). */
   unsaved: ReviewInput[];
   /** Grading thresholds, from the latest `/api/due` (settings). */
   thresholds: Thresholds;
@@ -492,7 +492,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     const saving = saveNote;
 
     // A failed save stays in session.unsaved, which is retried before the next batch is loaded
-    // (resends are no-ops on the server). 2.5 replaces this with the offline outbox.
+    // (resends are no-ops on the server). There's no offline outbox: reviews are online-only (spec §6.3).
     session.unsaved.push(review);
     const save = async () => {
       fill(saving, 'Saving…');

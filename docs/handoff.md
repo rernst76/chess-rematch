@@ -1,57 +1,26 @@
-# Handoff: 3.1 + 3.2 (theme stats and dashboard) on the branch; next is 2.5 (offline)
+# Handoff: feature-complete for daily use; next is the owner's week of use (2.6)
 
-Written 2026-12-10. This session built 2.3, 2.4, 2.7, 3.1 and 3.2; a separate session built 3.4 (the Lichess tagger), merged to `main`. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
+Written 2026-12-10. Over this session and the one before it: 2.3, 2.4, 2.7, 3.1, 3.2, plus a few owner requests (below); a separate session built 3.4 (the Lichess tagger). Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** the owner's instance runs `main` (`683bf5f`): 2.3, 2.4, 2.7, themes on the card back, and 3.4.
-- **3.1 and 3.2 are on the session branch, not on `main` yet.** Push to `main` only when the owner asks.
-- **Done:** Phase 1, 2.1–2.4, 2.7 (the owner checks it on the phone), U.1, 3.4, 3.1 and 3.2 (branch).
-- **Tests:** 345 across five vitest projects.
+- **Live:** the owner's instance runs `main` (`9ceb94d` plus this docs change). Everything below is on `main` and deployed.
+- **Done:** Phase 1, 2.1–2.4, 2.7, 3.1, 3.2, 3.4, U.1.
+- **Dropped:** 2.5 (offline queue and review outbox). The owner is nearly always online when reviewing. Reviews are online-only; a failed save is kept in memory and resent before the next batch (spec §6.3). Don't build it unless the owner asks again.
+- **Next for the owner:** 2.6, a week of daily reviews on the phone; check 2.7 (engine explanations) there too.
+- **Tests:** 346 across five vitest projects.
 
-## What 3.2 added (spec §6.3 "Dashboard")
+## Late changes this session (owner requests)
 
-- Home: a **Themes** card (three weakest rated themes, **All themes** button), between Today and Capture. It makes one `GET /api/stats` call per Home visit.
-- `pwa/src/dashboard.ts`: the Themes screen (overall, 12-week SVG bars, weakest themes with meters and the recent-vs-all-time verdict, folded sections for thin themes and Lichess length/evaluation tags). Meter widths are set from script (`el.style.width`), which the CSP allows.
-- `pwa/src/statsView.ts`: pure view logic (`groups`, `direction`, `trendBars`, …), tested in `pwa/test/statsView.test.ts`.
-- Checked in Chromium (iPhone 13) against `wrangler dev` with the fixture data (most themes "not enough data") and with a mocked `/api/stats` shaped like a few weeks of real use (Playwright `page.route`).
-- **Not done:** practising one theme (a queue filtered by theme). It would need `/api/due?theme=`; a natural next step if the owner wants to drill their weakest theme.
+- **Extension popup "Open Rematch"** (`extension/static/popup.html`, `extension/src/popup.ts`): opens the paired Worker's root (the PWA) with `chrome.tabs.create` (no permission needed); hidden until paired. The extension doesn't deploy with `main`: the owner rebuilds (`pnpm build:ext`) and reloads it. The manifest version is still 0.1.0.
+- **Mate counts are puzzle length, not a motif** (`packages/shared/src/themes.ts` `isMateCount`, `themeKind`): Lichess `mateIn1`…`mateIn5` and Chess.com `MateIn2`, `MateIn3Plus` get `kind: 'puzzle'`, so the dashboard folds them under "Puzzle length and evaluation", and the card back leaves them off. Lichess's plain "Checkmate" shows on the card back unless a named mate pattern ("Back rank mate", "Smothered mate") is there.
+- **Grading scales with the moves to find** (`pwa/src/player.ts` `solverMoves`, `cutoffs`, `grade`): cutoffs = one-move time + (moves − 1) × per-move time. New settings `easyPerMoveSec` (2) and `hardPerMoveSec` (5), 0–600, easy ≤ hard, stored as `_meta` `setting_easy_per_move_sec` / `setting_hard_per_move_sec`, sent in `/api/due`. A queue without them (older Worker) falls back to the defaults. Settings screen has the two fields. Not looked at in a browser.
 
-## What 3.1 added (spec §6.3 "Theme dashboard")
+## Ideas the owner hasn't asked for yet
 
-- `GET /api/stats?tz=&minSeen=5&weeks=12&recentDays=30` → `{totals, themes, trend}`; `worker/src/stats.ts`, `Trainer.stats`. Aggregates in code (one pass over `puzzle_themes`, `run_puzzles`+`runs`, `cards`, `reviews`).
-- Themes grouped by label: `themeLabel`/`themeKey`/`themeKind`/`NOT_ON_CARD` moved from `pwa/src/back.ts` to `packages/shared/src/themes.ts` (the card back imports them). A puzzle tagged by both sources counts once.
-- Per theme: Rush miss rate (all-time and `recent`), `rated` once seen ≥ `minSeen`, cards and due, review-app reviews, `kind` (`puzzle` for Lichess length/evaluation tags). Trend: local weeks from Monday, empty weeks included.
-- Tests (`worker/test/stats.test.ts`): the three real runs plus controlled tags (Fork on 3EMh8i, etc.), hand counts in the file's header comment; a run moved across the Chicago Monday boundary; DST week starts; the route's auth and validation.
-- The PWA client has `api.stats(timeZone)` and the `Stats` types; no screen yet.
-
-## Next
-
-- **3.2 (dashboard):** a screen from Home showing the weakest rated motifs (miss rate, recent vs all-time, due cards), with puzzle-kind tags apart or hidden, and the weekly trend. On the owner's data most themes will be unrated at first (≥5 seen); show them as "not enough data" rather than hiding them. Charts: plain DOM or inline SVG, no chart library needed. CSP is `style-src 'self'`: no `style="…"` attributes in markup, but setting `el.style.width` from script is allowed (chessground does it).
-- **2.5 (offline outbox)** after that.
-
-## What 3.4 added (spec §6.2)
-
-- **`packages/tagger` (`@rematch/tagger`):** lichess-puzzler `tagger/` at `8e24b6d`, ported to TypeScript on chessops. `cook({fen, moves, cp})`. Self-contained (its own README with credits and how to re-check against the Python). `zugzwang` is left out (it needs a deep engine search).
-  - `src/model.ts` (`model.py` + `tagger.read`), `src/util.ts` (`util.py`), `src/cook.ts` (`cook.py`), and `src/board.ts`: the python-chess `Board` methods the tagger uses (attackers, `pin`, `legal_moves` in python-chess encoding, `is_capture`, `mirror`).
-  - Python quirks are kept on purpose (falsy square 0, `values` without a king, a value compared with a piece-type number in `deflection`). Don't "fix" them; the point is the same tags as upstream.
-  - **Checked against the Python** (python-chess 1.3.0): `test/upstream.test.ts` is `test.py` converted by `scripts/convert_tests.py` (127 assertions), plus the full `cook()` output of its 115 puzzles, 961 of 20,000 random lines (all 20,000 matched), and hand-made mates for the five patterns nothing else covers.
-- **Worker** (`worker/src/tags.ts`): at ingest, after the Chess.com themes, the puzzle's `source='lichess'` rows are replaced. `cp` = Chess.com's eval of the solver's first move (from the PGN alternatives), turned to the solver's side; none → no crushing/advantage/equality. Tagger errors go to the summary's `tagErrors` and never fail an ingest.
-  - **`TAGGER_VERSION`** (1): `_meta` `lichess_tagger_version` records what the stored rows were tagged with. When it's behind, the constructor sets the alarm to now and the alarm re-tags 200 puzzles per tick from `raw_json` (cursor `lichess_retag_after`), a second apart, then returns to the nightly schedule. A new instance with no puzzles just records the version.
-  - **`POST /api/admin/retag`** (pairing secret; body `{"force": true}` to redo at the current version) re-tags up to 5,000 puzzles per call and returns `{tagged, failed, done}`; `done: false` means call again (the alarm carries on too). A puzzle whose `raw_json` stops parsing loses its Lichess rows.
-- **Due queue** (`worker/src/review.ts`) sends `chesscomThemes` and `lichessThemes` per card, sorted in code, plus the combined `themes` for older app versions. **Card back** (`pwa/src/back.ts` `themeLabels(chesscom, lichess)`): decides by source (not letter case), labels camelCase tags (`mateIn5` → "Mate in 5+", since it means five or more), shows each theme once, hides length and evaluation tags.
-- **Fixtures:** 1471858 → `mateIn3, mate, attraction, sacrifice, long`. No `backRankMate`, unlike Chess.com: Lichess requires the king's own pieces on all three squares in front of it, and e7 is empty (covered by White's e1 rook). 5117752 → `crushing, skewer, short`, agreeing with Chess.com's Skewer. Both confirmed with the Python original.
-
-## For the owner after merging
-
-- After the deploy, the first request wakes the DO and the alarm re-tags all stored puzzles (≈391, a few seconds). To see it at once: `POST /api/admin/retag` with the pairing secret returns how many were tagged and any failures. `GET /api/export` shows the `puzzle_themes` rows.
-- Puzzles whose page object hasn't been fetched yet have no moves, so no Lichess tags until it arrives (same as Chess.com's themes).
-
-## Next
-
-- **2.5 (offline outbox):** the due queue carries the thresholds, so grading works from a cached queue. The engine is cached too, so explanations work offline after the first use.
-- **3.1 (stats):** the miss-rate-by-theme query (spec §5) now sees both sources. Decide whether to group a Chess.com theme and its Lichess twin (`BackRankMate`/`backRankMate`), probably by the same label key as `themeLabels`, and whether to leave the length/evaluation tags out of the stats.
-- Still no real promotion fixture. The tagger's promotion and underPromotion logic is covered by the `test.py` cases.
+- **Practise one theme:** `/api/due?theme=<key>` and a button per theme on the Themes screen (plan "Later").
+- **3.3 reprocessing alarm:** only matters once `PARSER_VERSION` changes.
+- U.2–U.5 only matter if someone else deploys a copy.
 
 ## How work reaches the owner
 

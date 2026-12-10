@@ -177,7 +177,7 @@ export interface DueQueue {
   dayStart: string;
   timeZone: string;
   newCardsPerDay: number;
-  /** Grading thresholds (settings), so the app can grade offline from the cached queue. */
+  /** Grading thresholds (settings), so the app grades without a separate settings call. */
   easyUnderSec: number;
   hardOverSec: number;
   easyPerMoveSec: number;

@@ -5,7 +5,7 @@
  *
  * - Navigations are network-first, falling back to the cached shell.
  * - `/assets/*` are content-hashed, so they're cache-first and never go stale.
- * - `/api/*` is never cached here (2.5 adds an offline review queue in the app).
+ * - `/api/*` is never cached here (reviews are online-only, spec §6.3).
  * - `/engine/<version>/*` (Stockfish, plan 2.7) is cache-first in its own cache,
  *   which survives shell updates: it's ~1.9 MB and changes only with the engine
  *   version. Other versions' files are dropped on activate.
