@@ -19,7 +19,7 @@ Written 2026-12-10. This session built 2.3, 2.4, 2.7 and 3.1; a separate session
 
 ## Next
 
-- **3.2 (dashboard):** a screen from Home showing the weakest rated motifs (miss rate, recent vs all-time, due cards), with puzzle-kind tags apart or hidden, and the weekly trend. On the owner's data most themes will be unrated at first (≥5 seen); show them as "not enough data" rather than hiding them. Charts: keep it CSS-only (CSP: `style-src 'self'`, no inline styles; SVG is fine).
+- **3.2 (dashboard):** a screen from Home showing the weakest rated motifs (miss rate, recent vs all-time, due cards), with puzzle-kind tags apart or hidden, and the weekly trend. On the owner's data most themes will be unrated at first (≥5 seen); show them as "not enough data" rather than hiding them. Charts: plain DOM or inline SVG, no chart library needed. CSP is `style-src 'self'`: no `style="…"` attributes in markup, but setting `el.style.width` from script is allowed (chessground does it).
 - **2.5 (offline outbox)** after that.
 
 ## What 3.4 added (spec §6.2)
