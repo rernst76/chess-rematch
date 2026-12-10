@@ -7,7 +7,7 @@
  * from White's point of view; here they're turned to the solver's, so plus is
  * good for you whichever colour you play.
  */
-import { NOT_ON_CARD, parsePgn, themeLabel, type Eval } from '@rematch/shared';
+import { isMateCount, NOT_ON_CARD, parsePgn, themeLabel, type Eval } from '@rematch/shared';
 
 export { themeLabel };
 import { Chess } from 'chess.js';
@@ -55,32 +55,28 @@ export function qualityLabel(raw: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-const isMateIn = (label: string) => label.startsWith('Mate in ');
-
 /**
  * The labels to show on the card back, each theme once: Chess.com's first,
  * then the Lichess tagger's (both lists from the due queue). A Lichess tag
  * that says the same as a Chess.com theme is dropped (backRankMate next to
- * BackRankMate), as is Lichess's "mate in N" when Chess.com already gives a
- * mate count, and its plain "Checkmate" next to any mate count.
+ * BackRankMate). Mate counts and Lichess's length and evaluation tags describe
+ * the puzzle, not the tactic, so they're left off; Lichess's plain
+ * "Checkmate" goes too when a named mate pattern is already shown.
  */
 export function themeLabels(chesscom: readonly string[], lichess: readonly string[]): string[] {
-  const chesscomMateIn = chesscom.some((t) => isMateIn(themeLabel(t)));
-  const anyMateIn = chesscomMateIn || lichess.some((t) => isMateIn(themeLabel(t)));
   const seen = new Set<string>();
   const out: string[] = [];
   const all = [...chesscom.map((code) => ({ code, fromLichess: false })), ...lichess.map((code) => ({ code, fromLichess: true }))];
   for (const { code, fromLichess } of all) {
-    if (fromLichess && NOT_ON_CARD.has(code)) continue;
+    if (isMateCount(code) || (fromLichess && NOT_ON_CARD.has(code))) continue;
     const label = themeLabel(code);
-    if (fromLichess && isMateIn(label) && chesscomMateIn) continue;
-    if (fromLichess && code === 'mate' && anyMateIn) continue;
     const key = label.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(label);
   }
-  return out;
+  const namedMate = out.some((l) => l !== 'Checkmate' && /mate$/i.test(l));
+  return namedMate ? out.filter((l) => l !== 'Checkmate') : out;
 }
 
 /**

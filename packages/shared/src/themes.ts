@@ -49,7 +49,17 @@ export function themeKey(code: string): string {
   return themeLabel(code).toLowerCase();
 }
 
-/** "motif" for tactics and mate patterns; "puzzle" for Lichess's length and evaluation tags. */
+/**
+ * A mate count, from either source: Lichess's `mateIn1`…`mateIn5`, Chess.com's
+ * `MateIn2`, `MateIn3Plus`. It says how long the mate is, not which tactic.
+ */
+export const isMateCount = (code: string): boolean => /^mateIn\d+(Plus)?$/i.test(code);
+
+/**
+ * "motif" for tactics and mate patterns; "puzzle" for what describes the
+ * puzzle rather than the tactic: mate counts and Lichess's length and
+ * evaluation tags.
+ */
 export function themeKind(code: string, source: string): 'motif' | 'puzzle' {
-  return source === 'lichess' && NOT_ON_CARD.has(code) ? 'puzzle' : 'motif';
+  return isMateCount(code) || (source === 'lichess' && NOT_ON_CARD.has(code)) ? 'puzzle' : 'motif';
 }

@@ -85,8 +85,8 @@ describe('theme stats (plan 3.1)', () => {
 
       expect(s.themes.find((t) => t.key === 'skewer')).toMatchObject({ sources: ['chesscom', 'lichess'], codes: ['Skewer', 'skewer'], seen: 1, missed: 1 });
       expect(s.themes.find((t) => t.key === 'long puzzle')).toMatchObject({ label: 'Long puzzle', kind: 'puzzle', codes: ['long'] });
-      expect(s.themes.find((t) => t.key === 'mate in 3+')).toMatchObject({ codes: ['MateIn3Plus'] });
-      expect(s.themes.find((t) => t.key === 'mate in 3')).toMatchObject({ codes: ['mateIn3'] });
+      expect(s.themes.find((t) => t.key === 'mate in 3+')).toMatchObject({ codes: ['MateIn3Plus'], kind: 'puzzle' });
+      expect(s.themes.find((t) => t.key === 'mate in 3')).toMatchObject({ codes: ['mateIn3'], kind: 'puzzle' });
       // Rated first (only Fork), then by how often seen.
       expect(s.themes.slice(0, 2).map((t) => t.key)).toEqual(['fork', 'pin']);
     });
