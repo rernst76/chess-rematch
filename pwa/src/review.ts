@@ -465,7 +465,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     });
     // The board already shows the end of the line (or the solver's own mate, which is left as it is).
     mark(at);
-    const themes = themeLabels(puzzle.themes);
+    const themes = themeLabels(puzzle.chesscomThemes ?? puzzle.themes, puzzle.lichessThemes ?? []);
     return h(
       'section',
       { class: 'card back' },

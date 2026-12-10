@@ -80,17 +80,20 @@ describe('card back (spec §6.3)', () => {
 
   it('shows each theme once, Chess.com first (themes as the due queue orders them)', () => {
     // 1471858: Chess.com MateIn3Plus, BackRankMate; Lichess mateIn3, mate, attraction, sacrifice, long.
-    expect(themeLabels(['BackRankMate', 'MateIn3Plus', 'attraction', 'long', 'mate', 'mateIn3', 'sacrifice'])).toEqual([
+    expect(themeLabels(['BackRankMate', 'MateIn3Plus'], ['attraction', 'long', 'mate', 'mateIn3', 'sacrifice'])).toEqual([
       'Back rank mate',
       'Mate in 3+',
       'Attraction',
       'Sacrifice',
     ]);
     // 5117752: both say skewer.
-    expect(themeLabels(['EndgameTactics', 'Skewer', 'crushing', 'short', 'skewer'])).toEqual(['Endgame tactics', 'Skewer']);
-    expect(themeLabels(['BackRankMate', 'backRankMate', 'mate', 'mateIn2'])).toEqual(['Back rank mate', 'Mate in 2']);
+    expect(themeLabels(['EndgameTactics', 'Skewer'], ['crushing', 'short', 'skewer'])).toEqual(['Endgame tactics', 'Skewer']);
+    expect(themeLabels(['BackRankMate'], ['backRankMate', 'mate', 'mateIn2'])).toEqual(['Back rank mate', 'Mate in 2']);
     // Only Lichess tags (no PGN themes): its mate count stays, its plain "Checkmate" goes.
-    expect(themeLabels(['mate', 'mateIn1', 'oneMove', 'promotion'])).toEqual(['Mate in 1', 'Promotion']);
-    expect(themeLabels(['mate'])).toEqual(['Checkmate']);
+    expect(themeLabels([], ['mate', 'mateIn1', 'oneMove', 'promotion'])).toEqual(['Mate in 1', 'Promotion']);
+    expect(themeLabels([], ['mate'])).toEqual(['Checkmate']);
+    expect(themeLabels([], ['mateIn5'])).toEqual(['Mate in 5+']);
+    // The source decides, not the letter case: a lowercase Chess.com code is never hidden as a Lichess tag.
+    expect(themeLabels(['short'], [])).toEqual(['Short puzzle']);
   });
 });

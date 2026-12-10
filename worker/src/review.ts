@@ -145,8 +145,12 @@ export interface DueCard {
     /** Annotated PGN for the card back (§6.2). */
     pgn: string | null;
     goal: string | null;
-    /** Chess.com's theme codes (PascalCase) first, then the Lichess tagger's (camelCase, plan 3.4). */
+    /** Every theme, Chess.com's first, then the Lichess tagger's (plan 3.4); each list sorted. Kept for older app versions. */
     themes: string[];
+    /** Chess.com's `PuzzleThemes` codes, sorted. */
+    chesscomThemes: string[];
+    /** The Lichess tagger's tags (plan 3.4), sorted. */
+    lichessThemes: string[];
   };
 }
 
@@ -190,9 +194,16 @@ const PLAYABLE = `
 const IS_NEW = `json_extract(c.fsrs, '$.card.state') = ${State.New}`;
 const SELECT_CARD = `
   SELECT c.puzzle_id, c.due, c.fsrs, p.rating, p.initial_fen, p.user_color, p.setup_move_uci, p.solution_uci, p.pgn, p.cc_goal,
-         (SELECT json_group_array(theme) FROM (
-           SELECT theme FROM puzzle_themes t WHERE t.puzzle_id = c.puzzle_id
-           GROUP BY theme ORDER BY min(source <> 'chesscom'), theme)) AS themes`;
+         (SELECT json_group_array(json_array(source, theme)) FROM puzzle_themes t WHERE t.puzzle_id = c.puzzle_id) AS themes`;
+
+/** Splits `[[source, theme], …]` by source and sorts in code (SQLite doesn't promise json_group_array's order). */
+function themeLists(json: string | null): Pick<DueCard['puzzle'], 'themes' | 'chesscomThemes' | 'lichessThemes'> {
+  const pairs = json ? (JSON.parse(json) as [string, string][]) : [];
+  const of = (source: string) => [...new Set(pairs.filter(([s]) => s === source).map(([, t]) => t))].sort();
+  const chesscomThemes = of('chesscom');
+  const lichessThemes = of('lichess');
+  return { themes: [...new Set([...chesscomThemes, ...lichessThemes])], chesscomThemes, lichessThemes };
+}
 
 function toDueCard(row: CardRow): DueCard {
   const card = fromStored(row.fsrs);
@@ -211,7 +222,7 @@ function toDueCard(row: CardRow): DueCard {
       solutionUci: JSON.parse(row.solution_uci) as string[],
       pgn: row.pgn,
       goal: row.cc_goal,
-      themes: row.themes ? (JSON.parse(row.themes) as string[]) : [],
+      ...themeLists(row.themes),
     },
   };
 }

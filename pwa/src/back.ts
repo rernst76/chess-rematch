@@ -58,6 +58,8 @@ const LICHESS_LABELS: Record<string, string> = {
   anastasiaMate: 'Anastasia’s mate',
   attackingF2F7: 'Attacking f2 or f7',
   bodenMate: 'Boden’s mate',
+  // mateIn5 is any mate in five moves or more (cook.py mate_in).
+  mateIn5: 'Mate in 5+',
   capturingDefender: 'Capture the defender',
   mate: 'Checkmate',
   oneMove: 'One-move puzzle',
@@ -89,26 +91,26 @@ export function themeLabel(code: string): string {
 
 /** Lichess tags about the puzzle rather than the tactic (length, evaluation): kept for stats, not shown on the card. */
 const NOT_ON_CARD = new Set(['oneMove', 'short', 'long', 'veryLong', 'crushing', 'advantage', 'equality']);
-const isLichess = (code: string) => /^[a-z]/.test(code);
 const isMateIn = (label: string) => label.startsWith('Mate in ');
 
 /**
- * The labels to show on the card back, each theme once. `themes` comes from
- * the due queue: Chess.com's first, then Lichess's. A Lichess tag that says
- * the same as a Chess.com theme is dropped (backRankMate next to
+ * The labels to show on the card back, each theme once: Chess.com's first,
+ * then the Lichess tagger's (both lists from the due queue). A Lichess tag
+ * that says the same as a Chess.com theme is dropped (backRankMate next to
  * BackRankMate), as is Lichess's "mate in N" when Chess.com already gives a
  * mate count, and its plain "Checkmate" next to any mate count.
  */
-export function themeLabels(themes: readonly string[]): string[] {
-  const chesscomMateIn = themes.some((t) => !isLichess(t) && isMateIn(themeLabel(t)));
-  const anyMateIn = themes.some((t) => isMateIn(themeLabel(t)));
+export function themeLabels(chesscom: readonly string[], lichess: readonly string[]): string[] {
+  const chesscomMateIn = chesscom.some((t) => isMateIn(themeLabel(t)));
+  const anyMateIn = chesscomMateIn || lichess.some((t) => isMateIn(themeLabel(t)));
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const code of themes) {
-    if (isLichess(code) && NOT_ON_CARD.has(code)) continue;
+  const all = [...chesscom.map((code) => ({ code, fromLichess: false })), ...lichess.map((code) => ({ code, fromLichess: true }))];
+  for (const { code, fromLichess } of all) {
+    if (fromLichess && NOT_ON_CARD.has(code)) continue;
     const label = themeLabel(code);
-    if (isLichess(code) && isMateIn(label) && chesscomMateIn) continue;
-    if (code === 'mate' && anyMateIn) continue;
+    if (fromLichess && isMateIn(label) && chesscomMateIn) continue;
+    if (fromLichess && code === 'mate' && anyMateIn) continue;
     const key = label.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);

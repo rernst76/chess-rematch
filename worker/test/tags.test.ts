@@ -123,6 +123,22 @@ describe('re-tagging after a TAGGER_VERSION change (spec §11.3)', () => {
     });
   });
 
+  it('drops the old tags of a puzzle whose raw_json no longer parses', async () => {
+    await withSql('tags-parse-fail', (sql, storage) => {
+      ingestFixtures(storage);
+      // As if a parser change now rejected it: a signed-out page object has no moves.
+      const { pgn: _pgn, tcnMoveList: _tcn, ...signedOut } = loadPuzzle(5117752);
+      sql.exec('UPDATE puzzles SET raw_json = ? WHERE puzzle_id = 5117752', JSON.stringify(signedOut));
+      writeMeta(sql, TAGGER_VERSION_KEY, '0');
+
+      const summary = retagBatch(sql);
+      expect(summary).toMatchObject({ tagged: 1, done: true, failed: [{ puzzleId: 5117752, error: expect.stringMatching(/^PuzzleParseError/) }] });
+      expect(lichessRows(sql)).toEqual([...TAGS_1471858].sort().map((t) => `1471858:${t}`));
+      // Chess.com's rows are the parser's business (rebuilt from raw_json, spec §11.3), not the tagger's.
+      expect(sql.exec("SELECT count(*) AS n FROM puzzle_themes WHERE puzzle_id = 5117752 AND source = 'chesscom'").one().n).toBe(2);
+    });
+  });
+
   it('the alarm re-tags, then goes back to the nightly schedule', async () => {
     const stub = trainerFor(env, 'tags-alarm');
     await runInDurableObject(stub, (_i: Trainer, state) => {

@@ -44,6 +44,9 @@ export interface DueCard {
     pgn: string | null;
     goal: string | null;
     themes: string[];
+    /** By source (plan 3.4). Missing from a queue cached before 3.4, whose `themes` are all Chess.com's. */
+    chesscomThemes?: string[];
+    lichessThemes?: string[];
   };
 }
 

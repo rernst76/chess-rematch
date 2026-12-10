@@ -24,7 +24,7 @@ import {
   type ReviewResult,
   type Settings,
 } from './review.ts';
-import { forceRetag, needsRetag, retagBatch, retagPending, type RetagSummary } from './tags.ts';
+import { forceRetag, needsRetag, RETAG_MAX_BATCHES, retagBatch, retagPending, type RetagSummary } from './tags.ts';
 import { captureHealth, NIGHTLY_MS, nightlyCaptureCheck, recordCaptureContact, type CaptureHealth } from './health.ts';
 
 /**
@@ -89,20 +89,24 @@ export class Trainer extends DurableObject<Env> {
   }
 
   /**
-   * Owner admin: re-tag every stored puzzle now (plan 3.4), in one call. With
-   * `force`, even when they're already tagged with the current version.
+   * Owner admin: re-tag stored puzzles now (plan 3.4). With `force`, even when
+   * they're already tagged with the current version. At most
+   * RETAG_MAX_BATCHES batches per call, to stay inside the CPU limit:
+   * `done: false` means call again (the alarm also carries on by itself).
    */
-  retagAll(force: boolean): { ok: true; summary: RetagSummary } | { ok: false; error: 'retag_failed'; message: string } {
+  async retagAll(force: boolean): Promise<{ ok: true; summary: RetagSummary } | { ok: false; error: 'retag_failed'; message: string }> {
     const sql = this.ctx.storage.sql;
     const total: RetagSummary = { tagged: 0, failed: [], done: false };
     try {
       if (force) forceRetag(sql);
-      while (retagPending(sql)) {
+      for (let i = 0; i < RETAG_MAX_BATCHES && retagPending(sql); i++) {
         const batch = this.ctx.storage.transactionSync(() => retagBatch(sql));
         total.tagged += batch.tagged;
         total.failed.push(...batch.failed);
       }
-      total.done = true;
+      total.done = !retagPending(sql);
+      // Unfinished: let the alarm carry on in case the caller doesn't come back.
+      if (!total.done) await this.ctx.storage.setAlarm(Date.now() + 1000);
       return { ok: true, summary: total };
     } catch (e) {
       console.error('retagAll failed', e);

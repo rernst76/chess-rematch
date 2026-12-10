@@ -89,6 +89,8 @@ describe('due queue', () => {
           goal: 'Checkmate',
           // Chess.com's first, then the Lichess tagger's (plan 3.4), each sorted.
           themes: ['BackRankMate', 'MateIn3Plus', 'attraction', 'long', 'mate', 'mateIn3', 'sacrifice'],
+          chesscomThemes: ['BackRankMate', 'MateIn3Plus'],
+          lichessThemes: ['attraction', 'long', 'mate', 'mateIn3', 'sacrifice'],
         },
       });
       expect(q.nextDueAt).toBeNull();

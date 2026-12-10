@@ -1,13 +1,13 @@
-# Handoff: 3.4 (Lichess themes) built on the branch; next is 2.5 (offline)
+# Handoff: 3.4 (Lichess themes) merged to `main`; next is 2.5 (offline)
 
 Written 2026-12-10 at the end of the session that built 3.4: a TypeScript port of the lichess-puzzler tagger, run at ingest. Earlier sessions built Phase 1, 2.1–2.4, 2.7, U.1 and the deploy workflow. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** the owner's instance runs `main`. `main` (`c21159c`) has 2.3, 2.4, 2.7 and the themes on the card back.
-- **3.4 is on the branch `claude/lichess-tagger`, not on `main` yet.** Push to `main` only when the owner asks.
-- **Done:** Phase 1, 2.1–2.4, 2.7 (built; the owner checks it on the phone), U.1, 3.4 (on the branch).
-- **Tests:** 333 across five vitest projects (shared, tagger, pwa, worker, extension).
+- **Live:** the owner's instance runs `main`: 2.3, 2.4, 2.7, the themes on the card back, and 3.4.
+- **3.4 is on `main`** (fast-forwarded from `claude/lichess-tagger` at the owner's request on 2026-12-10, after review fixes), so it deploys with that push.
+- **Done:** Phase 1, 2.1–2.4, 2.7 (built; the owner checks it on the phone), U.1, 3.4 (on `main`).
+- **Tests:** 334 across five vitest projects (shared, tagger, pwa, worker, extension).
 
 ## What 3.4 added (spec §6.2)
 
@@ -17,8 +17,8 @@ Written 2026-12-10 at the end of the session that built 3.4: a TypeScript port o
   - **Checked against the Python** (python-chess 1.3.0): `test/upstream.test.ts` is `test.py` converted by `scripts/convert_tests.py` (127 assertions), plus the full `cook()` output of its 115 puzzles, 961 of 20,000 random lines (all 20,000 matched), and hand-made mates for the five patterns nothing else covers.
 - **Worker** (`worker/src/tags.ts`): at ingest, after the Chess.com themes, the puzzle's `source='lichess'` rows are replaced. `cp` = Chess.com's eval of the solver's first move (from the PGN alternatives), turned to the solver's side; none → no crushing/advantage/equality. Tagger errors go to the summary's `tagErrors` and never fail an ingest.
   - **`TAGGER_VERSION`** (1): `_meta` `lichess_tagger_version` records what the stored rows were tagged with. When it's behind, the constructor sets the alarm to now and the alarm re-tags 200 puzzles per tick from `raw_json` (cursor `lichess_retag_after`), a second apart, then returns to the nightly schedule. A new instance with no puzzles just records the version.
-  - **`POST /api/admin/retag`** (pairing secret; body `{"force": true}` to redo at the current version) re-tags everything in one call and returns `{tagged, failed, done}`.
-- **Due queue** lists Chess.com themes first, then Lichess (`worker/src/review.ts`). **Card back** (`pwa/src/back.ts` `themeLabels`): labels camelCase tags, shows each theme once, hides length and evaluation tags.
+  - **`POST /api/admin/retag`** (pairing secret; body `{"force": true}` to redo at the current version) re-tags up to 5,000 puzzles per call and returns `{tagged, failed, done}`; `done: false` means call again (the alarm carries on too). A puzzle whose `raw_json` stops parsing loses its Lichess rows.
+- **Due queue** (`worker/src/review.ts`) sends `chesscomThemes` and `lichessThemes` per card, sorted in code, plus the combined `themes` for older app versions. **Card back** (`pwa/src/back.ts` `themeLabels(chesscom, lichess)`): decides by source (not letter case), labels camelCase tags (`mateIn5` → "Mate in 5+", since it means five or more), shows each theme once, hides length and evaluation tags.
 - **Fixtures:** 1471858 → `mateIn3, mate, attraction, sacrifice, long`. No `backRankMate`, unlike Chess.com: Lichess requires the king's own pieces on all three squares in front of it, and e7 is empty (covered by White's e1 rook). 5117752 → `crushing, skewer, short`, agreeing with Chess.com's Skewer. Both confirmed with the Python original.
 
 ## For the owner after merging

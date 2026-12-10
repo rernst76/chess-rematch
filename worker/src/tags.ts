@@ -19,6 +19,8 @@ export const TAGGER_VERSION_KEY = 'lichess_tagger_version';
 /** `_meta`: during a re-tag, the last puzzle_id done. */
 export const RETAG_CURSOR_KEY = 'lichess_retag_after';
 export const RETAG_BATCH = 200;
+/** Batches per `POST /api/admin/retag` call (5,000 puzzles). */
+export const RETAG_MAX_BATCHES = 25;
 
 /**
  * The solver-side evaluation for `cook`. Only needed when the line doesn't end
@@ -101,6 +103,8 @@ export function retagBatch(sql: SqlStorage, limit = RETAG_BATCH): RetagSummary {
     try {
       parsed = parsePuzzle(JSON.parse(raw_json) as PuzzlePageObject);
     } catch (e) {
+      // No moves to tag: drop the old version's tags rather than keep them as if current.
+      sql.exec("DELETE FROM puzzle_themes WHERE puzzle_id = ? AND source = 'lichess'", puzzle_id);
       summary.failed.push({ puzzleId: puzzle_id, error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
       continue;
     }
