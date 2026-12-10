@@ -72,6 +72,8 @@ export interface DueQueue {
   newCardsPerDay: number;
   easyUnderSec: number;
   hardOverSec: number;
+  easyPerMoveSec: number;
+  hardPerMoveSec: number;
   newIntroducedToday: number;
   counts: { review: number; new: number };
   cards: DueCard[];
@@ -84,6 +86,10 @@ export interface Settings {
   easyUnderSec: number;
   /** A correct solve slower than this is Hard; in between is Good. */
   hardOverSec: number;
+  /** Added to the Easy time for each solver move after the first. */
+  easyPerMoveSec: number;
+  /** Added to the Hard time for each solver move after the first. */
+  hardPerMoveSec: number;
 }
 
 /** A miss rate (`GET /api/stats`, `worker/src/stats.ts`). */

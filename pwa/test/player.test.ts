@@ -2,7 +2,7 @@ import { parsePuzzle } from '@rematch/shared';
 import { describe, expect, it } from 'vitest';
 import p1471858 from '../../fixtures/puzzles/1471858.json' with { type: 'json' };
 import p5117752 from '../../fixtures/puzzles/5117752.json' with { type: 'json' };
-import { DEFAULT_THRESHOLDS, grade, moveUci, Player, type CardPuzzle } from '../src/player.ts';
+import { cutoffs, DEFAULT_THRESHOLDS, grade, moveUci, Player, solverMoves, type CardPuzzle } from '../src/player.ts';
 
 const card = (fixture: { puzzle: unknown }): CardPuzzle => parsePuzzle(fixture.puzzle as Parameters<typeof parsePuzzle>[0]);
 
@@ -119,12 +119,32 @@ describe('card player (spec §6.3)', () => {
   });
 
   it('uses configured thresholds', () => {
-    const t = { easyUnderSec: 3, hardOverSec: 8 };
+    const t = { easyUnderSec: 3, hardOverSec: 8, easyPerMoveSec: 0, hardPerMoveSec: 0 };
     expect(grade(true, 2999, t)).toBe(4);
     expect(grade(true, 3000, t)).toBe(3);
     expect(grade(true, 8000, t)).toBe(3);
     expect(grade(true, 8001, t)).toBe(2);
     // Equal thresholds leave Good only at that exact time.
-    expect(grade(true, 10_000, { easyUnderSec: 10, hardOverSec: 10 })).toBe(3);
+    expect(grade(true, 10_000, { easyUnderSec: 10, hardOverSec: 10, easyPerMoveSec: 0, hardPerMoveSec: 0 })).toBe(3);
+  });
+
+  it('scales the cutoffs with the moves the solver has to find', () => {
+    // 1471858: Qxf8+ Kxf8 Rc8+ Qd8 Rxd8# is three solver moves.
+    const p = parsePuzzle(p1471858.puzzle as Parameters<typeof parsePuzzle>[0]);
+    expect(p.solutionUci).toEqual(['c8f8', 'g8f8', 'c1c8', 'd5d8', 'c8d8']);
+    expect(solverMoves(p.solutionUci)).toBe(3);
+    expect(solverMoves(['a1a2'])).toBe(1);
+    expect(solverMoves(['a1a2', 'a7a6'])).toBe(1);
+    expect(solverMoves([])).toBe(1);
+    const t = DEFAULT_THRESHOLDS;
+    expect(cutoffs(t, 1)).toEqual({ easySec: 5, hardSec: 15 });
+    expect(cutoffs(t, 3)).toEqual({ easySec: 9, hardSec: 25 });
+    // 8 s is Good for one move but Easy for three; 20 s is Hard for one but Good for three.
+    expect(grade(true, 8000, t, 1)).toBe(3);
+    expect(grade(true, 8000, t, 3)).toBe(4);
+    expect(grade(true, 20_000, t, 1)).toBe(2);
+    expect(grade(true, 20_000, t, 3)).toBe(3);
+    expect(grade(true, 25_001, t, 3)).toBe(2);
+    expect(grade(false, 1000, t, 3)).toBe(1);
   });
 });

@@ -156,21 +156,36 @@ export class Player {
 
 /** Grading thresholds in seconds (settings, spec §6.3). */
 export interface Thresholds {
+  /** For the first solver move. */
   easyUnderSec: number;
   hardOverSec: number;
+  /** Added for each solver move after the first. */
+  easyPerMoveSec: number;
+  hardPerMoveSec: number;
 }
 
-export const DEFAULT_THRESHOLDS: Thresholds = { easyUnderSec: 5, hardOverSec: 15 };
+export const DEFAULT_THRESHOLDS: Thresholds = { easyUnderSec: 5, hardOverSec: 15, easyPerMoveSec: 2, hardPerMoveSec: 5 };
+
+/** Moves the solver has to find: the solution alternates solver, opponent, solver, … */
+export const solverMoves = (solutionUci: readonly string[]): number => Math.max(1, Math.ceil(solutionUci.length / 2));
+
+/** The Easy and Hard cutoffs in seconds for a puzzle with `moves` solver moves. */
+export function cutoffs(t: Thresholds, moves: number): { easySec: number; hardSec: number } {
+  const extra = Math.max(0, moves - 1);
+  return { easySec: t.easyUnderSec + extra * t.easyPerMoveSec, hardSec: t.hardOverSec + extra * t.hardPerMoveSec };
+}
 
 /**
  * The grade sent with a review (spec §6.3): wrong → Again (1); correct in
- * more than `hardOverSec` → Hard (2), under `easyUnderSec` → Easy (4), and
- * anything in between (both ends included) → Good (3).
+ * more than the Hard cutoff → Hard (2), under the Easy cutoff → Easy (4),
+ * and anything in between (both ends included) → Good (3). The cutoffs grow
+ * with the number of solver moves (`cutoffs`).
  */
-export function grade(correct: boolean, solveMs: number, t: Thresholds): 1 | 2 | 3 | 4 {
+export function grade(correct: boolean, solveMs: number, t: Thresholds, moves = 1): 1 | 2 | 3 | 4 {
   if (!correct) return 1;
-  if (solveMs < t.easyUnderSec * 1000) return 4;
-  if (solveMs > t.hardOverSec * 1000) return 2;
+  const { easySec, hardSec } = cutoffs(t, moves);
+  if (solveMs < easySec * 1000) return 4;
+  if (solveMs > hardSec * 1000) return 2;
   return 3;
 }
 

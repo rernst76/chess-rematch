@@ -15,7 +15,7 @@ import { fill, h, type Child } from './dom.ts';
 import { cardBack, themeLabels } from './back.ts';
 import { Engine } from './engine.ts';
 import { explain, type Explanation } from './explain.ts';
-import { DEFAULT_THRESHOLDS, grade, GRADE_NAMES, parseUci, Player, type Outcome, type Thresholds } from './player.ts';
+import { DEFAULT_THRESHOLDS, grade, GRADE_NAMES, parseUci, Player, solverMoves, type Outcome, type Thresholds } from './player.ts';
 
 export interface ReviewContext {
   api: Api;
@@ -108,7 +108,13 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
     if (!(await flushUnsaved())) return false;
     try {
       const q = await ctx.api.due(ctx.timeZone);
-      session.thresholds = { easyUnderSec: q.easyUnderSec, hardOverSec: q.hardOverSec };
+      session.thresholds = {
+        easyUnderSec: q.easyUnderSec,
+        hardOverSec: q.hardOverSec,
+        // A queue from an older Worker has no per-move times.
+        easyPerMoveSec: q.easyPerMoveSec ?? DEFAULT_THRESHOLDS.easyPerMoveSec,
+        hardPerMoveSec: q.hardPerMoveSec ?? DEFAULT_THRESHOLDS.hardPerMoveSec,
+      };
       cards = q.cards.filter((c) => !skipped.has(c.puzzleId));
       index = 0;
       if (cards.length === 0) finished(q.nextDueAt);
@@ -481,7 +487,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
   /** Posts the review of the first attempt; returns its solve time and grade. */
   function record(endedAt: number, correct: boolean, firstWrongMoveUci: string | null): { solveMs: number; rating: ReviewInput['rating'] } {
     const solveMs = Math.max(0, Math.round(endedAt - startedAt - pausedMs));
-    const rating = grade(correct, solveMs, session.thresholds);
+    const rating = grade(correct, solveMs, session.thresholds, solverMoves(card.puzzle.solutionUci));
     const review: ReviewInput = { puzzleId: card.puzzleId, reviewedAt: new Date().toISOString(), rating, solveMs, correct, firstWrongMoveUci };
     const saving = saveNote;
 

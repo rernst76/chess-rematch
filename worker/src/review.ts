@@ -18,7 +18,9 @@ const stateName = (s: State): StateName => STATE_NAMES[s] ?? 'New';
 export const NEW_CARDS_PER_DAY_KEY = 'setting_new_cards_per_day';
 export const EASY_UNDER_SEC_KEY = 'setting_easy_under_sec';
 export const HARD_OVER_SEC_KEY = 'setting_hard_over_sec';
-export const DEFAULT_SETTINGS: Settings = { newCardsPerDay: 10, easyUnderSec: 5, hardOverSec: 15 };
+export const EASY_PER_MOVE_SEC_KEY = 'setting_easy_per_move_sec';
+export const HARD_PER_MOVE_SEC_KEY = 'setting_hard_per_move_sec';
+export const DEFAULT_SETTINGS: Settings = { newCardsPerDay: 10, easyUnderSec: 5, hardOverSec: 15, easyPerMoveSec: 2, hardPerMoveSec: 5 };
 export const MAX_NEW_CARDS_PER_DAY = 1000;
 /** Upper bound for the grading thresholds, in seconds. */
 export const MAX_THRESHOLD_SEC = 600;
@@ -30,12 +32,24 @@ export interface Settings {
   easyUnderSec: number;
   /** A correct solve slower than this many seconds is Hard; in between is Good. */
   hardOverSec: number;
+  /** Seconds added to the Easy time for each solver move after the first. */
+  easyPerMoveSec: number;
+  /** Seconds added to the Hard time for each solver move after the first. */
+  hardPerMoveSec: number;
 }
+
+/** Pairs that must stay in order (easy ≤ hard), so the cutoffs are ordered for any puzzle length. */
+const ORDERED_PAIRS = [
+  ['easyUnderSec', 'hardOverSec'],
+  ['easyPerMoveSec', 'hardPerMoveSec'],
+] as const;
 
 const SETTINGS: { [K in keyof Settings]: { key: string; min: number; max: number } } = {
   newCardsPerDay: { key: NEW_CARDS_PER_DAY_KEY, min: 0, max: MAX_NEW_CARDS_PER_DAY },
   easyUnderSec: { key: EASY_UNDER_SEC_KEY, min: 1, max: MAX_THRESHOLD_SEC },
   hardOverSec: { key: HARD_OVER_SEC_KEY, min: 1, max: MAX_THRESHOLD_SEC },
+  easyPerMoveSec: { key: EASY_PER_MOVE_SEC_KEY, min: 0, max: MAX_THRESHOLD_SEC },
+  hardPerMoveSec: { key: HARD_PER_MOVE_SEC_KEY, min: 0, max: MAX_THRESHOLD_SEC },
 };
 const SETTING_NAMES = Object.keys(SETTINGS) as (keyof Settings)[];
 
@@ -48,9 +62,11 @@ export function readSettings(sql: SqlStorage): Settings {
     if (Number.isInteger(n) && n >= min && n <= max) out[name] = n;
   }
   // A stored pair that no longer makes sense falls back to the defaults for both.
-  if (out.easyUnderSec > out.hardOverSec) {
-    out.easyUnderSec = DEFAULT_SETTINGS.easyUnderSec;
-    out.hardOverSec = DEFAULT_SETTINGS.hardOverSec;
+  for (const [easy, hard] of ORDERED_PAIRS) {
+    if (out[easy] > out[hard]) {
+      out[easy] = DEFAULT_SETTINGS[easy];
+      out[hard] = DEFAULT_SETTINGS[hard];
+    }
   }
   return out;
 }
@@ -69,7 +85,9 @@ export function validateSettings(x: unknown, current: Settings): Validated<Parti
     out[name] = v;
   }
   const merged = { ...current, ...out };
-  if (merged.easyUnderSec > merged.hardOverSec) return { ok: false, error: 'easyUnderSec must not be more than hardOverSec' };
+  for (const [easy, hard] of ORDERED_PAIRS) {
+    if (merged[easy] > merged[hard]) return { ok: false, error: `${easy} must not be more than ${hard}` };
+  }
   return { ok: true, value: out };
 }
 
@@ -162,6 +180,8 @@ export interface DueQueue {
   /** Grading thresholds (settings), so the app can grade offline from the cached queue. */
   easyUnderSec: number;
   hardOverSec: number;
+  easyPerMoveSec: number;
+  hardPerMoveSec: number;
   /** New cards first reviewed in the review app since local midnight. */
   newIntroducedToday: number;
   /** Totals before `limit`: reviews due now, and new cards still allowed today. */
@@ -243,7 +263,7 @@ function newIntroducedSince(sql: SqlStorage, dayStart: string): number {
 export function dueQueue(sql: SqlStorage, opts: { now: Date; timeZone: string; limit: number }): DueQueue {
   const now = isoSeconds(opts.now);
   const dayStart = isoSeconds(localDayStart(opts.now.getTime(), opts.timeZone));
-  const { newCardsPerDay, easyUnderSec, hardOverSec } = readSettings(sql);
+  const { newCardsPerDay, easyUnderSec, hardOverSec, easyPerMoveSec, hardPerMoveSec } = readSettings(sql);
   const newIntroducedToday = newIntroducedSince(sql, dayStart);
   const newAllowed = Math.max(0, newCardsPerDay - newIntroducedToday);
 
@@ -268,6 +288,8 @@ export function dueQueue(sql: SqlStorage, opts: { now: Date; timeZone: string; l
     newCardsPerDay,
     easyUnderSec,
     hardOverSec,
+    easyPerMoveSec,
+    hardPerMoveSec,
     newIntroducedToday,
     counts: { review: reviewCount, new: newCount },
     cards: [...reviews, ...fresh].map(toDueCard),

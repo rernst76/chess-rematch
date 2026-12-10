@@ -248,10 +248,14 @@ async function settingsScreen() {
   const perDay = h('input', { type: 'number', min: '0', max: '1000', step: '1', inputMode: 'numeric' });
   const easy = h('input', { type: 'number', min: '1', max: '600', step: '1', inputMode: 'numeric' });
   const hard = h('input', { type: 'number', min: '1', max: '600', step: '1', inputMode: 'numeric' });
+  const easyPerMove = h('input', { type: 'number', min: '0', max: '600', step: '1', inputMode: 'numeric' });
+  const hardPerMove = h('input', { type: 'number', min: '0', max: '600', step: '1', inputMode: 'numeric' });
   const showSettings = (s: Settings) => {
     perDay.value = String(s.newCardsPerDay);
     easy.value = String(s.easyUnderSec);
     hard.value = String(s.hardOverSec);
+    easyPerMove.value = String(s.easyPerMoveSec);
+    hardPerMove.value = String(s.hardPerMoveSec);
   };
   const save = h('button', { type: 'submit' }, 'Save');
   const form = h(
@@ -261,10 +265,15 @@ async function settingsScreen() {
       const n = Number(perDay.value);
       const e = Number(easy.value);
       const t = Number(hard.value);
+      const ep = Number(easyPerMove.value);
+      const hp = Number(hardPerMove.value);
+      const secs = (x: number, min: number) => Number.isInteger(x) && x >= min && x <= 600;
       const problem =
         !Number.isInteger(n) || n < 0 || n > 1000 ? 'New cards per day: enter a whole number from 0 to 1000.'
-        : !Number.isInteger(e) || !Number.isInteger(t) || e < 1 || t < 1 || e > 600 || t > 600 ? 'Times: enter whole seconds from 1 to 600.'
+        : !secs(e, 1) || !secs(t, 1) ? 'One-move times: enter whole seconds from 1 to 600.'
+        : !secs(ep, 0) || !secs(hp, 0) ? 'Per-move times: enter whole seconds from 0 to 600.'
         : e > t ? 'The Easy time must not be more than the Hard time.'
+        : ep > hp ? 'The Easy time per extra move must not be more than the Hard one.'
         : null;
       if (problem) {
         status.className = 'error';
@@ -272,7 +281,7 @@ async function settingsScreen() {
         return;
       }
       try {
-        showSettings(await api.saveSettings({ newCardsPerDay: n, easyUnderSec: e, hardOverSec: t }));
+        showSettings(await api.saveSettings({ newCardsPerDay: n, easyUnderSec: e, hardOverSec: t, easyPerMoveSec: ep, hardPerMoveSec: hp }));
         status.className = 'ok';
         status.textContent = 'Saved.';
       } catch (e) {
@@ -284,9 +293,15 @@ async function settingsScreen() {
     h('label', {}, 'New cards per day', perDay),
     h('p', { class: 'note' }, 'Missed puzzles you have never reviewed are introduced at most this many per day (your local day).'),
     h('h2', {}, 'Grading'),
-    h('label', {}, 'Easy if solved in under (seconds)', easy),
-    h('label', {}, 'Hard if solved in over (seconds)', hard),
-    h('p', { class: 'note' }, 'A wrong move is Again. A correct solve between the two times is Good. Puzzle Rush pace is about 10 s a puzzle.'),
+    h('label', {}, 'Easy if solved in under (seconds, one move)', easy),
+    h('label', {}, 'Hard if solved in over (seconds, one move)', hard),
+    h('label', {}, 'Each extra move adds to Easy (seconds)', easyPerMove),
+    h('label', {}, 'Each extra move adds to Hard (seconds)', hardPerMove),
+    h(
+      'p',
+      { class: 'note' },
+      'A wrong move is Again. The clock runs while you think, not while the opponent replies. The times grow with the moves you have to find: with 5 and 15 for one move and 2 and 5 per extra move, a three-move puzzle is Easy under 9 s and Hard over 25 s. A correct solve in between is Good. Puzzle Rush pace is about 10 s a puzzle.',
+    ),
     save,
     status,
   );
