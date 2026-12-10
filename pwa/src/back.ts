@@ -7,7 +7,9 @@
  * from White's point of view; here they're turned to the solver's, so plus is
  * good for you whichever colour you play.
  */
-import { parsePgn, type Eval } from '@rematch/shared';
+import { NOT_ON_CARD, parsePgn, themeLabel, type Eval } from '@rematch/shared';
+
+export { themeLabel };
 import { Chess } from 'chess.js';
 
 export interface BackAlternative {
@@ -53,44 +55,6 @@ export function qualityLabel(raw: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** Lichess tags whose camelCase split doesn't read well; names as Lichess shows them. */
-const LICHESS_LABELS: Record<string, string> = {
-  anastasiaMate: 'Anastasia’s mate',
-  attackingF2F7: 'Attacking f2 or f7',
-  bodenMate: 'Boden’s mate',
-  // mateIn5 is any mate in five moves or more (cook.py mate_in).
-  mateIn5: 'Mate in 5+',
-  capturingDefender: 'Capture the defender',
-  mate: 'Checkmate',
-  oneMove: 'One-move puzzle',
-  short: 'Short puzzle',
-  long: 'Long puzzle',
-  veryLong: 'Very long puzzle',
-  queenRookEndgame: 'Queen and rook endgame',
-  underPromotion: 'Underpromotion',
-  xRayAttack: 'X-ray attack',
-};
-
-/**
- * A theme code as a label. Chess.com codes are PascalCase ("MateIn3Plus" →
- * "Mate in 3+", "BackRankMate" → "Back rank mate"); the Lichess tagger's are
- * camelCase ("backRankMate" → "Back rank mate", "mateIn3" → "Mate in 3").
- */
-export function themeLabel(code: string): string {
-  const known = LICHESS_LABELS[code];
-  if (known) return known;
-  const words = code
-    .replace(/Plus\b/g, '+')
-    .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
-    .replace(/([0-9])([A-Z])/g, '$1 $2')
-    .split(' ')
-    .map((w, i) => (i === 0 ? w : w.toLowerCase()));
-  const label = words.join(' ').replace(/ \+/g, '+');
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-/** Lichess tags about the puzzle rather than the tactic (length, evaluation): kept for stats, not shown on the card. */
-const NOT_ON_CARD = new Set(['oneMove', 'short', 'long', 'veryLong', 'crushing', 'advantage', 'equality']);
 const isMateIn = (label: string) => label.startsWith('Mate in ');
 
 /**

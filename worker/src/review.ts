@@ -94,7 +94,7 @@ export function isTimeZone(tz: string): boolean {
 }
 
 /** Offset of `tz` from UTC at instant `t`, in ms (local wall time minus UTC). */
-function tzOffset(t: number, tz: string): number {
+export function tzOffset(t: number, tz: string): number {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-US', {
       timeZone: tz,

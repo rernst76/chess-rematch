@@ -62,8 +62,8 @@ Tasks 1.1–1.6 need no chess.com access and can start in parallel with Phase 0,
 
 | ID | Task | Done when | Status |
 |---|---|---|---|
-| 3.1 | Stats API: miss rate by theme (≥5 seen), due by theme, trend over time | Matches hand-computed fixture values | todo |
-| 3.2 | Dashboard view in the PWA | Visible on phone | todo |
+| 3.1 | Stats API: miss rate by theme (≥5 seen), due by theme, trend over time | Matches hand-computed fixture values | done 2026-12-10 (on branch): `GET /api/stats` (`worker/src/stats.ts`), themes grouped across sources by label (`themeKey` in `@rematch/shared`); tests in `worker/test/stats.test.ts` check hand counts on the three real runs. App client `api.stats()` added for 3.2 |
+| 3.2 | Dashboard view in the PWA | Visible on phone | todo (next) |
 | 3.3 | Reprocessing alarm: rebuild rows with stale `parser_version` from `raw_json`, ~200 per tick (§11.3) | Bumping `PARSER_VERSION` rebuilds without touching reviews | todo |
 | 3.4 | Lichess themes for every puzzle: port the lichess-puzzler tagger to TypeScript (`packages/tagger`, `@rematch/tagger`, on chessops; replaces the earlier plan of a local Python script), run it at ingest and write `puzzle_themes` with `source='lichess'`. `TAGGER_VERSION` re-tags every stored puzzle from `raw_json` (DO alarm, or `POST /api/admin/retag`). Card back labels both sources, each theme once (spec §6.2) | Every captured puzzle has Lichess tags; the port gives the same tags as the Python | done 2026-12-10 (on `main`): all 127 `test.py` assertions and the full output of its 115 puzzles match the Python, as do 20,000 random lines; `zugzwang` left out (needs an engine). On the owner's instance the alarm re-tags all stored puzzles after deploy (≈391); check with `POST /api/admin/retag` or the export |
 

@@ -86,6 +86,36 @@ export interface Settings {
   hardOverSec: number;
 }
 
+/** A miss rate (`GET /api/stats`, `worker/src/stats.ts`). */
+export interface Rate {
+  seen: number;
+  missed: number;
+  missRate: number | null;
+}
+
+export interface ThemeStats extends Rate {
+  key: string;
+  label: string;
+  kind: 'motif' | 'puzzle';
+  sources: ('chesscom' | 'lichess')[];
+  codes: string[];
+  rated: boolean;
+  recent: Rate;
+  cards: number;
+  due: number;
+  reviews: { count: number; correct: number };
+}
+
+export interface Stats {
+  now: string;
+  timeZone: string;
+  minSeen: number;
+  recentDays: number;
+  totals: Rate & { runs: number; cards: number; due: number; untaggedSeen: number };
+  themes: ThemeStats[];
+  trend: (Rate & { weekStart: string; runs: number; reviews: number; reviewsCorrect: number })[];
+}
+
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, init) => fetch(i, init)) {
@@ -123,6 +153,7 @@ export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, in
     },
     captureHealth: () => call<CaptureHealth>('/api/status/capture'),
     due: (timeZone: string) => call<DueQueue>(`/api/due?tz=${encodeURIComponent(timeZone)}`),
+    stats: (timeZone: string) => call<Stats>(`/api/stats?tz=${encodeURIComponent(timeZone)}`),
     review: (r: ReviewInput) => call<ReviewResult>('/api/review', { method: 'POST', body: JSON.stringify(r) }),
     settings: () => call<Settings>('/api/settings'),
     saveSettings: (patch: Partial<Settings>) => call<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),

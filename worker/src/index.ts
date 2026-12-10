@@ -1,3 +1,4 @@
+import { STATS_DEFAULTS, STATS_LIMITS } from './stats.ts';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { CAPTURE_CONFIG, MAX_CAPTURE_PROTOCOL, MIN_CAPTURE_PROTOCOL } from './capture-config.ts';
 import { bearerToken } from './pairing.ts';
@@ -180,6 +181,22 @@ app.get('/api/due', async (c) => {
   const limit = /^\d+$/.test(raw) ? Math.min(Number(raw), 500) : NaN;
   if (!(limit >= 1)) return c.json({ error: 'bad_request', message: 'limit must be 1-500' }, 400);
   return c.json(await trainerFor(c.env).dueQueue({ timeZone, limit }), 200, NO_STORE);
+});
+
+// Theme stats (plan 3.1): miss rate by theme, cards due by theme, weekly trend.
+app.get('/api/stats', async (c) => {
+  const timeZone = c.req.query('tz') ?? 'UTC';
+  if (!isTimeZone(timeZone)) return c.json({ error: 'bad_request', message: 'tz must be an IANA time zone' }, 400);
+  const opts: { timeZone: string; minSeen: number; weeks: number; recentDays: number } = { timeZone, ...STATS_DEFAULTS };
+  for (const name of ['minSeen', 'weeks', 'recentDays'] as const) {
+    const raw = c.req.query(name);
+    if (raw === undefined) continue;
+    const [min, max] = STATS_LIMITS[name];
+    const n = /^\d+$/.test(raw) ? Number(raw) : NaN;
+    if (!(n >= min && n <= max)) return c.json({ error: 'bad_request', message: `${name} must be ${min}-${max}` }, 400);
+    opts[name] = n;
+  }
+  return c.json(await trainerFor(c.env).stats(opts), 200, NO_STORE);
 });
 
 app.post('/api/review', async (c) => {

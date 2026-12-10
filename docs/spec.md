@@ -416,6 +416,12 @@ Manual backstop: a "Sync now" button in the extension popup.
   - The engine never changes the grade: the review was already sent when the miss happened.
 - **FSRS:** `ts-fsrs` with default parameters to start. Once there are a few hundred reviews, fit personal parameters with the FSRS optimizer.
 - **Theme dashboard:** miss rate by tag (with the denominator from §5), puzzles currently due by tag, and a trend over time.
+  - **Stats API (3.1, `worker/src/stats.ts`; decided 2026-12-10):** `GET /api/stats?tz=<IANA>&minSeen=5&weeks=12&recentDays=30` (ranges 1-1000, 1-104, 1-365) returns `{now, timeZone, minSeen, recentDays, totals, themes, trend}`.
+  - **One theme, both sources:** themes are grouped by label (`themeKey` in `@rematch/shared`, the same labels as the card back), so Chess.com's `BackRankMate` and Lichess's `backRankMate` are one theme, and a puzzle tagged by both counts once. Labels that make different claims stay apart: Chess.com's "Mate in 3+" (three or more) and Lichess's "Mate in 3".
+  - **Per theme:** `seen`/`missed`/`missRate` over Rush encounters (`run_puzzles`, the §5 denominator; review-app reviews don't count here); the same for the last `recentDays` days (`recent`); `cards` (not suspended) and `due` now (new cards included, before the daily cap); review-app `reviews` `{count, correct}`; `sources`, `codes`, and `kind`: `puzzle` for Lichess's length and evaluation tags (`short`, `crushing`, …), `motif` otherwise. They're included, marked, so the dashboard can show them apart.
+  - **Ranking:** a theme is `rated` once seen `minSeen` times (5, as in §5). Rated themes come first, highest miss rate first; then the rest, most seen first. Unrated themes are still listed, so their due cards show.
+  - **Totals** add `runs` and `untaggedSeen`: encounters of puzzles with no themes yet (page not fetched), which count in the totals but no theme.
+  - **Trend:** one entry per local week (Monday 00:00 in `tz`), the last `weeks` weeks oldest first, empty weeks included: `runs`, Rush `seen`/`missed`/`missRate`, and review-app `reviews`/`reviewsCorrect`.
 - Mobile-first, works offline for the current queue (cache `/api/due` plus a local review outbox), and syncs reviews to `/api/review` when back online.
 
 ### 6.4 Later phases

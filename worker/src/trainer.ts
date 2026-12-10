@@ -1,3 +1,4 @@
+import { themeStats, type Stats, type StatsOptions } from './stats.ts';
 import { DurableObject } from 'cloudflare:workers';
 import { bookmarkKey, readMeta, runMigrations, writeMeta, type MigrationState } from './migrations.ts';
 import {
@@ -184,6 +185,11 @@ export class Trainer extends DurableObject<Env> {
 
   dueQueue(opts: { timeZone: string; limit: number }): DueQueue {
     return dueQueue(this.ctx.storage.sql, { now: new Date(), ...opts });
+  }
+
+  /** Theme stats (plan 3.1). */
+  stats(opts: Omit<StatsOptions, 'now'>): Stats {
+    return themeStats(this.ctx.storage.sql, { now: new Date(), ...opts });
   }
 
   /** Record one review from the app. Untrusted input. */

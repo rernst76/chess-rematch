@@ -1,13 +1,26 @@
-# Handoff: 3.4 (Lichess themes) merged to `main`; next is 2.5 (offline)
+# Handoff: 3.1 (stats API) on the branch; next is 3.2 (dashboard)
 
-Written 2026-12-10 at the end of the session that built 3.4: a TypeScript port of the lichess-puzzler tagger, run at ingest. Earlier sessions built Phase 1, 2.1–2.4, 2.7, U.1 and the deploy workflow. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
+Written 2026-12-10. This session built 2.3, 2.4, 2.7 and 3.1; a separate session built 3.4 (the Lichess tagger), merged to `main`. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** the owner's instance runs `main`: 2.3, 2.4, 2.7, the themes on the card back, and 3.4.
-- **3.4 is on `main`** (fast-forwarded from `claude/lichess-tagger` at the owner's request on 2026-12-10, after review fixes), so it deploys with that push.
-- **Done:** Phase 1, 2.1–2.4, 2.7 (built; the owner checks it on the phone), U.1, 3.4 (on `main`).
-- **Tests:** 334 across five vitest projects (shared, tagger, pwa, worker, extension).
+- **Live:** the owner's instance runs `main` (`683bf5f`): 2.3, 2.4, 2.7, themes on the card back, and 3.4.
+- **3.1 is on the session branch, not on `main` yet.** Push to `main` only when the owner asks.
+- **Done:** Phase 1, 2.1–2.4, 2.7 (the owner checks it on the phone), U.1, 3.4, 3.1 (branch).
+- **Tests:** 341 across five vitest projects.
+
+## What 3.1 added (spec §6.3 "Theme dashboard")
+
+- `GET /api/stats?tz=&minSeen=5&weeks=12&recentDays=30` → `{totals, themes, trend}`; `worker/src/stats.ts`, `Trainer.stats`. Aggregates in code (one pass over `puzzle_themes`, `run_puzzles`+`runs`, `cards`, `reviews`).
+- Themes grouped by label: `themeLabel`/`themeKey`/`themeKind`/`NOT_ON_CARD` moved from `pwa/src/back.ts` to `packages/shared/src/themes.ts` (the card back imports them). A puzzle tagged by both sources counts once.
+- Per theme: Rush miss rate (all-time and `recent`), `rated` once seen ≥ `minSeen`, cards and due, review-app reviews, `kind` (`puzzle` for Lichess length/evaluation tags). Trend: local weeks from Monday, empty weeks included.
+- Tests (`worker/test/stats.test.ts`): the three real runs plus controlled tags (Fork on 3EMh8i, etc.), hand counts in the file's header comment; a run moved across the Chicago Monday boundary; DST week starts; the route's auth and validation.
+- The PWA client has `api.stats(timeZone)` and the `Stats` types; no screen yet.
+
+## Next
+
+- **3.2 (dashboard):** a screen from Home showing the weakest rated motifs (miss rate, recent vs all-time, due cards), with puzzle-kind tags apart or hidden, and the weekly trend. On the owner's data most themes will be unrated at first (≥5 seen); show them as "not enough data" rather than hiding them. Charts: keep it CSS-only (CSP: `style-src 'self'`, no inline styles; SVG is fine).
+- **2.5 (offline outbox)** after that.
 
 ## What 3.4 added (spec §6.2)
 
