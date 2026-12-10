@@ -16,6 +16,11 @@ Written 2026-12-10. Over this session and the one before it: 2.3, 2.4, 2.7, 3.1,
 - **Mate counts are puzzle length, not a motif** (`packages/shared/src/themes.ts` `isMateCount`, `themeKind`): Lichess `mateIn1`…`mateIn5` and Chess.com `MateIn2`, `MateIn3Plus` get `kind: 'puzzle'`, so the dashboard folds them under "Puzzle length and evaluation", and the card back leaves them off. Lichess's plain "Checkmate" shows on the card back unless a named mate pattern ("Back rank mate", "Smothered mate") is there.
 - **Grading scales with the moves to find** (`pwa/src/player.ts` `solverMoves`, `cutoffs`, `grade`): cutoffs = one-move time + (moves − 1) × per-move time. New settings `easyPerMoveSec` (2) and `hardPerMoveSec` (5), 0–600, easy ≤ hard, stored as `_meta` `setting_easy_per_move_sec` / `setting_hard_per_move_sec`, sent in `/api/due`. A queue without them (older Worker) falls back to the defaults. Settings screen has the two fields. Not looked at in a browser.
 
+## Specced, not started: Phase V (visualisation and notation practice)
+
+- Spec §6.5, plan "Phase V". The owner asked for it after the brainstorm; first goal is levels 1 (type moves in notation) and 2 (opponent moves as text only, board frozen).
+- Practice has its own tables (migration v2, spec §5) and never touches FSRS. It's the first migration since v1: do V.0 first (U.2's fixture-DB upgrade test, and ask the owner to try a real restore on Cloudflare).
+
 ## Ideas the owner hasn't asked for yet
 
 - **Practise one theme:** `/api/due?theme=<key>` and a button per theme on the Themes screen (plan "Later").

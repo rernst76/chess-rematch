@@ -317,6 +317,29 @@ CREATE TABLE _meta (                        -- key/value: pre-migration PITR boo
 );
 ```
 
+**Migration v2 (planned, Phase V, §6.5):** two new tables, no changes to existing ones (expand only, §11.2):
+
+```sql
+CREATE TABLE practice_attempts (              -- visualisation practice; never read by FSRS or the due queue
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  puzzle_id INTEGER REFERENCES puzzles,
+  mode TEXT,                                  -- 'notation' | 'text' | 'blindfold' | 'readline'
+  attempted_at TEXT, correct INTEGER, solve_ms INTEGER, first_wrong_move_uci TEXT,
+  peeks INTEGER DEFAULT 0, notation_errors INTEGER DEFAULT 0,
+  UNIQUE (puzzle_id, mode, attempted_at)
+);
+CREATE INDEX practice_attempts_mode ON practice_attempts(mode, puzzle_id);
+
+CREATE TABLE drill_results (                  -- coordinate drills (§6.5 level 0)
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT,                                  -- 'find' | 'name' | 'colour'
+  finished_at TEXT, correct INTEGER, total INTEGER, ms INTEGER,
+  UNIQUE (kind, finished_at)
+);
+```
+
+It's the first migration after v1, so the restore path (§11.2) gets its first real use on Cloudflare: try `POST /api/admin/restore` before shipping it, and land the fixture-DB upgrade test (§11.6, plan U.2) first.
+
 Schema version is the `_meta` row `key = 'schema_version'` (§11.2). `PRAGMA user_version` was the first choice, but DO SQLite rejects it (and `schema_version`, `application_id`) with `SQLITE_AUTH` (found 2026-12-08). `parser_version` and `_meta` are part of migration v1.
 
 **Foreign keys are enforced.** DO SQLite has `PRAGMA foreign_keys` on by default, so the `REFERENCES` clauses above are real constraints. Ingest must write parents first: `runs` and `puzzles` before `run_puzzles`, `cards` before `reviews`.
@@ -430,6 +453,64 @@ Manual backstop: a "Sync now" button in the extension popup. The popup also has 
 - **Theme extension deck:** for the 2–3 themes with the highest miss rates, pull puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0 licensed; each has position, moves, rating and themes), filtered to the owner's Rush rating band. Insert them as cards with `source='lichess_theme'`.
 - **Puzzles from the owner's own games:** game history is available from the public API (`/pub/player/{username}/games/archives`). Run it through `lichess-puzzler/generator` (Stockfish) to make puzzles from their own rapid games, with `source='own_game'`.
 
+### 6.5 Visualisation and notation practice (Phase V)
+
+Specced 2026-12-10 at the owner's request; not built yet. The goal: read and write algebraic notation without thinking, and follow a line from its notation without seeing it played. The modes form a ladder. Each one runs on puzzles already in the owner's DO, so there's no new content and nothing leaves the DO (§3).
+
+**Practice never touches the review schedule.** A miss in these modes usually means the solver lost track of the board or typed slowly, not that they don't know the tactic. Fed to FSRS, those misses would drill cards the owner already knows, and typing time would skew the time-based grade (§6.3). So practice attempts go to their own table (§5, migration v2), and FSRS, the due queue, the new-card cap and the Rush miss rates ignore them. Normal review is unchanged.
+
+#### The ladder
+
+| Level | Mode | Board | The solver's moves | The opponent's moves |
+|---|---|---|---|---|
+| 0 | **Coordinate drills** | No coordinates | Taps or names squares | — |
+| 1 | **Notation** | Shown and updated, as in review | Typed in notation | Played on the board and written in the move list |
+| 2 | **Text replies** | Frozen at the starting position | Typed in notation | Written only, never played |
+| 3 | **Blindfold** | Shown for a few seconds, then the pieces disappear | Typed in notation | Written only |
+| — | **Read the line** (with 2–3) | Frozen, then blank | None: the whole solution is given as text | Written only |
+
+- **Level 0, coordinate drills.** Short timed rounds (30 s by default), no puzzle. The orientation alternates between White and Black every round, since the owner solves as both.
+  - *Find the square:* "e5" is shown; tap it on a board without coordinates.
+  - *Name the square:* a square is highlighted; enter its name on the keypad.
+  - *Square colour:* "f6?"; answer Light or Dark (no board).
+  - Results (kind, correct, total, time) are stored, and the screen shows the last and best scores per kind.
+- **Level 1, notation.** Same as the review flow (§6.3), but the board takes no drags: each move is entered on the notation keypad (below). Opponent replies are animated as in review and appended to a move list under the board (`1…Qd5 2.Qxf8+ Kxf8 3.Rc8+`), so the solver reads notation all the way through.
+- **Level 2, text replies.** The board shows `initialFen`, the position *before* the opponent's setup move, and never changes while solving. The setup move and each reply appear only as text ("Black played 1…Qd5"). The solver keeps the position in their head and types moves.
+  - On a miss, the board jumps to the actual current position with the wrong move as a red arrow, so the solver sees what they lost track of. Then Try again starts from the beginning, as in review.
+  - On a solve, the board plays the whole line through so the solver can check their mental picture.
+- **Level 3, blindfold.** The board shows `initialFen` for `blindfoldShowSec` (setting, default 10 s; tap **Ready** to start sooner). Then the pieces are hidden; squares and orientation stay. A **piece list** ("White: Kg1 Qc1 Rc1 Pa2 … / Black: Kg8 Qe4 …") is available instead of the picture for a stricter variant. Everything after that is text, as in level 2. Puzzles are filtered to suit (below).
+- **Peek** (levels 2 and 3): shows the actual current position for 2 s. Each peek is counted with the attempt; an attempt with a peek can still be solved but is shown as "solved with N peeks".
+- **Read the line** (with levels 2–3): the position is shown (level 2) or shown and hidden (level 3), then the whole solution as text (`1…Qd5 2.Qxf8+ Kxf8 3.Rc8+ Qd8 4.Rxd8#`). The solver plays it through mentally and answers one question about the final position, then the board plays the line as the answer:
+  - "Tap the square where White's queen ends up": a piece that moved during the line, answered on a blank board. If the piece was captured, the right answer is **Captured** (a button).
+  - "What is on d8?": a square that changed during the line, answered with the piece buttons or **Empty**.
+
+#### Notation input
+
+- **Keypad**, laid out for a phone: `K Q R B N` / `a–h` / `1–8` / `x = + #` / `O-O O-O-O` / backspace / enter. Physical keyboards work too (desktop). Every key is always enabled: the keypad never hints at legal moves.
+- **Parsing** (pure code in the PWA, tested): chess.js in non-strict mode, normalising first whatever it doesn't take, so `Qxf8+`, `Qxf8`, `Qf8`, `Qc5f8`, `exd5`, `e8=Q`, `e8Q` and `0-0` are all accepted. Check and mate marks are optional and not checked. Pieces are uppercase only, so `b` is always a file.
+- **Not a move:** text that is no legal move ("Not a legal move here"), or an ambiguous one ("Two knights can go to d2: add the file or rank, e.g. Nbd2"), is refused with that message and costs nothing. Refusals are counted with the attempt (`notationErrors`), since writing notation correctly is part of what's trained.
+- **A legal move** is judged exactly as in review: it matches `solutionUci` (promotion piece included), or gives checkmate. A wrong legal move is a miss.
+- The text entered so far is shown above the keypad; the move list uses the same SAN that chess.js produces, with move numbers (`2.` for White, `2…` for Black).
+
+#### Which puzzles
+
+- **Pool:** every stored puzzle with a parsed solution, passed or missed in Rush (most have puzzle objects, §6.1 step 4), not just cards. The owner has already met all of them, which suits practice: the point is the visualisation, not finding a new tactic.
+- **Excluded:** cards due before the end of the owner's local day, so practice doesn't give away today's reviews.
+- **Order:** puzzles never practised in this mode first, then the ones practised longest ago, ties random.
+- **Level 3 filter:** at most `blindfoldMaxPieces` pieces (setting, default 12) and at most `blindfoldMaxMoves` solver moves (setting, default 3). Settings in `_meta` as for §6.3, with the same validation style.
+
+#### API (planned)
+
+- `GET /api/practice?mode=<notation|text|blindfold|readline>&tz=&limit=` (limit default 20, max 100) → `{puzzles: [{puzzleId, initialFen, userColor, setupMoveUci, solutionUci, pgn, pieces, solverMoves, lastPracticedAt}], counts: {pool}}`. Same puzzle shape as the due queue's cards (§6.3) plus `pieces` and `solverMoves`.
+- `POST /api/practice` `{puzzleId, attemptedAt, mode, correct, solveMs, firstWrongMoveUci, peeks, notationErrors}` → `{recorded}`. A resend (same puzzle, mode and `attemptedAt` to the second) changes nothing. As with reviews, only the first attempt at a puzzle in a session is recorded; retries after a miss record nothing.
+- `POST /api/drills` `{kind: <find|name|colour>, finishedAt, correct, total, ms}` → `{recorded}`, with the same resend rule. `GET /api/drills` → last and best per kind.
+- `GET /api/stats` gains `practice`: per mode, attempts, solved, solved without a peek, and the average notation errors, for all time and the last `recentDays`. The Themes screen shows it as a small "Practice" block.
+
+#### Screens
+
+- Home gets a **Practice** card under Today: a level picker (Coordinates, Notation, Text replies, Blindfold, Read the line, remembered on the device) and **Start**.
+- The practice screen looks like the review screen: same board, same header, plus the keypad and move list. There's no time-based grade. The result line says "Solved in 34 s · 2 notation errors" or "Solved with 1 peek".
+
 ## 7. Open items to settle first
 
 1. ~~`shortUuid` → `challengeId` mapping~~ **RESOLVED**: `rushId: '<uuid>'` in the run page's HTML (§4.2).
@@ -446,6 +527,7 @@ Manual backstop: a "Sync now" button in the extension popup. The popup also has 
 | 1 | Extension capture → Worker `/api/ingest` → user DO | A run played on the phone appears in `runs`/`run_puzzles` with no manual steps; misses have PGN + solution; gap check works |
 | 2 | Review PWA | The owner reviews today's due cards on their phone, grading is automatic and timed, and FSRS state persists |
 | 3 | Tagging + dashboard | Miss rate by theme is visible; every puzzle has Lichess tags next to Chess.com's |
+| V | Visualisation and notation practice (§6.5) | The owner practises in notation and in text-only mode on the phone; practice never changes the review schedule |
 | 4 | Theme extension deck from the Lichess DB | Weak themes get extra cards at the owner's rating band |
 | 5 | Own-game puzzles | Rapid games produce puzzles in the same deck |
 | ∥ | Upgrade machinery (§11): migration runner + PITR bookmark, `/api/version`, `/api/capture-config`, `/api/export`, upstream-update workflow, fixture-upgrade CI | Lands alongside Phase 1; required before anyone other than the owner deploys |

@@ -58,6 +58,22 @@ Tasks 1.1–1.6 need no chess.com access and can start in parallel with Phase 0,
 | 2.7 | Why a move was wrong: Stockfish (WASM, GPL-3.0) in the PWA analyses a wrong move and plays the refutation on the board, with a short reason derived from it (e.g. loses the queen, allows mate) and the eval swing. Downloaded once and cached by the service worker; CSP gains `'wasm-unsafe-eval'` (spec §6.3) | 2.4 | Wrong first move on 1471858 (e.g. Re8) shows a refutation and reason on the phone | built 2026-12-09 (on `main`; owner to check on the phone) |
 | 2.6 | **Acceptance [Owner]:** review today's due cards on the phone | 2.4 | Works for a week of daily use | todo |
 
+## Phase V: Visualisation and notation practice (spec §6.5)
+
+Specced 2026-12-10 at the owner's request; not started. Practice runs on puzzles already stored and never changes the review schedule. The first goal is levels 1 and 2 (V.1–V.3).
+
+| ID | Task | Depends on | Done when | Status |
+|---|---|---|---|---|
+| V.0 | Before the first migration since v1: the fixture-DB upgrade test (U.2), and **[Owner]** a real `POST /api/admin/restore` on Cloudflare | — | CI upgrades a v1 fixture DB; restore seen working once | todo |
+| V.1 | Migration v2 (`practice_attempts`, `drill_results`); `GET`/`POST /api/practice` (pool, today's-due exclusion, order, level-3 filter), `POST`/`GET /api/drills`; practice settings (`blindfoldShowSec`, `blindfoldMaxPieces`, `blindfoldMaxMoves`) | V.0 | Tests: pool and order on fixture puzzles, due-today excluded, resends are no-ops, FSRS state and due queue unchanged by practice | todo |
+| V.2 | Notation input: SAN parsing (pure, tested: lenient forms, ambiguity, promotion, castling, refusals) and the keypad; level 1 screen with move list; Practice card on Home | V.1 | 1471858 solved by typing `Qxf8+`, `Rc8+`, `Rxd8#` in Chromium; ambiguous and illegal input refused without a miss | todo |
+| V.3 | Level 2, text replies: frozen board, moves as text, peek, reveal on a miss, playback on a solve | V.2 | 1471858 solvable with the board never moving; a miss shows the real position | todo |
+| V.4 | Level 0, coordinate drills (find, name, colour), alternating orientation, last and best scores | V.1 | Each drill playable on the phone; results stored | todo |
+| V.5 | Level 3, blindfold: timed show then hidden pieces, piece list, puzzle filter | V.3 | A filtered puzzle solvable blind; peeks counted | todo |
+| V.6 | Read the line: question generation (pure, tested: moved-piece square, captured piece, square contents) | V.3 | Questions correct on 1471858 and 5117752 | todo |
+| V.7 | Practice block in `/api/stats` and on the Themes screen | V.1 | Per-mode counts match hand counts | todo |
+| V.8 | **Acceptance [Owner]:** a week of practice alongside reviews | V.3 | The owner reads and writes notation more easily (their call) | todo |
+
 ## Phase 3: Tagging + dashboard
 
 | ID | Task | Done when | Status |
