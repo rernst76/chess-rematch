@@ -1,4 +1,4 @@
-/** Toolbar popup: status, "Sync now" (spec §6.1 manual backstop), gap notice. */
+/** Toolbar popup: status, "Open Rematch", "Sync now" (spec §6.1 manual backstop), gap notice. */
 import { describeProblem, RELEASES_URL } from './status.ts';
 import { getSettings, getState } from './storage.ts';
 import type { Message } from './messages.ts';
@@ -11,6 +11,7 @@ async function render() {
   const [settings, state, { progress }] = await Promise.all([getSettings(), getState(), chrome.storage.session.get('progress')]);
   const r = state.lastResult;
   $('worker').textContent = settings ? settings.workerUrl : 'not paired';
+  $('open-app').hidden = !settings;
   $('last-success').textContent = when(state.lastSuccessAt);
   $('progress').textContent = typeof progress === 'string' ? progress : '';
   $<HTMLButtonElement>('sync').disabled = typeof progress === 'string';
@@ -54,6 +55,12 @@ $('dismiss-gap').addEventListener('click', async () => {
   const msg: Message = { type: 'dismissGap' };
   await chrome.runtime.sendMessage(msg);
   await render();
+});
+// The Worker serves the review app at its root.
+$('open-app').addEventListener('click', async () => {
+  const settings = await getSettings();
+  if (settings) await chrome.tabs.create({ url: new URL('/', settings.workerUrl).href });
+  window.close();
 });
 $('options').addEventListener('click', () => void chrome.runtime.openOptionsPage());
 
