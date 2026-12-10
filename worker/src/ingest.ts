@@ -13,6 +13,7 @@
  */
 import { parsePuzzle, type PuzzlePageObject } from '@rematch/shared';
 import { createEmptyCard, fsrs, FSRSVersion, generatorParameters, Rating, type Card, type Grade } from 'ts-fsrs';
+import { writeLichessTags } from './tags.ts';
 
 /** Bump when parsing changes derived columns; rows are rebuilt from raw_json (§11.3). */
 export const PARSER_VERSION = 1;
@@ -124,6 +125,8 @@ export interface IngestSummary {
   puzzlesEnriched: number[];
   /** Puzzle objects stored raw but not parsed; reprocessing retries them after a parser fix (§11.3). */
   puzzleErrors: { puzzleId: number; error: string }[];
+  /** Parsed puzzles the Lichess tagger rejected: stored without lichess themes. */
+  tagErrors: { puzzleId: number; error: string }[];
 }
 
 /** ISO-8601 UTC to the second, the format SQLite defaults use (`strftime('%Y-%m-%dT%H:%M:%SZ')`). */
@@ -165,6 +168,7 @@ export function ingestRun(sql: SqlStorage, payload: IngestPayload): IngestSummar
     rushReviews: [],
     puzzlesEnriched: [],
     puzzleErrors: [],
+    tagErrors: [],
   };
 
   // 1. The run (parent of run_puzzles and rush reviews).
@@ -269,7 +273,12 @@ export function ingestRun(sql: SqlStorage, payload: IngestPayload): IngestSummar
 }
 
 /** Store the puzzle object and its parsed fields. Returns false if nothing changed or it failed to parse. */
-function enrichPuzzle(sql: SqlStorage, id: number, puzzleObj: PuzzlePageObject, summary: Pick<IngestSummary, 'puzzleErrors'>): boolean {
+function enrichPuzzle(
+  sql: SqlStorage,
+  id: number,
+  puzzleObj: PuzzlePageObject,
+  summary: Pick<IngestSummary, 'puzzleErrors' | 'tagErrors'>,
+): boolean {
   const raw = JSON.stringify(puzzleObj);
   const current = sql.exec<{ raw_json: string | null; parser_version: number | null }>(
     'SELECT raw_json, parser_version FROM puzzles WHERE puzzle_id = ?',
@@ -311,6 +320,9 @@ function enrichPuzzle(sql: SqlStorage, id: number, puzzleObj: PuzzlePageObject, 
   for (const theme of new Set(parsed.themes)) {
     sql.exec("INSERT INTO puzzle_themes (puzzle_id, theme, source) VALUES (?, ?, 'chesscom')", id, theme);
   }
+  // Lichess motifs from the moves themselves (plan 3.4); TAGGER_VERSION re-tags old rows.
+  const tagged = writeLichessTags(sql, id, parsed);
+  if (!tagged.ok) summary.tagErrors.push({ puzzleId: id, error: tagged.error });
   return true;
 }
 
@@ -335,11 +347,12 @@ export interface PuzzleObjectsSummary {
   /** Not in any stored run; ignored (puzzles only enter through runs). */
   unknown: number[];
   puzzleErrors: { puzzleId: number; error: string }[];
+  tagErrors: { puzzleId: number; error: string }[];
 }
 
 /** Store puzzle objects for puzzles already known from a run. Call inside `transactionSync`. */
 export function addPuzzleObjects(sql: SqlStorage, list: PuzzleObjectList): PuzzleObjectsSummary {
-  const out: PuzzleObjectsSummary = { enriched: [], unchanged: [], unknown: [], puzzleErrors: [] };
+  const out: PuzzleObjectsSummary = { enriched: [], unchanged: [], unknown: [], puzzleErrors: [], tagErrors: [] };
   for (const { id, puzzleObj } of list) {
     if (sql.exec('SELECT 1 FROM puzzles WHERE puzzle_id = ?', id).toArray().length === 0) {
       out.unknown.push(id);

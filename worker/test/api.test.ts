@@ -126,7 +126,7 @@ describe('capture flow: runs/known → ingest → puzzles/pending → puzzles', 
     // 4. Send the puzzle page we have, plus one for a puzzle that isn't in any run.
     const res = await post('/api/puzzles', { puzzles: [...puzzleObjects, { id: 5117752, puzzleObj: loadPuzzle(5117752) }] });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ enriched: [1471858], unchanged: [], unknown: [5117752], puzzleErrors: [] });
+    expect(await res.json()).toEqual({ enriched: [1471858], unchanged: [], unknown: [5117752], puzzleErrors: [], tagErrors: [] });
     const after = await (await call('/api/puzzles/pending?limit=200')).json<{ puzzleIds: number[] }>();
     expect(after.puzzleIds).toHaveLength(17);
     expect(after.puzzleIds).not.toContain(1471858);

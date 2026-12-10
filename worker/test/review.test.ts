@@ -87,7 +87,8 @@ describe('due queue', () => {
           solutionUci: ['c8f8', 'g8f8', 'c1c8', 'd5d8', 'c8d8'],
           pgn: expect.stringContaining('[PuzzleThemes'),
           goal: 'Checkmate',
-          themes: expect.arrayContaining(['BackRankMate']),
+          // Chess.com's first, then the Lichess tagger's (plan 3.4), each sorted.
+          themes: ['BackRankMate', 'MateIn3Plus', 'attraction', 'long', 'mate', 'mateIn3', 'sacrifice'],
         },
       });
       expect(q.nextDueAt).toBeNull();

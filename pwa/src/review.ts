@@ -12,7 +12,7 @@ import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
 import type { Api, DueCard, ReviewInput } from './api.ts';
 import { fill, h, type Child } from './dom.ts';
-import { cardBack, themeLabel } from './back.ts';
+import { cardBack, themeLabels } from './back.ts';
 import { Engine } from './engine.ts';
 import { explain, type Explanation } from './explain.ts';
 import { DEFAULT_THRESHOLDS, grade, GRADE_NAMES, parseUci, Player, type Outcome, type Thresholds } from './player.ts';
@@ -465,12 +465,13 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     });
     // The board already shows the end of the line (or the solver's own mate, which is left as it is).
     mark(at);
+    const themes = themeLabels(puzzle.themes);
     return h(
       'section',
       { class: 'card back' },
       h('h2', {}, 'Solution'),
       // Themes only here, after the line is solved: during the puzzle they'd be a hint the Rush doesn't give.
-      puzzle.themes.length > 0 ? h('p', { class: 'themes' }, ...puzzle.themes.map((t) => h('span', { class: 'theme' }, themeLabel(t)))) : null,
+      themes.length > 0 ? h('p', { class: 'themes' }, ...themes.map((label) => h('span', { class: 'theme' }, label))) : null,
       h('ol', { class: 'moves' }, ...items),
       h('div', { class: 'row' }, start, prev, nextMove),
       h('p', { class: 'note' }, 'Notes and evaluations from Chess.com; plus is good for you.'),

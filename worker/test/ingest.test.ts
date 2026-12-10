@@ -115,9 +115,11 @@ describe('ingestRun', () => {
       });
       expect(p.enriched_at).toMatch(/Z$/);
       expect(JSON.parse(p.raw_json as string)).toEqual(loadPuzzle(1471858));
-      expect(rows(sql, 'SELECT theme, source FROM puzzle_themes ORDER BY theme')).toEqual([
+      // Chess.com's themes, then the Lichess tagger's (plan 3.4): no backRankMate there (see tags.test.ts).
+      expect(rows(sql, 'SELECT theme, source FROM puzzle_themes ORDER BY source, theme')).toEqual([
         { theme: 'BackRankMate', source: 'chesscom' },
         { theme: 'MateIn3Plus', source: 'chesscom' },
+        ...['attraction', 'long', 'mate', 'mateIn3', 'sacrifice'].map((theme) => ({ theme, source: 'lichess' })),
       ]);
 
       // A puzzle with no object yet keeps the run's fields and waits for enrichment.
@@ -139,7 +141,7 @@ describe('ingestRun', () => {
       ingest(storage, laterRunWith(1471858, true));
       const before = snapshot(sql);
       expect(ingest(storage, loadRunPayload('etVUz'))).toEqual({
-        shortUuid: 'etVUz', run: 'unchanged', newEncounters: 0, unfinished: [], cardsCreated: [], rushReviews: [], puzzlesEnriched: [], puzzleErrors: [],
+        shortUuid: 'etVUz', run: 'unchanged', newEncounters: 0, unfinished: [], cardsCreated: [], rushReviews: [], puzzlesEnriched: [], puzzleErrors: [], tagErrors: [],
       });
       expect(ingest(storage, laterRunWith(1471858, true))).toMatchObject({ run: 'unchanged', newEncounters: 0, rushReviews: [], cardsCreated: [] });
       expect(snapshot(sql)).toEqual(before);

@@ -145,6 +145,7 @@ export interface DueCard {
     /** Annotated PGN for the card back (§6.2). */
     pgn: string | null;
     goal: string | null;
+    /** Chess.com's theme codes (PascalCase) first, then the Lichess tagger's (camelCase, plan 3.4). */
     themes: string[];
   };
 }
@@ -189,7 +190,9 @@ const PLAYABLE = `
 const IS_NEW = `json_extract(c.fsrs, '$.card.state') = ${State.New}`;
 const SELECT_CARD = `
   SELECT c.puzzle_id, c.due, c.fsrs, p.rating, p.initial_fen, p.user_color, p.setup_move_uci, p.solution_uci, p.pgn, p.cc_goal,
-         (SELECT json_group_array(theme) FROM (SELECT DISTINCT theme FROM puzzle_themes t WHERE t.puzzle_id = c.puzzle_id ORDER BY theme)) AS themes`;
+         (SELECT json_group_array(theme) FROM (
+           SELECT theme FROM puzzle_themes t WHERE t.puzzle_id = c.puzzle_id
+           GROUP BY theme ORDER BY min(source <> 'chesscom'), theme)) AS themes`;
 
 function toDueCard(row: CardRow): DueCard {
   const card = fromStored(row.fsrs);

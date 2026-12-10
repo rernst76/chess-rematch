@@ -73,6 +73,14 @@ app.use('/api/admin/*', requirePairing);
 
 app.post('/api/admin/rotate-pairing', async (c) => c.json(await trainerFor(c.env).rotatePairing(), 200, NO_STORE));
 
+// Re-tag every stored puzzle with the Lichess tagger now (plan 3.4). The DO alarm does this by itself
+// after a TAGGER_VERSION bump; this is for doing it at once, or again (`{"force": true}`).
+app.post('/api/admin/retag', requireMigrated, async (c) => {
+  const body = await c.req.json<{ force?: unknown }>().catch(() => ({}) as { force?: unknown });
+  const result = await trainerFor(c.env).retagAll(body.force === true);
+  return c.json(result, result.ok ? 200 : 500);
+});
+
 // Roll the DO back to the bookmark taken before migrating to `targetVersion` (spec §11.2).
 app.post('/api/admin/restore', async (c) => {
   const body = await c.req.json<{ targetVersion?: unknown }>().catch(() => ({}) as { targetVersion?: unknown });

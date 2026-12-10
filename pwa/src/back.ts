@@ -53,18 +53,68 @@ export function qualityLabel(raw: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** Lichess tags whose camelCase split doesn't read well; names as Lichess shows them. */
+const LICHESS_LABELS: Record<string, string> = {
+  anastasiaMate: 'Anastasia’s mate',
+  attackingF2F7: 'Attacking f2 or f7',
+  bodenMate: 'Boden’s mate',
+  capturingDefender: 'Capture the defender',
+  mate: 'Checkmate',
+  oneMove: 'One-move puzzle',
+  short: 'Short puzzle',
+  long: 'Long puzzle',
+  veryLong: 'Very long puzzle',
+  queenRookEndgame: 'Queen and rook endgame',
+  underPromotion: 'Underpromotion',
+  xRayAttack: 'X-ray attack',
+};
+
 /**
- * A Chess.com theme code as a label: "MateIn3Plus" → "Mate in 3+",
- * "BackRankMate" → "Back rank mate", "EndgameTactics" → "Endgame tactics".
+ * A theme code as a label. Chess.com codes are PascalCase ("MateIn3Plus" →
+ * "Mate in 3+", "BackRankMate" → "Back rank mate"); the Lichess tagger's are
+ * camelCase ("backRankMate" → "Back rank mate", "mateIn3" → "Mate in 3").
  */
 export function themeLabel(code: string): string {
+  const known = LICHESS_LABELS[code];
+  if (known) return known;
   const words = code
     .replace(/Plus\b/g, '+')
     .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
     .replace(/([0-9])([A-Z])/g, '$1 $2')
     .split(' ')
     .map((w, i) => (i === 0 ? w : w.toLowerCase()));
-  return words.join(' ').replace(/ \+/g, '+');
+  const label = words.join(' ').replace(/ \+/g, '+');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Lichess tags about the puzzle rather than the tactic (length, evaluation): kept for stats, not shown on the card. */
+const NOT_ON_CARD = new Set(['oneMove', 'short', 'long', 'veryLong', 'crushing', 'advantage', 'equality']);
+const isLichess = (code: string) => /^[a-z]/.test(code);
+const isMateIn = (label: string) => label.startsWith('Mate in ');
+
+/**
+ * The labels to show on the card back, each theme once. `themes` comes from
+ * the due queue: Chess.com's first, then Lichess's. A Lichess tag that says
+ * the same as a Chess.com theme is dropped (backRankMate next to
+ * BackRankMate), as is Lichess's "mate in N" when Chess.com already gives a
+ * mate count, and its plain "Checkmate" next to any mate count.
+ */
+export function themeLabels(themes: readonly string[]): string[] {
+  const chesscomMateIn = themes.some((t) => !isLichess(t) && isMateIn(themeLabel(t)));
+  const anyMateIn = themes.some((t) => isMateIn(themeLabel(t)));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const code of themes) {
+    if (isLichess(code) && NOT_ON_CARD.has(code)) continue;
+    const label = themeLabel(code);
+    if (isLichess(code) && isMateIn(label) && chesscomMateIn) continue;
+    if (code === 'mate' && anyMateIn) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+  }
+  return out;
 }
 
 /**

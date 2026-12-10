@@ -24,6 +24,7 @@ import {
   type ReviewResult,
   type Settings,
 } from './review.ts';
+import { forceRetag, needsRetag, retagBatch, retagPending, type RetagSummary } from './tags.ts';
 import { captureHealth, NIGHTLY_MS, nightlyCaptureCheck, recordCaptureContact, type CaptureHealth } from './health.ts';
 
 /**
@@ -49,12 +50,33 @@ export class Trainer extends DurableObject<Env> {
       this.migration = await runMigrations(ctx.storage, MIGRATIONS);
       if (!this.migration.ok) console.error('migration failed', this.migration);
       // The nightly alarm (capture health, later housekeeping) starts on first activation.
-      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + NIGHTLY_MS);
+      // A new tagger version re-tags every puzzle from the alarm, starting now (spec §11.3).
+      if (this.migration.ok && needsRetag(ctx.storage.sql)) await ctx.storage.setAlarm(Date.now());
+      else if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + NIGHTLY_MS);
     });
   }
 
-  /** Nightly jobs. Always reschedules itself; a failed job is logged, not retried in a loop. */
+  /**
+   * Nightly jobs, and re-tagging in batches while a new tagger version is
+   * pending (then the alarm comes back after a second). Always reschedules
+   * itself; a failed job is logged, not retried in a loop.
+   */
   override async alarm(): Promise<void> {
+    let retagging = false;
+    try {
+      if (this.migration.ok && retagPending(this.ctx.storage.sql)) {
+        const sql = this.ctx.storage.sql;
+        const summary = this.ctx.storage.transactionSync(() => retagBatch(sql));
+        if (summary.failed.length) console.warn('retag: puzzles left without lichess themes', summary.failed);
+        retagging = !summary.done;
+      }
+    } catch (e) {
+      console.error('retag failed', e);
+    }
+    if (retagging) {
+      await this.ctx.storage.setAlarm(Date.now() + 1000);
+      return;
+    }
     try {
       if (this.migration.ok) {
         const health = nightlyCaptureCheck(this.ctx.storage.sql, new Date());
@@ -64,6 +86,28 @@ export class Trainer extends DurableObject<Env> {
       console.error('nightly alarm failed', e);
     }
     await this.ctx.storage.setAlarm(Date.now() + NIGHTLY_MS);
+  }
+
+  /**
+   * Owner admin: re-tag every stored puzzle now (plan 3.4), in one call. With
+   * `force`, even when they're already tagged with the current version.
+   */
+  retagAll(force: boolean): { ok: true; summary: RetagSummary } | { ok: false; error: 'retag_failed'; message: string } {
+    const sql = this.ctx.storage.sql;
+    const total: RetagSummary = { tagged: 0, failed: [], done: false };
+    try {
+      if (force) forceRetag(sql);
+      while (retagPending(sql)) {
+        const batch = this.ctx.storage.transactionSync(() => retagBatch(sql));
+        total.tagged += batch.tagged;
+        total.failed.push(...batch.failed);
+      }
+      total.done = true;
+      return { ok: true, summary: total };
+    } catch (e) {
+      console.error('retagAll failed', e);
+      return { ok: false, error: 'retag_failed', message: String(e) };
+    }
   }
 
   captureHealth(): CaptureHealth {
