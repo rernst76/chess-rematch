@@ -176,7 +176,7 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
   const cg: Board = Chessground(boardEl, {
     fen: puzzle.initialFen,
     orientation: puzzle.userColor,
-    coordinates: true,
+    coordinates: false, // no file and rank letters: reading squares without them is part of the training (spec §6.5)
     viewOnly: true,
     animation: { enabled: true, duration: ANIMATION_MS },
     highlight: { lastMove: true, check: true },

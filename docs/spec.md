@@ -474,7 +474,7 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
   - *Name the square:* a square is highlighted; enter its name on the keypad.
   - *Square colour:* "f6?"; answer Light or Dark (no board).
   - Results (kind, correct, total, time) are stored, and the screen shows the last and best scores per kind.
-- **Level 1, notation.** Same as the review flow (§6.3), but the board takes no drags: each move is entered on the notation keypad (below). Opponent replies are animated as in review and appended to a move list under the board (`1…Qd5 2.Qxf8+ Kxf8 3.Rc8+`), so the solver reads notation all the way through.
+- **Level 1, notation.** Same as the review flow (§6.3), but the board takes no drags and shows no file or rank letters (the owner's call, 2026-12-11: they're a crutch when naming squares): each move is entered on the notation keypad (below). Every practice board goes without them; the review board keeps them. Opponent replies are animated as in review and appended to a move list under the board (`1…Qd5 2.Qxf8+ Kxf8 3.Rc8+`), so the solver reads notation all the way through.
 - **Level 2, text replies.** The board shows `initialFen`, the position *before* the opponent's setup move, and never changes while solving. The setup move and each reply appear only as text ("Black played 1…Qd5"). The solver keeps the position in their head and types moves.
   - On a miss, the board jumps to the actual current position with the wrong move as a red arrow, so the solver sees what they lost track of. Then Try again starts from the beginning, as in review.
   - On a solve, the board plays the whole line through so the solver can check their mental picture.
