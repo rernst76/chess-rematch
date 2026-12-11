@@ -6,7 +6,7 @@ import { Chessground } from 'chessground';
 import type { Api as Board } from 'chessground/api';
 import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
-import type { Move, Square } from 'chess.js';
+import type { Chess, Move, Square } from 'chess.js';
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
@@ -233,6 +233,12 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
   /** Time spent on the app's own pauses and reply animations after the clock started (spec §6.3). */
   let pausedMs = 0;
 
+  /** Whose turn it is and, if they're in check, that colour: chessground marks the king of the colour named. */
+  const checkOf = (chess: Chess) => {
+    const turnColor = chess.turn() === 'w' ? ('white' as const) : ('black' as const);
+    return { turnColor, check: chess.inCheck() ? turnColor : false };
+  };
+
   /** Show the position after `move` (handles castling, en passant and promotion). */
   function showMove(move: Move) {
     cg.set({
@@ -348,7 +354,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
           firstAttempt = false;
         }
         const wrong = parseUci(outcome.uci);
-        cg.set({ fen: player.chess.fen(), check: player.chess.inCheck() });
+        cg.set({ fen: player.chess.fen(), ...checkOf(player.chess) });
         const shapes: DrawShape[] = [{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }];
         cg.setAutoShapes(shapes);
         const again = h('button', { type: 'button', class: 'primary', onclick: () => {
@@ -411,7 +417,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     }
     await sleep(1500);
     if (!current()) return;
-    cg.set({ fen: before, lastMove: [], check: player.chess.inCheck() });
+    cg.set({ fen: before, lastMove: [], ...checkOf(player.chess) });
     const wrong = parseUci(e.line[0]!.uci);
     cg.setAutoShapes([{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }]);
     button.disabled = false;

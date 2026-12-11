@@ -201,7 +201,10 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
   };
 
   function showMove(move: Move) {
-    cg.set({ fen: move.after, lastMove: [move.from as Key, move.to as Key], check: /[+#]$/.test(move.san) });
+    // The side in check is the one to move next. A view-only board never updates its turn,
+    // so `check: true` would mark the king of whoever moved first; name the colour instead.
+    const toMove = move.color === 'w' ? 'black' : 'white';
+    cg.set({ fen: move.after, turnColor: toMove, lastMove: [move.from as Key, move.to as Key], check: /[+#]$/.test(move.san) ? toMove : false });
   }
 
   async function animate(move: Move) {
