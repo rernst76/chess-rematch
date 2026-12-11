@@ -116,7 +116,9 @@ details.card[open] summary { margin-bottom: .5rem; }
 .keypad { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 0 0 1rem; }
 .keypad .key { padding: .55rem 0; font: 600 1.05rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; min-width: 0; touch-action: manipulation; }
 .keypad .key.piece { background: var(--bg); }
-.keypad .key.span2 { grid-column: span 2; font: 600 .95rem/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.keypad .key.span2 { grid-column: span 2; }
+.keypad .key.word, .keypad .key.castle { font: 600 .95rem/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.keypad .key.castle { font-size: .75rem; letter-spacing: -.02em; }
 .keypad .key.enter { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 /* Files in lowercase, as notation writes them. */
 .board coords.files coord { text-transform: lowercase; }

@@ -19,18 +19,19 @@ export interface Keypad {
   destroy(): void;
 }
 
-type Key = { label: string; insert?: string; action?: 'back' | 'enter'; span?: number; aria?: string; class?: string };
+type Key = { label: string; insert?: string; action?: 'back' | 'clear' | 'enter'; span?: number; aria?: string; class?: string };
 
 const ROWS: Key[][] = [
   [...'KQRBN'.split('').map((p) => ({ label: p, class: 'piece' })), { label: 'x' }, { label: '=' }, { label: '⌫', action: 'back', aria: 'Delete' }],
   'abcdefgh'.split('').map((f) => ({ label: f })),
   '12345678'.split('').map((r) => ({ label: r })),
   [
-    { label: 'O-O', insert: 'O-O', span: 2 },
-    { label: 'O-O-O', insert: 'O-O-O', span: 2 },
+    { label: 'O-O', insert: 'O-O', class: 'castle' },
+    { label: 'O-O-O', insert: 'O-O-O', class: 'castle' },
     { label: '+' },
     { label: '#' },
-    { label: 'Enter', action: 'enter', span: 2, class: 'enter' },
+    { label: 'Clear', action: 'clear', span: 2, class: 'word' },
+    { label: 'Enter', action: 'enter', span: 2, class: 'word enter' },
   ],
 ];
 
@@ -50,6 +51,7 @@ export function keypad(onSubmit: (text: string) => void): Keypad {
   const press = (k: Key) => {
     if (!enabled) return;
     if (k.action === 'back') text = text.slice(0, -1);
+    else if (k.action === 'clear') text = '';
     else if (k.action === 'enter') {
       onSubmit(text);
       return;
@@ -81,6 +83,7 @@ export function keypad(onSubmit: (text: string) => void): Keypad {
     // Enter on a focused button outside the pad (Home) is that button's.
     if (k === 'Enter' && target?.tagName === 'BUTTON' && !grid.contains(target)) return;
     if (k === 'Backspace') return void (e.preventDefault(), press({ label: '', action: 'back' }));
+    if (k === 'Escape') return void (e.preventDefault(), press({ label: '', action: 'clear' }));
     if (k === 'Enter') return void (e.preventDefault(), press({ label: '', action: 'enter' }));
     k = PIECE_KEYS[k] ?? k;
     if (k === 'o' || k === '0') k = 'O';
