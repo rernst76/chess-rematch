@@ -1,0 +1,342 @@
+/**
+ * Visualisation and notation practice (plan V.2, spec §6.5). Level 1,
+ * "Notation": the board works as in review, but every move is typed on the
+ * notation keypad, and the line so far is written under the board.
+ *
+ * Practice never touches the review schedule: attempts go to `/api/practice`.
+ * Only the first attempt at a puzzle is recorded; after a miss the solver
+ * replays it from the start, as in review.
+ */
+import { Chessground } from 'chessground';
+import type { Api as Board } from 'chessground/api';
+import type { Key } from 'chessground/types';
+import type { Move } from 'chess.js';
+import 'chessground/assets/chessground.base.css';
+import 'chessground/assets/chessground.brown.css';
+import 'chessground/assets/chessground.cburnett.css';
+import type { Api, PracticeInput, PracticeMode, PracticePuzzle } from './api.ts';
+import { fill, h, type Child } from './dom.ts';
+import { keypad, type Keypad } from './keypad.ts';
+import { formatLine, lineMove, parseMove, type LineMove } from './notation.ts';
+import { moveUci, parseUci, Player } from './player.ts';
+
+export interface PracticeContext {
+  api: Api;
+  timeZone: string;
+  show: (...children: Child[]) => void;
+  errorText: (e: unknown) => string;
+  home: () => void;
+}
+
+/** The modes the app offers so far (spec §6.5 ladder); later levels join as they're built. */
+export const PRACTICE_LEVELS: { mode: PracticeMode; name: string; about: string }[] = [
+  { mode: 'notation', name: 'Notation', about: 'The board works as usual, but you type every move in notation, and the line is written out as you go.' },
+];
+
+const MODE_KEY = 'rematch:practiceMode';
+const PAUSE_MS = 500;
+const ANIMATION_MS = 250;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Home's Practice card: pick a level and start. */
+export function practiceCard(ctx: PracticeContext & { start: (mode: PracticeMode) => void }): HTMLElement {
+  const saved = localStorage.getItem(MODE_KEY);
+  let mode = PRACTICE_LEVELS.find((l) => l.mode === saved)?.mode ?? PRACTICE_LEVELS[0]!.mode;
+  const about = h('p', { class: 'note' });
+  const describe = () => (about.textContent = PRACTICE_LEVELS.find((l) => l.mode === mode)!.about);
+  const picker = h(
+    'select',
+    {
+      onchange: () => {
+        mode = picker.value as PracticeMode;
+        localStorage.setItem(MODE_KEY, mode);
+        describe();
+      },
+    },
+    ...PRACTICE_LEVELS.map((l) => h('option', { value: l.mode, selected: l.mode === mode }, l.name)),
+  );
+  describe();
+  return h(
+    'section',
+    { class: 'card' },
+    h('h2', {}, 'Practice'),
+    h('p', {}, 'Puzzles you have already met, to train notation and seeing the board. It never changes your reviews.'),
+    PRACTICE_LEVELS.length > 1 ? h('label', {}, 'Level', picker) : null,
+    about,
+    h('button', { type: 'button', class: 'primary', onclick: () => ctx.start(mode) }, 'Start practice'),
+  );
+}
+
+interface Session {
+  board: Board | null;
+  pad: Keypad | null;
+}
+
+export async function practiceScreen(outer: PracticeContext, mode: PracticeMode): Promise<void> {
+  const session: Session = { board: null, pad: null };
+  const drop = () => {
+    session.board?.destroy();
+    session.board = null;
+    session.pad?.destroy();
+    session.pad = null;
+  };
+  const ctx: PracticeContext = {
+    ...outer,
+    home: () => {
+      drop();
+      outer.home();
+    },
+  };
+  const level = PRACTICE_LEVELS.find((l) => l.mode === mode)!;
+  const header = (...right: Child[]) => h('header', { class: 'bar' }, h('button', { type: 'button', onclick: ctx.home }, '‹ Home'), ...right);
+
+  ctx.show(header(h('h1', {}, level.name)), h('p', { class: 'note' }, 'Loading…'));
+  let puzzles: PracticePuzzle[];
+  try {
+    puzzles = (await ctx.api.practice(mode, ctx.timeZone)).puzzles;
+  } catch (e) {
+    ctx.show(header(h('h1', {}, level.name)), h('p', { class: 'error' }, ctx.errorText(e)));
+    return;
+  }
+  if (puzzles.length === 0) {
+    ctx.show(
+      header(h('h1', {}, level.name)),
+      h('p', {}, 'Nothing to practise yet. Puzzles appear here once their pages are captured, and cards due today are kept back until tomorrow.'),
+    );
+    return;
+  }
+
+  let index = 0;
+  let solved = 0;
+  const next = () => {
+    drop();
+    if (index >= puzzles.length) {
+      ctx.show(
+        header(h('h1', {}, level.name)),
+        h('p', { class: 'big' }, `${solved} of ${puzzles.length}`),
+        h('p', {}, 'solved on the first try.'),
+        h('button', { type: 'button', class: 'primary', onclick: () => void practiceScreen(outer, mode) }, 'More'),
+      );
+      return;
+    }
+    const p = puzzles[index++]!;
+    playPractice(ctx, session, mode, p, `${level.name} · ${index} of ${puzzles.length}`, (firstTry) => {
+      if (firstTry) solved++;
+      next();
+    });
+  };
+  next();
+}
+
+function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode, item: PracticePuzzle, progress: string, onNext: (firstTry: boolean) => void) {
+  const { puzzle } = item;
+  let player: Player;
+  try {
+    player = new Player(puzzle);
+  } catch (e) {
+    ctx.show(
+      h('header', { class: 'bar' }, h('button', { type: 'button', onclick: ctx.home }, '‹ Home'), h('span', { class: 'note' }, progress)),
+      h('p', { class: 'error' }, `Puzzle ${item.puzzleId} can't be played: ${ctx.errorText(e)}`),
+      h('button', { type: 'button', class: 'primary', onclick: () => onNext(false) }, 'Skip'),
+    );
+    return;
+  }
+
+  const side = puzzle.userColor === 'white' ? 'White' : 'Black';
+  const boardEl = h('div', { class: 'board' });
+  const lineText = h('span', { ariaLive: 'polite' });
+  const message = h('p', { class: 'entry-msg', role: 'status' });
+  const status = h('div', { class: 'status' });
+  const saveNote = h('p', { class: 'note' });
+  const pad = keypad((text) => submit(text));
+  session.pad = pad;
+  pad.setEnabled(false);
+  pad.setPlaceholder(`${side} to move`);
+  const lineEl = h('p', { class: 'line' }, lineText, ' ', pad.display);
+
+  ctx.show(
+    h(
+      'header',
+      { class: 'bar' },
+      h('button', { type: 'button', onclick: ctx.home }, '‹ Home'),
+      h('span', { class: 'note' }, `${progress}${puzzle.rating ? ` · ${puzzle.rating}` : ''}`),
+    ),
+    h('div', { class: 'board-wrap practice-board' }, boardEl),
+    lineEl,
+    message,
+    pad.el,
+    status,
+  );
+
+  const cg: Board = Chessground(boardEl, {
+    fen: puzzle.initialFen,
+    orientation: puzzle.userColor,
+    coordinates: true,
+    viewOnly: true,
+    animation: { enabled: true, duration: ANIMATION_MS },
+    highlight: { lastMove: true, check: true },
+    drawable: { enabled: false },
+  });
+  session.board = cg;
+  const live = () => session.board === cg;
+
+  let line: LineMove[] = [];
+  let startedAt = 0;
+  let pausedMs = 0;
+  let firstAttempt = true;
+  let notationErrors = 0;
+  let accepting = false;
+  /** Wrong moves per solution index, across attempts: from the second miss on, the move is named. */
+  const misses = new Map<number, number>();
+
+  const renderLine = () => (lineText.textContent = formatLine(line));
+  const say = (text: string, cls: 'error' | 'note' | 'ok' = 'note') => {
+    message.className = `entry-msg ${cls}`;
+    message.textContent = text;
+  };
+
+  function showMove(move: Move) {
+    cg.set({ fen: move.after, lastMove: [move.from as Key, move.to as Key], check: /[+#]$/.test(move.san) });
+  }
+
+  async function animate(move: Move) {
+    await sleep(PAUSE_MS);
+    if (!live()) return;
+    cg.move(move.from as Key, move.to as Key);
+    await sleep(ANIMATION_MS);
+    if (live()) showMove(move);
+  }
+
+  function accept() {
+    accepting = true;
+    pad.setEnabled(true);
+    const expected = player.expectedUci;
+    if (expected && (misses.get(player.plyIndex) ?? 0) >= 2) {
+      const m = player.chess.moves({ verbose: true }).find((x) => moveUci(x) === expected);
+      if (m) say(`Hint: the move is ${m.san}.`);
+    }
+  }
+
+  async function begin(setup: Move) {
+    line = [lineMove(setup)];
+    renderLine();
+    await animate(setup);
+    if (!live()) return;
+    if (firstAttempt) {
+      startedAt = performance.now();
+      pausedMs = 0;
+    }
+    accept();
+  }
+
+  async function submit(text: string) {
+    if (!accepting) return;
+    const parsed = parseMove(player.chess, text);
+    if (!parsed.ok) {
+      if (parsed.kind === 'empty') return;
+      if (firstAttempt) notationErrors++;
+      say(parsed.message, 'error');
+      return;
+    }
+    accepting = false;
+    pad.setEnabled(false);
+    pad.clear();
+    say('');
+    const ply = player.plyIndex;
+    const outcome = player.play(moveUci(parsed.move));
+    switch (outcome.kind) {
+      case 'illegal':
+        say(`${parsed.move.san} isn't a legal move here.`, 'error');
+        accept();
+        return;
+      case 'continue': {
+        showMove(outcome.move);
+        line.push(lineMove(outcome.move));
+        renderLine();
+        if (outcome.reply) {
+          const t = performance.now();
+          await animate(outcome.reply);
+          pausedMs += performance.now() - t;
+          if (!live()) return;
+          line.push(lineMove(outcome.reply));
+          renderLine();
+        }
+        accept();
+        return;
+      }
+      case 'solved': {
+        const solvedAt = performance.now();
+        showMove(outcome.move);
+        line.push(lineMove(outcome.move));
+        if (outcome.reply) line.push(lineMove(outcome.reply));
+        renderLine();
+        pad.el.hidden = true;
+        pad.display.hidden = true;
+        const firstTry = firstAttempt;
+        let result: string;
+        if (firstAttempt) {
+          const solveMs = record(solvedAt, true, null);
+          result = `Solved in ${(solveMs / 1000).toFixed(0)} s${notationErrors ? ` · ${notationErrors} notation error${notationErrors === 1 ? '' : 's'}` : ''}.`;
+          if (outcome.alternative) result += ' A different mate than the stored one, which counts.';
+        } else {
+          result = 'Got it.';
+        }
+        fill(status, h('p', { class: 'ok' }, result), saveNote, h('button', { type: 'button', class: 'primary', onclick: () => onNext(firstTry) }, 'Next'));
+        return;
+      }
+      case 'wrong': {
+        misses.set(ply, (misses.get(ply) ?? 0) + 1);
+        if (firstAttempt) {
+          record(performance.now(), false, outcome.uci);
+          firstAttempt = false;
+        }
+        const wrong = parseUci(outcome.uci);
+        cg.setAutoShapes([{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }]);
+        say(`${parsed.move.san} is legal, but not the solution. Play it again from the start.`, 'error');
+        pad.el.hidden = true;
+        pad.display.hidden = true;
+        const again = h('button', { type: 'button', class: 'primary', onclick: () => {
+          again.disabled = true;
+          fill(status, saveNote);
+          say('');
+          cg.setAutoShapes([]);
+          pad.el.hidden = false;
+          pad.display.hidden = false;
+          const setup = player.restart();
+          cg.set({ fen: puzzle.initialFen, lastMove: [], check: false });
+          void begin(setup);
+        } }, 'Try again');
+        fill(status, saveNote, again);
+        return;
+      }
+    }
+  }
+
+  /** Saves the first attempt; returns its solve time. Retries on request if the save fails. */
+  function record(endedAt: number, correct: boolean, firstWrongMoveUci: string | null): number {
+    const solveMs = Math.max(0, Math.round(endedAt - startedAt - pausedMs));
+    const attempt: PracticeInput = {
+      puzzleId: item.puzzleId,
+      attemptedAt: new Date().toISOString(),
+      mode,
+      correct,
+      solveMs,
+      firstWrongMoveUci,
+      peeks: 0,
+      notationErrors,
+    };
+    const save = async () => {
+      fill(saveNote, 'Saving…');
+      try {
+        await ctx.api.recordPractice(attempt);
+        fill(saveNote);
+      } catch (e) {
+        fill(saveNote, `Not saved: ${ctx.errorText(e)} `, h('button', { type: 'button', onclick: () => void save() }, 'Retry'));
+      }
+    };
+    void save();
+    return solveMs;
+  }
+
+  void begin(player.start());
+}

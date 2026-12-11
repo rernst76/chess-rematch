@@ -7,6 +7,7 @@ import { ApiError, createApi, OfflineError, type CaptureHealth, type DueQueue, t
 import { fill, h, type Child } from './dom.ts';
 import { freshness } from './freshness.ts';
 import { pairingLink, parsePastedCode, readPairFragment } from './pairing.ts';
+import { practiceCard, practiceScreen } from './practice.ts';
 import { themesCard } from './dashboard.ts';
 import { reviewScreen } from './review.ts';
 import { forgetSecret, getSecret, setSecret } from './store.ts';
@@ -200,6 +201,17 @@ async function homeScreen() {
     h('header', { class: 'bar' }, h('h1', {}, 'Rematch'), h('button', { type: 'button', onclick: () => void settingsScreen() }, 'Settings')),
     installHint(),
     dueBox,
+    practiceCard({
+      api,
+      timeZone,
+      show,
+      errorText,
+      home: () => void homeScreen(),
+      start: (mode) => {
+        reviewing = true;
+        void practiceScreen({ api, timeZone, show, errorText, home: () => void leaveReview() }, mode);
+      },
+    }),
     themesCard({ api, timeZone, show, errorText, home: () => void homeScreen() }),
     captureBox,
   );

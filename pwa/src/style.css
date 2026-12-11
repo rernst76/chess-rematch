@@ -103,3 +103,20 @@ details.card[open] summary { margin-bottom: .5rem; }
 .trend .bar { fill: var(--warn); }
 .trend .bar.empty { fill: var(--line); }
 .trend-axis { display: flex; justify-content: space-between; margin-top: .25rem; }
+
+/* Practice (spec §6.5): the move list with the move being typed, and the notation keypad. */
+/* Board, line, message and keypad fit one phone screen: the board gives way on short screens. */
+.practice-board { width: min(100%, calc(100dvh - 24rem)); min-width: 15rem; margin: 0 auto .5rem; }
+.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .4rem; min-height: 2.2rem; margin: 0 0 .25rem; font: 600 1rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.entry { display: inline-block; min-width: 6.5rem; padding: .2rem .5rem; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); font: inherit; font-size: 1.1rem; }
+.entry.empty { color: var(--muted); font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: .95rem; }
+.entry-msg { min-height: 1.4em; margin: 0 0 .4rem; font-size: .9rem; line-height: 1.4; }
+.entry-msg.error { color: var(--error); }
+.entry-msg.note { color: var(--muted); }
+.keypad { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 0 0 1rem; }
+.keypad .key { padding: .55rem 0; font: 600 1.05rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; min-width: 0; touch-action: manipulation; }
+.keypad .key.piece { background: var(--bg); }
+.keypad .key.span2 { grid-column: span 2; font: 600 .95rem/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.keypad .key.enter { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+/* Files in lowercase, as notation writes them. */
+.board coords.files coord { text-transform: lowercase; }

@@ -50,6 +50,37 @@ export interface DueCard {
   };
 }
 
+/** Practice modes (spec §6.5). */
+export type PracticeMode = 'notation' | 'text' | 'blindfold' | 'readline';
+
+export interface PracticePuzzle {
+  puzzleId: number;
+  puzzle: DueCard['puzzle'];
+  pieces: number;
+  solverMoves: number;
+  lastPracticedAt: string | null;
+}
+
+export interface PracticeQueue {
+  now: string;
+  mode: PracticeMode;
+  dueBefore: string;
+  puzzles: PracticePuzzle[];
+  counts: { pool: number };
+}
+
+/** One practice attempt (spec §6.5); never touches the review schedule. */
+export interface PracticeInput {
+  puzzleId: number;
+  attemptedAt: string;
+  mode: PracticeMode;
+  correct: boolean;
+  solveMs: number;
+  firstWrongMoveUci: string | null;
+  peeks: number;
+  notationErrors: number;
+}
+
 export interface ReviewInput {
   puzzleId: number;
   reviewedAt: string;
@@ -165,6 +196,9 @@ export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, in
     due: (timeZone: string) => call<DueQueue>(`/api/due?tz=${encodeURIComponent(timeZone)}`),
     stats: (timeZone: string) => call<Stats>(`/api/stats?tz=${encodeURIComponent(timeZone)}`),
     review: (r: ReviewInput) => call<ReviewResult>('/api/review', { method: 'POST', body: JSON.stringify(r) }),
+    practice: (mode: PracticeMode, timeZone: string, limit = 20) =>
+      call<PracticeQueue>(`/api/practice?mode=${mode}&tz=${encodeURIComponent(timeZone)}&limit=${limit}`),
+    recordPractice: (a: PracticeInput) => call<{ recorded: boolean }>('/api/practice', { method: 'POST', body: JSON.stringify(a) }),
     settings: () => call<Settings>('/api/settings'),
     saveSettings: (patch: Partial<Settings>) => call<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),
     /** Rolls back a throwaway copy, never your data (plan V.0). Resolves when it passed; a failure throws with the reason. */

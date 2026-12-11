@@ -8,7 +8,7 @@ Written 2026-12-10. Over this session and the one before it: 2.3, 2.4, 2.7, 3.1,
 - **Done:** Phase 1, 2.1–2.4, 2.7, 3.1, 3.2, 3.4, U.1.
 - **Dropped:** 2.5 (offline queue and review outbox). The owner is nearly always online when reviewing. Reviews are online-only; a failed save is kept in memory and resent before the next batch (spec §6.3). Don't build it unless the owner asks again.
 - **Next for the owner:** 2.6, a week of daily reviews on the phone; check 2.7 (engine explanations) there too.
-- **Tests:** 346 across five vitest projects.
+- **Tests:** 369 across five vitest projects.
 
 ## Late changes this session (owner requests)
 
@@ -28,7 +28,16 @@ Written 2026-12-10. Over this session and the one before it: 2.3, 2.4, 2.7, 3.1,
 - **Gotcha:** after `INSERT OR IGNORE` into these AUTOINCREMENT tables, `cursor.rowsWritten` is non-zero even when the row was ignored; use `SELECT changes()` (`inserted()` in practice.ts).
 - **Bookmark key:** the runner stores one bookmark under the *target* version, so the owner's upgrade to v2 is undone with `POST /api/admin/restore {"targetVersion": 2}`; the self-test restores `MIGRATIONS.length` for the same reason.
 - Version 0.2.0; `fixtures/db/v0.2.0.json` (with one practice attempt and one drill round). Upgrade test: v0.1.0 → v2 and v0.2.0 → v2.
-- Next: V.2 (keypad, SAN parsing, level 1 screen, Practice card on Home).
+- Not on `main` yet: the plan is to ship V.1 and V.2 together, so the owner gets migration v2 and a screen that uses it in one deploy.
+
+## V.2 built (on the branch): notation keypad and level 1
+
+- `pwa/src/notation.ts` (pure, `pwa/test/notation.test.ts`): `parseMove(chess, text)` normalises lenient input (`0-0`, `e8Q`, no `+`/`#`, `Qc5f8`, `e2e4`) and matches it against chess.js's legal moves itself, returning `ok` or a refusal kind (`syntax`, `illegal`, `ambiguous`, `promotion`) with the message shown. `formatLine` builds `1…Qd5 2.Qxf8+ Kxf8`.
+- `pwa/src/keypad.ts`: 4×8 grid plus a document `keydown` listener (ignored inside inputs; `destroy()` removes it).
+- `pwa/src/practice.ts`: Home's Practice card (picker hidden while Notation is the only level) and the level 1 screen. View-only chessground; the typed move sits inline at the end of the move list. Wrong move → red arrow + Try again; second miss at the same move → hint. Only the first attempt is recorded, with a Retry if the save fails.
+- Checked end to end in Chromium (iPhone 13 viewport) against `wrangler dev` with the two fixture puzzles: 1471858 solved by typing `Qxf8+`, `Rc8+`, `Rxd8#`; `a5` refused without a miss; rows in `practice_attempts` with the right `notation_errors`. Not yet tried on the owner's phone.
+- Cosmetic: on a short screen the board shrinks (`min(100%, 100dvh - 24rem)`) and the file letters can touch the pieces on the first rank.
+- Next: V.3 (text replies: frozen board).
 
 ## Phase V (visualisation and notation practice)
 

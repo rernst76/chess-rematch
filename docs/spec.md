@@ -455,7 +455,7 @@ Manual backstop: a "Sync now" button in the extension popup. The popup also has 
 
 ### 6.5 Visualisation and notation practice (Phase V)
 
-Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1); screens not yet. The goal: read and write algebraic notation without thinking, and follow a line from its notation without seeing it played. The modes form a ladder. Each one runs on puzzles already in the owner's DO, so there's no new content and nothing leaves the DO (§3).
+Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1); level 1 and its keypad built the same day (V.2); other screens not yet. The goal: read and write algebraic notation without thinking, and follow a line from its notation without seeing it played. The modes form a ladder. Each one runs on puzzles already in the owner's DO, so there's no new content and nothing leaves the DO (§3).
 
 **Practice never touches the review schedule.** A miss in these modes usually means the solver lost track of the board or typed slowly, not that they don't know the tactic. Fed to FSRS, those misses would drill cards the owner already knows, and typing time would skew the time-based grade (§6.3). So practice attempts go to their own table (§5, migration v2), and FSRS, the due queue, the new-card cap and the Rush miss rates ignore them. Normal review is unchanged.
 
@@ -486,11 +486,11 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 
 #### Notation input
 
-- **Keypad**, laid out for a phone: `K Q R B N` / `a–h` / `1–8` / `x = + #` / `O-O O-O-O` / backspace / enter. Physical keyboards work too (desktop). Every key is always enabled: the keypad never hints at legal moves.
-- **Parsing** (pure code in the PWA, tested): chess.js in non-strict mode, normalising first whatever it doesn't take, so `Qxf8+`, `Qxf8`, `Qf8`, `Qc5f8`, `exd5`, `e8=Q`, `e8Q` and `0-0` are all accepted. Check and mate marks are optional and not checked. Pieces are uppercase only, so `b` is always a file.
-- **Not a move:** text that is no legal move ("Not a legal move here"), or an ambiguous one ("Two knights can go to d2: add the file or rank, e.g. Nbd2"), is refused with that message and costs nothing. Refusals are counted with the attempt (`notationErrors`), since writing notation correctly is part of what's trained.
-- **A legal move** is judged exactly as in review: it matches `solutionUci` (promotion piece included), or gives checkmate. A wrong legal move is a miss.
-- The text entered so far is shown above the keypad; the move list uses the same SAN that chess.js produces, with move numbers (`2.` for White, `2…` for Black).
+- **Keypad**, laid out for a phone in four rows of eight: `K Q R B N x = ⌫` / `a–h` / `1–8` / `O-O O-O-O + # Enter` (`pwa/src/keypad.ts`). Physical keyboards work too (desktop): lowercase `k q r n` are read as pieces and `0`/`o` as `O`, but `b` stays a file. Every key is always enabled: the keypad never hints at legal moves.
+- **Parsing** (`pwa/src/notation.ts`, pure and tested): the text is normalised and matched against chess.js's legal moves by piece, origin hints, target and promotion, rather than handed to chess.js's own parser, so `Qxf8+`, `Qxf8`, `Qf8`, `Qc5f8`, `exd5`, `e8=Q`, `e8Q` and `0-0` are all accepted. Check and mate marks are optional and not checked. Pieces are uppercase only, so `b` is always a file.
+- **Not a move:** text that is no legal move ("a5 isn't a legal move here."), an ambiguous one ("Two knights can go to d2: Nbd2 or Nfd2."), a promotion without the piece, or text that isn't notation at all is refused with that message and costs nothing. Refusals during the first attempt are counted with it (`notationErrors`), since writing notation correctly is part of what's trained; retries after a miss aren't recorded, so their refusals aren't either.
+- **A legal move** is judged exactly as in review: it matches `solutionUci` (promotion piece included), or gives checkmate. A wrong legal move is a miss: the board shows it as a red arrow and **Try again** starts from the beginning. From the second miss at the same move the answer is given as a hint ("Hint: the move is Qh1+.").
+- The text entered so far is shown inline at the end of the move list, as the next move (placeholder "White to move"), so the board, list and keypad fit on a phone screen; the move list uses the same SAN that chess.js produces, with move numbers (`2.` for White, `2…` for Black).
 
 #### Which puzzles
 
@@ -509,8 +509,8 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 
 #### Screens
 
-- Home gets a **Practice** card under Today: a level picker (Coordinates, Notation, Text replies, Blindfold, Read the line, remembered on the device) and **Start**.
-- The practice screen looks like the review screen: same board, same header, plus the keypad and move list. There's no time-based grade. The result line says "Solved in 34 s · 2 notation errors" or "Solved with 1 peek".
+- Home gets a **Practice** card under Today: a level picker (Coordinates, Notation, Text replies, Blindfold, Read the line, remembered on the device in `localStorage`) and **Start practice**. The picker appears once there is more than one level built; V.2 has Notation only.
+- The practice screen looks like the review screen: same board, same header, plus the keypad and move list. There's no time-based grade, and no Again/Hard/Good/Easy buttons: the solver taps **Next**. The batch ends with "N of M solved on the first try" and **More**. The result line says "Solved in 34 s · 2 notation errors" or "Solved with 1 peek".
 
 ## 7. Open items to settle first
 
