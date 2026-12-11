@@ -20,7 +20,19 @@ export const EASY_UNDER_SEC_KEY = 'setting_easy_under_sec';
 export const HARD_OVER_SEC_KEY = 'setting_hard_over_sec';
 export const EASY_PER_MOVE_SEC_KEY = 'setting_easy_per_move_sec';
 export const HARD_PER_MOVE_SEC_KEY = 'setting_hard_per_move_sec';
-export const DEFAULT_SETTINGS: Settings = { newCardsPerDay: 10, easyUnderSec: 5, hardOverSec: 15, easyPerMoveSec: 2, hardPerMoveSec: 5 };
+export const BLINDFOLD_SHOW_SEC_KEY = 'setting_blindfold_show_sec';
+export const BLINDFOLD_MAX_PIECES_KEY = 'setting_blindfold_max_pieces';
+export const BLINDFOLD_MAX_MOVES_KEY = 'setting_blindfold_max_moves';
+export const DEFAULT_SETTINGS: Settings = {
+  newCardsPerDay: 10,
+  easyUnderSec: 5,
+  hardOverSec: 15,
+  easyPerMoveSec: 2,
+  hardPerMoveSec: 5,
+  blindfoldShowSec: 10,
+  blindfoldMaxPieces: 12,
+  blindfoldMaxMoves: 3,
+};
 export const MAX_NEW_CARDS_PER_DAY = 1000;
 /** Upper bound for the grading thresholds, in seconds. */
 export const MAX_THRESHOLD_SEC = 600;
@@ -36,6 +48,12 @@ export interface Settings {
   easyPerMoveSec: number;
   /** Seconds added to the Hard time for each solver move after the first. */
   hardPerMoveSec: number;
+  /** Blindfold practice (spec §6.5): seconds the position is shown before the pieces disappear. */
+  blindfoldShowSec: number;
+  /** Blindfold practice only offers puzzles with at most this many pieces… */
+  blindfoldMaxPieces: number;
+  /** …and at most this many solver moves. */
+  blindfoldMaxMoves: number;
 }
 
 /** Pairs that must stay in order (easy ≤ hard), so the cutoffs are ordered for any puzzle length. */
@@ -50,6 +68,9 @@ const SETTINGS: { [K in keyof Settings]: { key: string; min: number; max: number
   hardOverSec: { key: HARD_OVER_SEC_KEY, min: 1, max: MAX_THRESHOLD_SEC },
   easyPerMoveSec: { key: EASY_PER_MOVE_SEC_KEY, min: 0, max: MAX_THRESHOLD_SEC },
   hardPerMoveSec: { key: HARD_PER_MOVE_SEC_KEY, min: 0, max: MAX_THRESHOLD_SEC },
+  blindfoldShowSec: { key: BLINDFOLD_SHOW_SEC_KEY, min: 1, max: 120 },
+  blindfoldMaxPieces: { key: BLINDFOLD_MAX_PIECES_KEY, min: 3, max: 32 },
+  blindfoldMaxMoves: { key: BLINDFOLD_MAX_MOVES_KEY, min: 1, max: 10 },
 };
 const SETTING_NAMES = Object.keys(SETTINGS) as (keyof Settings)[];
 
@@ -192,10 +213,9 @@ export interface DueQueue {
   nextDueAt: string | null;
 }
 
-interface CardRow {
+/** The `puzzles` columns the board needs, plus `themes` (`THEMES_OF`). */
+export interface PuzzleRow {
   puzzle_id: number;
-  due: string;
-  fsrs: string;
   rating: number | null;
   initial_fen: string;
   user_color: 'white' | 'black';
@@ -207,14 +227,20 @@ interface CardRow {
   [key: string]: SqlStorageValue;
 }
 
+interface CardRow extends PuzzleRow {
+  due: string;
+  fsrs: string;
+}
+
 // Only cards whose puzzle page has been fetched can be played.
 const PLAYABLE = `
   FROM cards c JOIN puzzles p USING (puzzle_id)
   WHERE c.suspended = 0 AND p.solution_uci IS NOT NULL AND p.setup_move_uci IS NOT NULL`;
 const IS_NEW = `json_extract(c.fsrs, '$.card.state') = ${State.New}`;
-const SELECT_CARD = `
-  SELECT c.puzzle_id, c.due, c.fsrs, p.rating, p.initial_fen, p.user_color, p.setup_move_uci, p.solution_uci, p.pgn, p.cc_goal,
-         (SELECT json_group_array(json_array(source, theme)) FROM puzzle_themes t WHERE t.puzzle_id = c.puzzle_id) AS themes`;
+/** Columns of `puzzles p` that `puzzleOf` reads. */
+export const PUZZLE_COLUMNS = `p.rating, p.initial_fen, p.user_color, p.setup_move_uci, p.solution_uci, p.pgn, p.cc_goal,
+         (SELECT json_group_array(json_array(source, theme)) FROM puzzle_themes t WHERE t.puzzle_id = p.puzzle_id) AS themes`;
+const SELECT_CARD = `SELECT c.puzzle_id, c.due, c.fsrs, ${PUZZLE_COLUMNS}`;
 
 /** Splits `[[source, theme], …]` by source and sorts in code (SQLite doesn't promise json_group_array's order). */
 function themeLists(json: string | null): Pick<DueCard['puzzle'], 'themes' | 'chesscomThemes' | 'lichessThemes'> {
@@ -223,6 +249,20 @@ function themeLists(json: string | null): Pick<DueCard['puzzle'], 'themes' | 'ch
   const chesscomThemes = of('chesscom');
   const lichessThemes = of('lichess');
   return { themes: [...new Set([...chesscomThemes, ...lichessThemes])], chesscomThemes, lichessThemes };
+}
+
+/** The puzzle as the board needs it, from a `puzzles` row (with `themes` from `THEMES_OF`). Shared by the due queue and practice (§6.5). */
+export function puzzleOf(row: PuzzleRow): DueCard['puzzle'] {
+  return {
+    rating: row.rating,
+    initialFen: row.initial_fen,
+    userColor: row.user_color,
+    setupMoveUci: row.setup_move_uci,
+    solutionUci: JSON.parse(row.solution_uci) as string[],
+    pgn: row.pgn,
+    goal: row.cc_goal,
+    ...themeLists(row.themes),
+  };
 }
 
 function toDueCard(row: CardRow): DueCard {
@@ -234,16 +274,7 @@ function toDueCard(row: CardRow): DueCard {
     state: stateName(card.state),
     reps: card.reps,
     lapses: card.lapses,
-    puzzle: {
-      rating: row.rating,
-      initialFen: row.initial_fen,
-      userColor: row.user_color,
-      setupMoveUci: row.setup_move_uci,
-      solutionUci: JSON.parse(row.solution_uci) as string[],
-      pgn: row.pgn,
-      goal: row.cc_goal,
-      ...themeLists(row.themes),
-    },
+    puzzle: puzzleOf(row),
   };
 }
 
@@ -313,7 +344,7 @@ export interface ReviewInput {
 }
 
 /** Clock skew allowed for a review time in the future. */
-const MAX_FUTURE_MS = 5 * 60 * 1000;
+export const MAX_FUTURE_MS = 5 * 60 * 1000;
 
 export function validateReview(x: unknown, now: Date): Validated<ReviewInput> {
   const fail = (error: string): Validated<ReviewInput> => ({ ok: false, error });

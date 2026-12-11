@@ -160,8 +160,8 @@ describe('/api/export', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="rematch-export-\d{4}-\d\d-\d\d\.json"$/);
     const body = await res.json<{ format: string; schemaVersion: number; tables: Record<string, Record<string, unknown>[]> }>();
-    expect(body).toMatchObject({ format: 'rematch-export', formatVersion: 1, appVersion: APP_VERSION, schemaVersion: 1 });
-    expect(Object.keys(body.tables).sort()).toEqual(['_meta', 'cards', 'puzzle_themes', 'puzzles', 'reviews', 'run_puzzles', 'runs']);
+    expect(body).toMatchObject({ format: 'rematch-export', formatVersion: 1, appVersion: APP_VERSION, schemaVersion: 2 });
+    expect(Object.keys(body.tables).sort()).toEqual(['_meta', 'cards', 'drill_results', 'practice_attempts', 'puzzle_themes', 'puzzles', 'reviews', 'run_puzzles', 'runs']);
     expect(body.tables.runs!.map((r) => r.short_uuid)).toContain('3EMh8i');
     expect(body.tables._meta!.map((r) => r.key)).toContain('schema_version');
     expect(body.tables._meta!.map((r) => r.key)).not.toContain(PAIRING_HASH_KEY);

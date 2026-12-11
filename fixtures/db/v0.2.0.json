@@ -1,0 +1,1816 @@
+{
+ "appVersion": "0.2.0",
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-11T02:08:26.834Z",
+ "export": {
+  "format": "rematch-export",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-11T02:08:26Z",
+  "appVersion": "0.2.0",
+  "schemaVersion": 2,
+  "tables": {
+   "runs": [
+    {
+     "short_uuid": "etVUz",
+     "challenge_uuid": "98ef43a0-f271-11f1-914e-0fc49f0c8f19",
+     "played_at": "2026-12-07T19:08:33Z",
+     "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+     "score": 15,
+     "longest_streak": 14,
+     "highest_resolved_rating": 1284,
+     "time_per_puzzle": 9,
+     "duration_s": 158,
+     "raw_json": "{\"run\":{\"shortUuid\":\"etVUz\",\"timestamp\":\"2026-12-07T19:08:33Z\",\"type\":\"PUZZLE_RUSH_TYPE_THREE_MINUTES\",\"longestStreak\":14,\"highestResolvedRating\":1284,\"timePerPuzzle\":9,\"result\":15},\"challengeUuid\":\"98ef43a0-f271-11f1-914e-0fc49f0c8f19\",\"view\":{\"isCompleted\":true,\"type\":\"three_minutes\",\"date\":1796670513,\"duration\":158,\"average\":9,\"rank\":12,\"avatarUrl\":\"https://www.chess.com/bundles/web/images/noavatar_l.84a92436.gif\",\"challengeRanks\":{\"global\":12,\"day\":2,\"week\":2},\"problems\":[{\"initialFen\":\"2r2k2/1p1n2p1/2q2pQ1/3p4/P2Pp2N/p3P3/P4PPP/R5K1 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1740758,\"rating\":301,\"userColor\":\"black\"},{\"initialFen\":\"8/5p2/2R3p1/1P6/5p2/2np4/2k2PPP/4K3 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2616364,\"rating\":397,\"userColor\":\"black\"},{\"initialFen\":\"8/p5R1/6pn/2k5/8/7P/2r2P1P/6K1 b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":5097046,\"rating\":500,\"userColor\":\"white\"},{\"initialFen\":\"1k1R4/1p5p/1p4p1/4p1b1/Q1P1b3/PP6/2q3PP/K7 b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2714366,\"rating\":591,\"userColor\":\"white\"},{\"initialFen\":\"r5k1/5ppp/1p6/1Np5/1P6/8/Pn1R1PPP/6K1 b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1096276,\"rating\":690,\"userColor\":\"white\"},{\"initialFen\":\"3q2k1/5ppp/p7/1b6/4P3/3n3P/2R3PK/8 b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1399876,\"rating\":734,\"userColor\":\"white\"},{\"initialFen\":\"r2qk3/ppp2r2/2b1p2Q/4P3/1PB5/P5P1/2n2P1P/R1B3K1 w q -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1658172,\"rating\":812,\"userColor\":\"black\"},{\"initialFen\":\"r6Q/pp2k3/2n5/4pb2/8/2N5/PP3qPP/2KR4 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2740752,\"rating\":900,\"userColor\":\"black\"},{\"initialFen\":\"rn1qkbnr/p1pppppp/b7/1p6/4P3/3B1Q2/PPPP1PPP/RNB1K1NR b KQkq -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":3834886,\"rating\":978,\"userColor\":\"white\"},{\"initialFen\":\"4k2r/ppB2ppp/5P2/P7/1P4bb/2p2r2/4R2n/RN3B1K b k -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1057062,\"rating\":1040,\"userColor\":\"white\"},{\"initialFen\":\"rnb1k2r/p3b1p1/2p5/1p2Q3/3P1pPq/1BP1pP1p/P1P4P/R1B1RNK1 w kq -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2007930,\"rating\":1094,\"userColor\":\"black\"},{\"initialFen\":\"6k1/p1R2p1p/N3p1p1/1p6/4KP2/r7/6PP/8 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":3346732,\"rating\":1122,\"userColor\":\"black\"},{\"initialFen\":\"5b1r/1pQ3pp/k2p4/1NpPp1P1/2P1P2P/2N5/1r5K/4nB1R w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1637784,\"rating\":1183,\"userColor\":\"black\"},{\"initialFen\":\"8/7k/7p/p1r3pK/P2r2N1/1P3pP1/1R3P1P/8 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1929396,\"rating\":1241,\"userColor\":\"black\"},{\"initialFen\":\"2kr3r/pp1n2p1/2pRqp2/7p/2P2B2/1P3Q2/P3B1P1/6K1 b - -\",\"isPassed\":false,\"isComplete\":true,\"problemId\":2551972,\"rating\":1241,\"userColor\":\"white\"},{\"initialFen\":\"rnbq3r/pppp1kpp/5n2/4Q3/8/8/PPPP1PPP/RNB1K1NR w KQ -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":3391910,\"rating\":1286,\"userColor\":\"black\"},{\"initialFen\":\"5kr1/8/p3Qpr1/1p4p1/8/1P2PP2/q5PP/3R2K1 b - -\",\"isPassed\":false,\"isComplete\":true,\"problemId\":1278569,\"rating\":1303,\"userColor\":\"white\"},{\"initialFen\":\"2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - -\",\"isPassed\":false,\"isComplete\":true,\"problemId\":1471858,\"rating\":1349,\"userColor\":\"white\"}]}}",
+     "parser_version": 1,
+     "captured_at": "2026-12-11T02:08:25Z"
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "challenge_uuid": "eaab0f44-f302-11f1-996a-15b3ea13ad24",
+     "played_at": "2026-12-08T12:28:47Z",
+     "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+     "score": 11,
+     "longest_streak": 11,
+     "highest_resolved_rating": 1055,
+     "time_per_puzzle": 6,
+     "duration_s": 90,
+     "raw_json": "{\"run\":{\"shortUuid\":\"3EMh8i\",\"timestamp\":\"2026-12-08T12:28:47Z\",\"type\":\"PUZZLE_RUSH_TYPE_THREE_MINUTES\",\"longestStreak\":11,\"highestResolvedRating\":1055,\"timePerPuzzle\":6,\"result\":11},\"challengeUuid\":\"eaab0f44-f302-11f1-996a-15b3ea13ad24\",\"view\":{\"isCompleted\":true,\"type\":\"three_minutes\",\"date\":1796732927,\"duration\":90,\"average\":6,\"rank\":26,\"avatarUrl\":\"https://www.chess.com/bundles/web/images/noavatar_l.84a92436.gif\",\"challengeRanks\":{\"global\":26,\"day\":4,\"week\":4},\"problems\":[{\"initialFen\":\"1r1qk2r/pQ2bppp/2p2n2/4R3/8/8/PPP2PPP/RNB3K1 w k -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1519194,\"rating\":298,\"userColor\":\"black\"},{\"initialFen\":\"2N4r/7p/6k1/q1n2Rp1/8/2P5/5PPP/3Q2K1 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1836036,\"rating\":390,\"userColor\":\"black\"},{\"initialFen\":\"3r2k1/6p1/p4p1p/5N1P/Pp4P1/1P2Kp2/2P2P2/8 b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":3067444,\"rating\":510,\"userColor\":\"white\"},{\"initialFen\":\"8/8/6kp/5p2/B4K2/N5P1/r7/8 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2887521,\"rating\":621,\"userColor\":\"black\"},{\"initialFen\":\"rnbqkb1r/pppppp1p/5np1/8/P5PP/8/1PPPPP2/RNBQKBNR b KQkq a3\",\"isPassed\":true,\"isComplete\":true,\"problemId\":3161822,\"rating\":677,\"userColor\":\"white\"},{\"initialFen\":\"3r3k/p2b1p2/5Np1/7p/4PQ1K/P1q5/1r4PP/R7 b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1909324,\"rating\":747,\"userColor\":\"white\"},{\"initialFen\":\"2kr1b1r/ppp1pppp/8/1qN5/2PP2PP/3bPQ2/PP4B1/n1B3KR b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2278778,\"rating\":820,\"userColor\":\"white\"},{\"initialFen\":\"1R6/3k4/7p/2p3p1/8/7P/3n4/6K1 b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":5080688,\"rating\":905,\"userColor\":\"white\"},{\"initialFen\":\"rnb1k1nr/ppp2p1p/1b2p3/4q1B1/6PK/7N/PPP4P/RN1Q1B1R b kq -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2424858,\"rating\":973,\"userColor\":\"white\"},{\"initialFen\":\"r4rk1/p2qn1pp/4N3/3pQ3/2p5/8/PPP2PPP/R3K2R b KQ -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2280628,\"rating\":1029,\"userColor\":\"white\"},{\"initialFen\":\"rnb1k1nr/pppp1p1p/4pq2/2b3p1/2P1P3/3P1N2/PP3PPP/RNBQKB1R w KQkq g6\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1830042,\"rating\":1055,\"userColor\":\"black\"},{\"initialFen\":\"r4rk1/pb2qppp/1p1p1n2/2p1b3/2P1P3/1PNBQ2P/PB3PP1/R4RK1 w - -\",\"isPassed\":false,\"isComplete\":true,\"problemId\":3400092,\"rating\":1134,\"userColor\":\"black\"},{\"initialFen\":\"8/1r5p/8/1P1k4/P2n3R/5P1P/5P2/6K1 w - -\",\"isPassed\":false,\"isComplete\":true,\"problemId\":2938724,\"rating\":1185,\"userColor\":\"black\"},{\"initialFen\":\"8/6kp/4ppp1/8/B3q3/6P1/5PKP/Q7 w - -\",\"isPassed\":false,\"isComplete\":true,\"problemId\":5117752,\"rating\":1214,\"userColor\":\"black\"}]}}",
+     "parser_version": 1,
+     "captured_at": "2026-12-11T02:08:25Z"
+    },
+    {
+     "short_uuid": "68LKoL",
+     "challenge_uuid": "1389304a-f271-11f1-9b20-e9d03ed7ed7a",
+     "played_at": "2026-12-07T19:04:49Z",
+     "type": "PUZZLE_RUSH_TYPE_THREE_MINUTES",
+     "score": 15,
+     "longest_streak": 15,
+     "highest_resolved_rating": 1235,
+     "time_per_puzzle": 11,
+     "duration_s": 181,
+     "raw_json": "{\"run\":{\"shortUuid\":\"68LKoL\",\"timestamp\":\"2026-12-07T19:04:49Z\",\"type\":\"PUZZLE_RUSH_TYPE_THREE_MINUTES\",\"longestStreak\":15,\"highestResolvedRating\":1235,\"timePerPuzzle\":11,\"result\":15},\"challengeUuid\":\"1389304a-f271-11f1-9b20-e9d03ed7ed7a\",\"view\":{\"isCompleted\":true,\"type\":\"three_minutes\",\"date\":1796670289,\"duration\":181,\"average\":11,\"rank\":12,\"avatarUrl\":\"https://www.chess.com/bundles/web/images/noavatar_l.84a92436.gif\",\"challengeRanks\":{\"global\":12,\"week\":2},\"problems\":[{\"initialFen\":\"r1b2rk1/ppp2ppp/2np1q2/2b1p3/4Q3/N1PB3N/PP1P1P1P/R1B1K2R b KQ -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2649414,\"rating\":295,\"userColor\":\"white\"},{\"initialFen\":\"r4rk1/2p2ppp/1p1p4/pq1Np3/1n2P3/3P1NQP/P2K1PP1/1R5R w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2264340,\"rating\":415,\"userColor\":\"black\"},{\"initialFen\":\"3r4/R7/2p3k1/p4p2/8/1PN2N2/P2r1PPP/6K1 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1336181,\"rating\":521,\"userColor\":\"black\"},{\"initialFen\":\"b4rk1/4qppp/Q3p3/1Bn5/8/5N2/PPr2PPP/3R1RK1 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2889235,\"rating\":572,\"userColor\":\"black\"},{\"initialFen\":\"1k1r2nr/Nppqp2p/B5p1/3pp3/4b3/1QP1P3/PP3PPP/R3K2R b KQ -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1618450,\"rating\":683,\"userColor\":\"white\"},{\"initialFen\":\"r1b1k2r/ppppn1pp/8/2q3N1/3pQP2/3n4/PP1N2PP/R4RK1 b kq f3\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1723730,\"rating\":755,\"userColor\":\"white\"},{\"initialFen\":\"r3r3/1b1k1ppp/p3q3/1p1n4/2PQ1B2/1P1P2P1/P3N2P/R3K2R w KQ -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2535000,\"rating\":815,\"userColor\":\"black\"},{\"initialFen\":\"rnb1r1k1/pp1p1ppp/2p5/8/2B2B2/3P3P/PPP3P1/R5KR b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1931144,\"rating\":898,\"userColor\":\"white\"},{\"initialFen\":\"5rk1/2p2pp1/7p/pR1p2q1/P2N4/2N5/P2K2PP/2B4R w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":3299906,\"rating\":982,\"userColor\":\"black\"},{\"initialFen\":\"r2qkb1r/p1p2pp1/1p2p2p/3pPP2/3Pn3/1NP1P3/PP2B2P/R2QK2R w KQkq -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2124144,\"rating\":1038,\"userColor\":\"black\"},{\"initialFen\":\"r4k1r/p3qppp/2B5/8/8/2P1PP1b/P4P1P/R2Q1RK1 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2239404,\"rating\":1057,\"userColor\":\"black\"},{\"initialFen\":\"r1bqkb1r/pp5p/2np1np1/4p1N1/4P3/1Q6/PPPP1PPP/RNB2RK1 b - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1882820,\"rating\":1108,\"userColor\":\"white\"},{\"initialFen\":\"2kn4/ppp2p2/8/4qp2/5P2/2b1B3/P4PQ1/3BK1R1 w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1514566,\"rating\":1178,\"userColor\":\"black\"},{\"initialFen\":\"Q7/p3kpp1/B6p/8/2Pq4/8/PP3bPP/4rR1K w - -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":2070384,\"rating\":1215,\"userColor\":\"black\"},{\"initialFen\":\"1k1r2nr/pp3p2/4p1p1/4P1P1/3q1PP1/2Q4p/PP1N4/2R1K2R b K -\",\"isPassed\":true,\"isComplete\":true,\"problemId\":1482820,\"rating\":1235,\"userColor\":\"white\"},{\"initialFen\":\"r4b2/6p1/3p1n2/8/8/p1K2P2/6RP/2k5 b - -\",\"isPassed\":false,\"isComplete\":true,\"problemId\":2030814,\"rating\":1255,\"userColor\":\"white\"},{\"initialFen\":\"4r3/1kq2p2/2pQ4/p2p3P/1p1P4/8/PPP5/1K1RR3 b - -\",\"isPassed\":false,\"isComplete\":false,\"problemId\":675258,\"rating\":1293,\"userColor\":\"white\"}]}}",
+     "parser_version": 1,
+     "captured_at": "2026-12-11T02:08:25Z"
+    }
+   ],
+   "puzzles": [
+    {
+     "puzzle_id": 675258,
+     "rating": 1293,
+     "initial_fen": "4r3/1kq2p2/2pQ4/p2p3P/1p1P4/8/PPP5/1K1RR3 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1057062,
+     "rating": 1040,
+     "initial_fen": "4k2r/ppB2ppp/5P2/P7/1P4bb/2p2r2/4R2n/RN3B1K b k -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1096276,
+     "rating": 690,
+     "initial_fen": "r5k1/5ppp/1p6/1Np5/1P6/8/Pn1R1PPP/6K1 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1278569,
+     "rating": 1303,
+     "initial_fen": "5kr1/8/p3Qpr1/1p4p1/8/1P2PP2/q5PP/3R2K1 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1336181,
+     "rating": 521,
+     "initial_fen": "3r4/R7/2p3k1/p4p2/8/1PN2N2/P2r1PPP/6K1 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1399876,
+     "rating": 734,
+     "initial_fen": "3q2k1/5ppp/p7/1b6/4P3/3n3P/2R3PK/8 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1471858,
+     "rating": 1349,
+     "initial_fen": "2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1",
+     "user_color": "white",
+     "setup_move_uci": "e4d5",
+     "solution_uci": "[\"c8f8\",\"g8f8\",\"c1c8\",\"d5d8\",\"c8d8\"]",
+     "pgn": "[SetUp \"1\"]\n[FEN \"2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1\"]\n[ChessExplanationEngineVersion \"Explanation Engine 1.220.4\"]\n[BestPitchAlternative \"-7.5: 1.Qxe1+ Rxe1 2.Rxc8 Rd1 3.Bf6 f4\"]\n[SecondBestPitchAlternative \"-3.91: 1.Qa8 Qxa8 2.Rxa8 Rc6 3.h6 Ra1\"]\n[PuzzleGoals \"Checkmate\"]\n[PuzzleThemes \"MateIn3Plus,BackRankMate\"]\n[PuzzleID \"OTE4NjkzODMxMDM1OTY2NjAyOQ==-e4d5\"]\n\n1... Qd5 { mistake } { Qxf8+: M5, Re8: 0 } 2. Qxf8+ { brilliant } { Kxf8: M4 } 2... Kxf8 { forced } { Rc8+: M3, Rcd1: -6.47 } 3. Rc8+ { greatFind } { Qd8: M2 } 3... Qd8 { forced } { Rxd8#: M1, Rec1: -4.78 } 4. Rxd8# { best } 1-0",
+     "tcn_move_list": "CJ69!9c6J767",
+     "cc_goal": "Checkmate",
+     "target_seconds": 36,
+     "pass_rate": 70.4,
+     "attempt_count": 23045,
+     "raw_json": "{\"id\":1471858,\"initialFen\":\"2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1\",\"tcnMoveList\":\"CJ69!9c6J767\",\"colorOfUser\":\"white\",\"rating\":1349,\"passRate\":70.4,\"attemptCount\":23045,\"pgn\":\"[SetUp \\\"1\\\"]\\n[FEN \\\"2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1\\\"]\\n[ChessExplanationEngineVersion \\\"Explanation Engine 1.220.4\\\"]\\n[BestPitchAlternative \\\"-7.5: 1.Qxe1+ Rxe1 2.Rxc8 Rd1 3.Bf6 f4\\\"]\\n[SecondBestPitchAlternative \\\"-3.91: 1.Qa8 Qxa8 2.Rxa8 Rc6 3.h6 Ra1\\\"]\\n[PuzzleGoals \\\"Checkmate\\\"]\\n[PuzzleThemes \\\"MateIn3Plus,BackRankMate\\\"]\\n[PuzzleID \\\"OTE4NjkzODMxMDM1OTY2NjAyOQ==-e4d5\\\"]\\n\\n1... Qd5 { mistake } { Qxf8+: M5, Re8: 0 } 2. Qxf8+ { brilliant } { Kxf8: M4 } 2... Kxf8 { forced } { Rc8+: M3, Rcd1: -6.47 } 3. Rc8+ { greatFind } { Qd8: M2 } 3... Qd8 { forced } { Rxd8#: M1, Rec1: -4.78 } 4. Rxd8# { best } 1-0\",\"targetSeconds\":36}",
+     "parser_version": 1,
+     "enriched_at": "2026-12-11T02:08:25Z"
+    },
+    {
+     "puzzle_id": 1482820,
+     "rating": 1235,
+     "initial_fen": "1k1r2nr/pp3p2/4p1p1/4P1P1/3q1PP1/2Q4p/PP1N4/2R1K2R b K -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1514566,
+     "rating": 1178,
+     "initial_fen": "2kn4/ppp2p2/8/4qp2/5P2/2b1B3/P4PQ1/3BK1R1 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1519194,
+     "rating": 298,
+     "initial_fen": "1r1qk2r/pQ2bppp/2p2n2/4R3/8/8/PPP2PPP/RNB3K1 w k -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1618450,
+     "rating": 683,
+     "initial_fen": "1k1r2nr/Nppqp2p/B5p1/3pp3/4b3/1QP1P3/PP3PPP/R3K2R b KQ -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1637784,
+     "rating": 1183,
+     "initial_fen": "5b1r/1pQ3pp/k2p4/1NpPp1P1/2P1P2P/2N5/1r5K/4nB1R w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1658172,
+     "rating": 812,
+     "initial_fen": "r2qk3/ppp2r2/2b1p2Q/4P3/1PB5/P5P1/2n2P1P/R1B3K1 w q -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1723730,
+     "rating": 755,
+     "initial_fen": "r1b1k2r/ppppn1pp/8/2q3N1/3pQP2/3n4/PP1N2PP/R4RK1 b kq f3",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1740758,
+     "rating": 301,
+     "initial_fen": "2r2k2/1p1n2p1/2q2pQ1/3p4/P2Pp2N/p3P3/P4PPP/R5K1 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1830042,
+     "rating": 1055,
+     "initial_fen": "rnb1k1nr/pppp1p1p/4pq2/2b3p1/2P1P3/3P1N2/PP3PPP/RNBQKB1R w KQkq g6",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1836036,
+     "rating": 390,
+     "initial_fen": "2N4r/7p/6k1/q1n2Rp1/8/2P5/5PPP/3Q2K1 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1882820,
+     "rating": 1108,
+     "initial_fen": "r1bqkb1r/pp5p/2np1np1/4p1N1/4P3/1Q6/PPPP1PPP/RNB2RK1 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1909324,
+     "rating": 747,
+     "initial_fen": "3r3k/p2b1p2/5Np1/7p/4PQ1K/P1q5/1r4PP/R7 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1929396,
+     "rating": 1241,
+     "initial_fen": "8/7k/7p/p1r3pK/P2r2N1/1P3pP1/1R3P1P/8 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 1931144,
+     "rating": 898,
+     "initial_fen": "rnb1r1k1/pp1p1ppp/2p5/8/2B2B2/3P3P/PPP3P1/R5KR b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2007930,
+     "rating": 1094,
+     "initial_fen": "rnb1k2r/p3b1p1/2p5/1p2Q3/3P1pPq/1BP1pP1p/P1P4P/R1B1RNK1 w kq -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2030814,
+     "rating": 1255,
+     "initial_fen": "r4b2/6p1/3p1n2/8/8/p1K2P2/6RP/2k5 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2070384,
+     "rating": 1215,
+     "initial_fen": "Q7/p3kpp1/B6p/8/2Pq4/8/PP3bPP/4rR1K w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2124144,
+     "rating": 1038,
+     "initial_fen": "r2qkb1r/p1p2pp1/1p2p2p/3pPP2/3Pn3/1NP1P3/PP2B2P/R2QK2R w KQkq -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2239404,
+     "rating": 1057,
+     "initial_fen": "r4k1r/p3qppp/2B5/8/8/2P1PP1b/P4P1P/R2Q1RK1 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2264340,
+     "rating": 415,
+     "initial_fen": "r4rk1/2p2ppp/1p1p4/pq1Np3/1n2P3/3P1NQP/P2K1PP1/1R5R w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2278778,
+     "rating": 820,
+     "initial_fen": "2kr1b1r/ppp1pppp/8/1qN5/2PP2PP/3bPQ2/PP4B1/n1B3KR b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2280628,
+     "rating": 1029,
+     "initial_fen": "r4rk1/p2qn1pp/4N3/3pQ3/2p5/8/PPP2PPP/R3K2R b KQ -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2424858,
+     "rating": 973,
+     "initial_fen": "rnb1k1nr/ppp2p1p/1b2p3/4q1B1/6PK/7N/PPP4P/RN1Q1B1R b kq -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2535000,
+     "rating": 815,
+     "initial_fen": "r3r3/1b1k1ppp/p3q3/1p1n4/2PQ1B2/1P1P2P1/P3N2P/R3K2R w KQ -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2551972,
+     "rating": 1241,
+     "initial_fen": "2kr3r/pp1n2p1/2pRqp2/7p/2P2B2/1P3Q2/P3B1P1/6K1 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2616364,
+     "rating": 397,
+     "initial_fen": "8/5p2/2R3p1/1P6/5p2/2np4/2k2PPP/4K3 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2649414,
+     "rating": 295,
+     "initial_fen": "r1b2rk1/ppp2ppp/2np1q2/2b1p3/4Q3/N1PB3N/PP1P1P1P/R1B1K2R b KQ -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2714366,
+     "rating": 591,
+     "initial_fen": "1k1R4/1p5p/1p4p1/4p1b1/Q1P1b3/PP6/2q3PP/K7 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2740752,
+     "rating": 900,
+     "initial_fen": "r6Q/pp2k3/2n5/4pb2/8/2N5/PP3qPP/2KR4 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2887521,
+     "rating": 621,
+     "initial_fen": "8/8/6kp/5p2/B4K2/N5P1/r7/8 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2889235,
+     "rating": 572,
+     "initial_fen": "b4rk1/4qppp/Q3p3/1Bn5/8/5N2/PPr2PPP/3R1RK1 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 2938724,
+     "rating": 1185,
+     "initial_fen": "8/1r5p/8/1P1k4/P2n3R/5P1P/5P2/6K1 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 3067444,
+     "rating": 510,
+     "initial_fen": "3r2k1/6p1/p4p1p/5N1P/Pp4P1/1P2Kp2/2P2P2/8 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 3161822,
+     "rating": 677,
+     "initial_fen": "rnbqkb1r/pppppp1p/5np1/8/P5PP/8/1PPPPP2/RNBQKBNR b KQkq a3",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 3299906,
+     "rating": 982,
+     "initial_fen": "5rk1/2p2pp1/7p/pR1p2q1/P2N4/2N5/P2K2PP/2B4R w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 3346732,
+     "rating": 1122,
+     "initial_fen": "6k1/p1R2p1p/N3p1p1/1p6/4KP2/r7/6PP/8 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 3391910,
+     "rating": 1286,
+     "initial_fen": "rnbq3r/pppp1kpp/5n2/4Q3/8/8/PPPP1PPP/RNB1K1NR w KQ -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 3400092,
+     "rating": 1134,
+     "initial_fen": "r4rk1/pb2qppp/1p1p1n2/2p1b3/2P1P3/1PNBQ2P/PB3PP1/R4RK1 w - -",
+     "user_color": "black",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 3834886,
+     "rating": 978,
+     "initial_fen": "rn1qkbnr/p1pppppp/b7/1p6/4P3/3B1Q2/PPPP1PPP/RNB1K1NR b KQkq -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 5080688,
+     "rating": 905,
+     "initial_fen": "1R6/3k4/7p/2p3p1/8/7P/3n4/6K1 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 5097046,
+     "rating": 500,
+     "initial_fen": "8/p5R1/6pn/2k5/8/7P/2r2P1P/6K1 b - -",
+     "user_color": "white",
+     "setup_move_uci": null,
+     "solution_uci": null,
+     "pgn": null,
+     "tcn_move_list": null,
+     "cc_goal": null,
+     "target_seconds": null,
+     "pass_rate": null,
+     "attempt_count": null,
+     "raw_json": null,
+     "parser_version": null,
+     "enriched_at": null
+    },
+    {
+     "puzzle_id": 5117752,
+     "rating": 1214,
+     "initial_fen": "8/6kp/4ppp1/8/B3q3/6P1/5PKP/Q7 w - - 0 1",
+     "user_color": "black",
+     "setup_move_uci": "g2f1",
+     "solution_uci": "[\"e4h1\",\"f1e2\",\"h1a1\"]",
+     "pgn": "[SetUp \"1\"]\n[FEN \"8/6kp/4ppp1/8/B3q3/6P1/5PKP/Q7 w - - 0 1\"]\n[ChessExplanationEngineVersion \"Explanation Engine 1.220.28\"]\n[BestPitchAlternative \"+4.34: 1...Kg1 2.Qc4 Be8 3.Qe4 h4\"]\n[SecondBestPitchAlternative \"+3.71: 1...Kh3 2.h5 Qd1 3.g5 Bc2\"]\n[PuzzleGoals \"WinMaterialQueen\"]\n[PuzzleThemes \"EndgameTactics,Skewer\"]\n[PuzzleID \"MTQzNDE2NTIxNTk4MjI2Nzc5Mg==-g2f1\"]\n\n1. Kf1 { blunder } { Qh1+: -7.28, Qc4+: 4.4 } 1... Qh1+ { greatFind } { Ke2: -7.28 } 2. Ke2 { forced } { Qxa1: -7.28, Qxh2: 2.26 } 2... Qxa1 { best } { Bc2: -7.28, Bd1: -7.38 } *",
+     "tcn_move_list": "ofChfmha",
+     "cc_goal": "WinMaterialQueen",
+     "target_seconds": 26,
+     "pass_rate": 78.6,
+     "attempt_count": 252,
+     "raw_json": "{\"id\":5117752,\"initialFen\":\"8/6kp/4ppp1/8/B3q3/6P1/5PKP/Q7 w - - 0 1\",\"tcnMoveList\":\"ofChfmha\",\"colorOfUser\":\"black\",\"rating\":1214,\"passRate\":78.6,\"attemptCount\":252,\"pgn\":\"[SetUp \\\"1\\\"]\\n[FEN \\\"8/6kp/4ppp1/8/B3q3/6P1/5PKP/Q7 w - - 0 1\\\"]\\n[ChessExplanationEngineVersion \\\"Explanation Engine 1.220.28\\\"]\\n[BestPitchAlternative \\\"+4.34: 1...Kg1 2.Qc4 Be8 3.Qe4 h4\\\"]\\n[SecondBestPitchAlternative \\\"+3.71: 1...Kh3 2.h5 Qd1 3.g5 Bc2\\\"]\\n[PuzzleGoals \\\"WinMaterialQueen\\\"]\\n[PuzzleThemes \\\"EndgameTactics,Skewer\\\"]\\n[PuzzleID \\\"MTQzNDE2NTIxNTk4MjI2Nzc5Mg==-g2f1\\\"]\\n\\n1. Kf1 { blunder } { Qh1+: -7.28, Qc4+: 4.4 } 1... Qh1+ { greatFind } { Ke2: -7.28 } 2. Ke2 { forced } { Qxa1: -7.28, Qxh2: 2.26 } 2... Qxa1 { best } { Bc2: -7.28, Bd1: -7.38 } *\",\"targetSeconds\":26}",
+     "parser_version": 1,
+     "enriched_at": "2026-12-11T02:08:25Z"
+    }
+   ],
+   "puzzle_themes": [
+    {
+     "puzzle_id": 1471858,
+     "theme": "MateIn3Plus",
+     "source": "chesscom"
+    },
+    {
+     "puzzle_id": 1471858,
+     "theme": "BackRankMate",
+     "source": "chesscom"
+    },
+    {
+     "puzzle_id": 1471858,
+     "theme": "mateIn3",
+     "source": "lichess"
+    },
+    {
+     "puzzle_id": 1471858,
+     "theme": "mate",
+     "source": "lichess"
+    },
+    {
+     "puzzle_id": 1471858,
+     "theme": "attraction",
+     "source": "lichess"
+    },
+    {
+     "puzzle_id": 1471858,
+     "theme": "sacrifice",
+     "source": "lichess"
+    },
+    {
+     "puzzle_id": 1471858,
+     "theme": "long",
+     "source": "lichess"
+    },
+    {
+     "puzzle_id": 5117752,
+     "theme": "EndgameTactics",
+     "source": "chesscom"
+    },
+    {
+     "puzzle_id": 5117752,
+     "theme": "Skewer",
+     "source": "chesscom"
+    },
+    {
+     "puzzle_id": 5117752,
+     "theme": "crushing",
+     "source": "lichess"
+    },
+    {
+     "puzzle_id": 5117752,
+     "theme": "skewer",
+     "source": "lichess"
+    },
+    {
+     "puzzle_id": 5117752,
+     "theme": "short",
+     "source": "lichess"
+    }
+   ],
+   "run_puzzles": [
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1740758,
+     "position": 0,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 2616364,
+     "position": 1,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 5097046,
+     "position": 2,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 2714366,
+     "position": 3,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1096276,
+     "position": 4,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1399876,
+     "position": 5,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1658172,
+     "position": 6,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 2740752,
+     "position": 7,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 3834886,
+     "position": 8,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1057062,
+     "position": 9,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 2007930,
+     "position": 10,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 3346732,
+     "position": 11,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1637784,
+     "position": 12,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1929396,
+     "position": 13,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 2551972,
+     "position": 14,
+     "is_passed": 0
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 3391910,
+     "position": 15,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1278569,
+     "position": 16,
+     "is_passed": 0
+    },
+    {
+     "short_uuid": "etVUz",
+     "puzzle_id": 1471858,
+     "position": 17,
+     "is_passed": 0
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 1519194,
+     "position": 0,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 1836036,
+     "position": 1,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 3067444,
+     "position": 2,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 2887521,
+     "position": 3,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 3161822,
+     "position": 4,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 1909324,
+     "position": 5,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 2278778,
+     "position": 6,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 5080688,
+     "position": 7,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 2424858,
+     "position": 8,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 2280628,
+     "position": 9,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 1830042,
+     "position": 10,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 3400092,
+     "position": 11,
+     "is_passed": 0
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 2938724,
+     "position": 12,
+     "is_passed": 0
+    },
+    {
+     "short_uuid": "3EMh8i",
+     "puzzle_id": 5117752,
+     "position": 13,
+     "is_passed": 0
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 2649414,
+     "position": 0,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 2264340,
+     "position": 1,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 1336181,
+     "position": 2,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 2889235,
+     "position": 3,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 1618450,
+     "position": 4,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 1723730,
+     "position": 5,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 2535000,
+     "position": 6,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 1931144,
+     "position": 7,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 3299906,
+     "position": 8,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 2124144,
+     "position": 9,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 2239404,
+     "position": 10,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 1882820,
+     "position": 11,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 1514566,
+     "position": 12,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 2070384,
+     "position": 13,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 1482820,
+     "position": 14,
+     "is_passed": 1
+    },
+    {
+     "short_uuid": "68LKoL",
+     "puzzle_id": 2030814,
+     "position": 15,
+     "is_passed": 0
+    }
+   ],
+   "cards": [
+    {
+     "puzzle_id": 1278569,
+     "source": "rush_miss",
+     "fsrs": "{\"fsrs_lib\":\"ts-fsrs@6.0.1\",\"params_version\":1,\"card\":{\"stability\":0,\"difficulty\":0,\"scheduled_days\":0,\"reps\":0,\"lapses\":0,\"learning_steps\":0,\"state\":0,\"due\":\"2026-12-07T19:08:33Z\"}}",
+     "due": "2026-12-07T19:08:33Z",
+     "suspended": 0,
+     "created_at": "2026-12-07T19:08:33Z"
+    },
+    {
+     "puzzle_id": 1471858,
+     "source": "rush_miss",
+     "fsrs": "{\"fsrs_lib\":\"ts-fsrs@6.0.1\",\"params_version\":1,\"card\":{\"stability\":2.3065,\"difficulty\":2.11810397,\"scheduled_days\":0,\"reps\":1,\"lapses\":0,\"learning_steps\":1,\"state\":1,\"due\":\"2026-12-11T02:18:26Z\",\"last_review\":\"2026-12-11T02:08:26Z\"}}",
+     "due": "2026-12-11T02:18:26Z",
+     "suspended": 0,
+     "created_at": "2026-12-07T19:08:33Z"
+    },
+    {
+     "puzzle_id": 2030814,
+     "source": "rush_miss",
+     "fsrs": "{\"fsrs_lib\":\"ts-fsrs@6.0.1\",\"params_version\":1,\"card\":{\"stability\":0,\"difficulty\":0,\"scheduled_days\":0,\"reps\":0,\"lapses\":0,\"learning_steps\":0,\"state\":0,\"due\":\"2026-12-07T19:04:49Z\"}}",
+     "due": "2026-12-07T19:04:49Z",
+     "suspended": 0,
+     "created_at": "2026-12-07T19:04:49Z"
+    },
+    {
+     "puzzle_id": 2551972,
+     "source": "rush_miss",
+     "fsrs": "{\"fsrs_lib\":\"ts-fsrs@6.0.1\",\"params_version\":1,\"card\":{\"stability\":0,\"difficulty\":0,\"scheduled_days\":0,\"reps\":0,\"lapses\":0,\"learning_steps\":0,\"state\":0,\"due\":\"2026-12-07T19:08:33Z\"}}",
+     "due": "2026-12-07T19:08:33Z",
+     "suspended": 0,
+     "created_at": "2026-12-07T19:08:33Z"
+    },
+    {
+     "puzzle_id": 2938724,
+     "source": "rush_miss",
+     "fsrs": "{\"fsrs_lib\":\"ts-fsrs@6.0.1\",\"params_version\":1,\"card\":{\"stability\":0,\"difficulty\":0,\"scheduled_days\":0,\"reps\":0,\"lapses\":0,\"learning_steps\":0,\"state\":0,\"due\":\"2026-12-08T12:28:47Z\"}}",
+     "due": "2026-12-08T12:28:47Z",
+     "suspended": 0,
+     "created_at": "2026-12-08T12:28:47Z"
+    },
+    {
+     "puzzle_id": 3400092,
+     "source": "rush_miss",
+     "fsrs": "{\"fsrs_lib\":\"ts-fsrs@6.0.1\",\"params_version\":1,\"card\":{\"stability\":0,\"difficulty\":0,\"scheduled_days\":0,\"reps\":0,\"lapses\":0,\"learning_steps\":0,\"state\":0,\"due\":\"2026-12-08T12:28:47Z\"}}",
+     "due": "2026-12-08T12:28:47Z",
+     "suspended": 0,
+     "created_at": "2026-12-08T12:28:47Z"
+    },
+    {
+     "puzzle_id": 5117752,
+     "source": "rush_miss",
+     "fsrs": "{\"fsrs_lib\":\"ts-fsrs@6.0.1\",\"params_version\":1,\"card\":{\"stability\":0.212,\"difficulty\":6.4133,\"scheduled_days\":0,\"reps\":1,\"lapses\":0,\"learning_steps\":0,\"state\":1,\"due\":\"2026-12-11T02:09:27Z\",\"last_review\":\"2026-12-11T02:08:27Z\"}}",
+     "due": "2026-12-11T02:09:27Z",
+     "suspended": 0,
+     "created_at": "2026-12-08T12:28:47Z"
+    }
+   ],
+   "reviews": [
+    {
+     "id": 1,
+     "puzzle_id": 1471858,
+     "reviewed_at": "2026-12-11T02:08:26Z",
+     "rating": 3,
+     "source": "pwa",
+     "short_uuid": null,
+     "solve_ms": 9000,
+     "correct": 1,
+     "first_wrong_move_uci": null
+    },
+    {
+     "id": 2,
+     "puzzle_id": 5117752,
+     "reviewed_at": "2026-12-11T02:08:27Z",
+     "rating": 1,
+     "source": "pwa",
+     "short_uuid": null,
+     "solve_ms": 4000,
+     "correct": 0,
+     "first_wrong_move_uci": "a1a2"
+    }
+   ],
+   "practice_attempts": [
+    {
+     "id": 1,
+     "puzzle_id": 1471858,
+     "mode": "text",
+     "attempted_at": "2026-12-11T02:08:26Z",
+     "correct": 1,
+     "solve_ms": 31000,
+     "first_wrong_move_uci": null,
+     "peeks": 1,
+     "notation_errors": 2
+    }
+   ],
+   "drill_results": [
+    {
+     "id": 1,
+     "kind": "find",
+     "finished_at": "2026-12-11T02:08:26Z",
+     "correct": 17,
+     "total": 19,
+     "ms": 30000
+    }
+   ],
+   "_meta": [
+    {
+     "key": "pre_migration_bookmark_v2",
+     "value": "00000000-00000000-00000000-00000000000000000000000000000000"
+    },
+    {
+     "key": "schema_version",
+     "value": "2"
+    },
+    {
+     "key": "lichess_tagger_version",
+     "value": "1"
+    },
+    {
+     "key": "last_capture_at",
+     "value": "2026-12-11T02:08:25Z"
+    },
+    {
+     "key": "last_ingest_at",
+     "value": "2026-12-11T02:08:25Z"
+    },
+    {
+     "key": "setting_new_cards_per_day",
+     "value": "12"
+    },
+    {
+     "key": "setting_easy_under_sec",
+     "value": "4"
+    },
+    {
+     "key": "setting_hard_over_sec",
+     "value": "14"
+    }
+   ]
+  }
+ },
+ "due": {
+  "now": "2026-12-11T02:08:26Z",
+  "dayStart": "2026-12-11T00:00:00Z",
+  "timeZone": "UTC",
+  "newCardsPerDay": 12,
+  "easyUnderSec": 4,
+  "hardOverSec": 14,
+  "easyPerMoveSec": 2,
+  "hardPerMoveSec": 5,
+  "newIntroducedToday": 2,
+  "counts": {
+   "review": 0,
+   "new": 0
+  },
+  "cards": [],
+  "nextDueAt": "2026-12-11T02:09:27Z"
+ },
+ "stats": {
+  "now": "2026-12-11T02:08:26Z",
+  "timeZone": "UTC",
+  "minSeen": 5,
+  "recentDays": 30,
+  "totals": {
+   "runs": 3,
+   "seen": 48,
+   "missed": 7,
+   "missRate": 0.146,
+   "cards": 7,
+   "due": 5,
+   "untaggedSeen": 46
+  },
+  "themes": [
+   {
+    "key": "attraction",
+    "label": "Attraction",
+    "kind": "motif",
+    "sources": [
+     "lichess"
+    ],
+    "codes": [
+     "attraction"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 1
+    }
+   },
+   {
+    "key": "back rank mate",
+    "label": "Back rank mate",
+    "kind": "motif",
+    "sources": [
+     "chesscom"
+    ],
+    "codes": [
+     "BackRankMate"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 1
+    }
+   },
+   {
+    "key": "checkmate",
+    "label": "Checkmate",
+    "kind": "motif",
+    "sources": [
+     "lichess"
+    ],
+    "codes": [
+     "mate"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 1
+    }
+   },
+   {
+    "key": "crushing",
+    "label": "Crushing",
+    "kind": "puzzle",
+    "sources": [
+     "lichess"
+    ],
+    "codes": [
+     "crushing"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 0
+    }
+   },
+   {
+    "key": "endgame tactics",
+    "label": "Endgame tactics",
+    "kind": "motif",
+    "sources": [
+     "chesscom"
+    ],
+    "codes": [
+     "EndgameTactics"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 0
+    }
+   },
+   {
+    "key": "long puzzle",
+    "label": "Long puzzle",
+    "kind": "puzzle",
+    "sources": [
+     "lichess"
+    ],
+    "codes": [
+     "long"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 1
+    }
+   },
+   {
+    "key": "mate in 3",
+    "label": "Mate in 3",
+    "kind": "puzzle",
+    "sources": [
+     "lichess"
+    ],
+    "codes": [
+     "mateIn3"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 1
+    }
+   },
+   {
+    "key": "mate in 3+",
+    "label": "Mate in 3+",
+    "kind": "puzzle",
+    "sources": [
+     "chesscom"
+    ],
+    "codes": [
+     "MateIn3Plus"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 1
+    }
+   },
+   {
+    "key": "sacrifice",
+    "label": "Sacrifice",
+    "kind": "motif",
+    "sources": [
+     "lichess"
+    ],
+    "codes": [
+     "sacrifice"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 1
+    }
+   },
+   {
+    "key": "short puzzle",
+    "label": "Short puzzle",
+    "kind": "puzzle",
+    "sources": [
+     "lichess"
+    ],
+    "codes": [
+     "short"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 0
+    }
+   },
+   {
+    "key": "skewer",
+    "label": "Skewer",
+    "kind": "motif",
+    "sources": [
+     "chesscom",
+     "lichess"
+    ],
+    "codes": [
+     "Skewer",
+     "skewer"
+    ],
+    "rated": false,
+    "seen": 1,
+    "missed": 1,
+    "missRate": 1,
+    "recent": {
+     "seen": 1,
+     "missed": 1,
+     "missRate": 1
+    },
+    "cards": 1,
+    "due": 0,
+    "reviews": {
+     "count": 1,
+     "correct": 0
+    }
+   }
+  ],
+  "trend": [
+   {
+    "weekStart": "2026-09-21",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-09-28",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-10-05",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-10-12",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-10-19",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-10-26",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-11-02",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-11-09",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-11-16",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-11-23",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-11-30",
+    "runs": 0,
+    "reviews": 0,
+    "reviewsCorrect": 0,
+    "seen": 0,
+    "missed": 0,
+    "missRate": null
+   },
+   {
+    "weekStart": "2026-12-07",
+    "runs": 3,
+    "reviews": 1,
+    "reviewsCorrect": 1,
+    "seen": 48,
+    "missed": 7,
+    "missRate": 0.146
+   }
+  ]
+ }
+}

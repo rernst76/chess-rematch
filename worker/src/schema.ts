@@ -66,12 +66,39 @@ CREATE TABLE reviews (
 );
 `;
 
+// Visualisation practice (spec §6.5, plan V.1). Expand only: two new tables.
+const V2_SQL = `
+CREATE TABLE practice_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  puzzle_id INTEGER REFERENCES puzzles,
+  mode TEXT,
+  attempted_at TEXT, correct INTEGER, solve_ms INTEGER, first_wrong_move_uci TEXT,
+  peeks INTEGER DEFAULT 0, notation_errors INTEGER DEFAULT 0,
+  UNIQUE (puzzle_id, mode, attempted_at)
+);
+CREATE INDEX practice_attempts_mode ON practice_attempts(mode, puzzle_id);
+
+CREATE TABLE drill_results (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT,
+  finished_at TEXT, correct INTEGER, total INTEGER, ms INTEGER,
+  UNIQUE (kind, finished_at)
+);
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
     name: 'v1: §5 schema',
     up(sql) {
       sql.exec(V1_SQL);
+    },
+  },
+  {
+    version: 2,
+    name: 'v2: practice_attempts, drill_results (§6.5)',
+    up(sql) {
+      sql.exec(V2_SQL);
     },
   },
 ];

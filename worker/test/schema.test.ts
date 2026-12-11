@@ -30,16 +30,17 @@ SELECT t.theme, COUNT(*) AS seen, SUM(1 - rp.is_passed) AS missed,
 FROM run_puzzles rp JOIN puzzle_themes t USING (puzzle_id)
 GROUP BY t.theme HAVING seen >= 5 ORDER BY miss_rate DESC`;
 
-describe('migration v1 (§5 schema)', () => {
-  it('creates every §5 table on a fresh object and records version 1 with a bookmark', async () => {
+describe('migrations v1 (§5 schema) and v2 (practice, §6.5)', () => {
+  it('creates every §5 table on a fresh object and records the latest version with a bookmark', async () => {
     await withSql('v1-tables', (sql) => {
       const tables = sql
         .exec<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\' AND name NOT LIKE 'sqlite%' ORDER BY name")
         .toArray()
         .map((r) => r.name);
-      expect(tables).toEqual(['_meta', 'cards', 'puzzle_themes', 'puzzles', 'reviews', 'run_puzzles', 'runs']);
-      expect(readMeta(sql, 'schema_version')).toBe('1');
-      expect(readMeta(sql, bookmarkKey(1))).toEqual(expect.any(String));
+      expect(tables).toEqual(['_meta', 'cards', 'drill_results', 'practice_attempts', 'puzzle_themes', 'puzzles', 'reviews', 'run_puzzles', 'runs']);
+      expect(readMeta(sql, 'schema_version')).toBe('2');
+      // One bookmark, from before the first pending migration, stored under the target version.
+      expect(readMeta(sql, bookmarkKey(2))).toEqual(expect.any(String));
     });
   });
 
@@ -51,7 +52,11 @@ describe('migration v1 (§5 schema)', () => {
       );
       expect(columns(sql, 'reviews')).toEqual(expect.arrayContaining(['puzzle_id', 'rating', 'source', 'short_uuid', 'solve_ms']));
       const indexes = sql.exec<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'index' AND sql IS NOT NULL ORDER BY name").toArray();
-      expect(indexes.map((r) => r.name)).toEqual(['cards_due', 'run_puzzles_puzzle']);
+      expect(indexes.map((r) => r.name)).toEqual(['cards_due', 'practice_attempts_mode', 'run_puzzles_puzzle']);
+      expect(columns(sql, 'practice_attempts')).toEqual(
+        expect.arrayContaining(['puzzle_id', 'mode', 'attempted_at', 'correct', 'solve_ms', 'first_wrong_move_uci', 'peeks', 'notation_errors']),
+      );
+      expect(columns(sql, 'drill_results')).toEqual(expect.arrayContaining(['kind', 'finished_at', 'correct', 'total', 'ms']));
     });
   });
 

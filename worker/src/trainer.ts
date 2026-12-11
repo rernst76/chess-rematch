@@ -15,6 +15,16 @@ import {
 import { digestsEqual, generateSecret, PAIRING_HASH_KEY, sha256Hex } from './pairing.ts';
 import { MIGRATIONS } from './schema.ts';
 import {
+  drillScores,
+  practiceQueue,
+  recordDrill,
+  recordPractice,
+  validateDrill,
+  validatePractice,
+  type PracticeMode,
+  type PracticeQueue,
+} from './practice.ts';
+import {
   dueQueue,
   readSettings,
   recordReview,
@@ -208,6 +218,28 @@ export class Trainer extends DurableObject<Env> {
     return readSettings(this.ctx.storage.sql);
   }
 
+  // ---- Practice (plan V.1, spec §6.5): never touches cards or reviews ----
+
+  practiceQueue(opts: { timeZone: string; mode: PracticeMode; limit: number }): PracticeQueue {
+    return practiceQueue(this.ctx.storage.sql, { now: new Date(), ...opts });
+  }
+
+  recordPractice(body: unknown): { ok: true; recorded: boolean } | { ok: false; error: 'bad_attempt' | 'unknown_puzzle'; message: string } {
+    const valid = validatePractice(body, new Date());
+    if (!valid.ok) return { ok: false, error: 'bad_attempt', message: valid.error };
+    return recordPractice(this.ctx.storage.sql, valid.value);
+  }
+
+  recordDrill(body: unknown): { ok: true; recorded: boolean } | { ok: false; error: 'bad_drill'; message: string } {
+    const valid = validateDrill(body, new Date());
+    if (!valid.ok) return { ok: false, error: 'bad_drill', message: valid.error };
+    return { ok: true, ...recordDrill(this.ctx.storage.sql, valid.value) };
+  }
+
+  drillScores(): ReturnType<typeof drillScores> {
+    return drillScores(this.ctx.storage.sql);
+  }
+
   updateSettings(body: unknown): { ok: true; settings: Settings } | { ok: false; error: 'bad_settings'; message: string } {
     const sql = this.ctx.storage.sql;
     const valid = validateSettings(body, readSettings(sql));
@@ -272,10 +304,10 @@ export class Trainer extends DurableObject<Env> {
   // ---- Restore self-test (plan V.0, spec §11.2) ----
   // Used only on a throwaway object (`restoreSelfTest` in selftest.ts), never on the owner's.
 
-  /** Leaves a marker the restore should take away; says whether a pre-v1 bookmark exists to restore to. */
+  /** Leaves a marker the restore should take away; says whether the pre-migration bookmark (from before v1, on a new object) exists. */
   selftestMark(marker: string): { schemaVersion: number | null; hasBookmark: boolean } {
     writeMeta(this.ctx.storage.sql, SELFTEST_MARKER_KEY, marker);
-    return { schemaVersion: this.migration.version, hasBookmark: readMeta(this.ctx.storage.sql, bookmarkKey(1)) !== null };
+    return { schemaVersion: this.migration.version, hasBookmark: readMeta(this.ctx.storage.sql, bookmarkKey(MIGRATIONS.length)) !== null };
   }
 
   selftestRead(): { schemaVersion: number | null; marker: string | null } {

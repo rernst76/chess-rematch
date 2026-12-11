@@ -1,7 +1,7 @@
 // Builds the fixture database for the current release (spec §11.6, plan U.2):
 // starts `wrangler dev` on a fresh local state, pairs, ingests the §9 fixture
 // runs and puzzles through the real API, changes a setting, records two
-// reviews, and writes the export plus the due queue and stats it served to
+// reviews, a practice attempt and a drill round, and writes the export plus the due queue and stats it served to
 // fixtures/db/v<version>.json. Run once per release, before tagging it:
 //
 //   pnpm fixture:db
@@ -75,6 +75,14 @@ try {
     const res = await api('/api/review', { method: 'POST', body: JSON.stringify({ puzzleId: card.puzzleId, reviewedAt, ...reviews[i] }) });
     if (!res.applied) throw new Error(`review of ${card.puzzleId} was not applied`);
   }
+
+  // Practice (from 0.2.0, schema v2): one attempt and one drill round, so later upgrades must keep them.
+  const practised = await api('/api/practice', {
+    method: 'POST',
+    body: JSON.stringify({ puzzleId: 1471858, attemptedAt: new Date().toISOString(), mode: 'text', correct: true, solveMs: 31_000, firstWrongMoveUci: null, peeks: 1, notationErrors: 2 }),
+  });
+  if (!practised.recorded) throw new Error('practice attempt was not recorded');
+  await api('/api/drills', { method: 'POST', body: JSON.stringify({ kind: 'find', finishedAt: new Date().toISOString(), correct: 17, total: 19, ms: 30_000 }) });
 
   const exported = await api('/api/export');
   const fixture = {

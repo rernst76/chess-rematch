@@ -231,7 +231,16 @@ describe('settings', () => {
   it('defaults to 10 new cards a day and 5 s / 15 s, and stores a change', async () => {
     await withSql('settings', (sql) => {
       expect(readSettings(sql)).toEqual(DEFAULT_SETTINGS);
-      expect(DEFAULT_SETTINGS).toEqual({ newCardsPerDay: 10, easyUnderSec: 5, hardOverSec: 15, easyPerMoveSec: 2, hardPerMoveSec: 5 });
+      expect(DEFAULT_SETTINGS).toEqual({
+        newCardsPerDay: 10,
+        easyUnderSec: 5,
+        hardOverSec: 15,
+        easyPerMoveSec: 2,
+        hardPerMoveSec: 5,
+        blindfoldShowSec: 10,
+        blindfoldMaxPieces: 12,
+        blindfoldMaxMoves: 3,
+      });
       expect(writeSettings(sql, { newCardsPerDay: 25 })).toEqual({ ...DEFAULT_SETTINGS, newCardsPerDay: 25 });
       expect(writeSettings(sql, { easyUnderSec: 3, hardOverSec: 20 })).toEqual({ ...DEFAULT_SETTINGS, newCardsPerDay: 25, easyUnderSec: 3, hardOverSec: 20 });
       expect(readSettings(sql)).toEqual({ ...DEFAULT_SETTINGS, newCardsPerDay: 25, easyUnderSec: 3, hardOverSec: 20 });

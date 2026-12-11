@@ -44,7 +44,7 @@ describe('restore self-test (plan V.0)', () => {
   it('passes once the restarted object no longer has the marker, and always cleans up', async () => {
     const { stub, log } = fakeObject({ restartAfter: 2 });
     expect(await restoreSelfTest({ object: stub, reopen: () => stub, pollMs: 1 })).toMatchObject({ ok: true });
-    expect(log).toEqual(['mark', 'restore 1', 'cleanup']);
+    expect(log).toEqual(['mark', `restore ${MIGRATIONS.length}`, 'cleanup']);
   });
 
   it('reports the step that failed', async () => {
@@ -54,7 +54,7 @@ describe('restore self-test (plan V.0)', () => {
 
     const refused = fakeObject({ restoreOk: false });
     expect(await restoreSelfTest({ object: refused.stub, reopen: () => refused.stub, pollMs: 1 })).toMatchObject({ ok: false, step: 'restore', message: 'no PITR here' });
-    expect(refused.log).toEqual(['mark', 'restore 1', 'cleanup']);
+    expect(refused.log).toEqual(['mark', `restore ${MIGRATIONS.length}`, 'cleanup']);
 
     const stuck = fakeObject({ neverRestores: true });
     const result = await restoreSelfTest({ object: stuck.stub, reopen: () => stuck.stub, pollMs: 1, timeoutMs: 30 });

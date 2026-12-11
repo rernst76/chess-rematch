@@ -27,7 +27,7 @@ const FIXTURES = import.meta.glob<FixtureDb>('../../fixtures/db/*.json', { eager
 const fixtures = Object.values(FIXTURES);
 
 /** Parents before children: DO SQLite enforces foreign keys. */
-const TABLE_ORDER = ['runs', 'puzzles', 'puzzle_themes', 'run_puzzles', 'cards', 'reviews', '_meta'];
+const TABLE_ORDER = ['runs', 'puzzles', 'puzzle_themes', 'run_puzzles', 'cards', 'reviews', 'practice_attempts', 'drill_results', '_meta'];
 
 function load(sql: SqlStorage, tables: Record<string, Row[]>): void {
   for (const table of TABLE_ORDER) {

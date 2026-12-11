@@ -21,7 +21,16 @@ Written 2026-12-10. Over this session and the one before it: 2.3, 2.4, 2.7, 3.1,
 - **U.2:** `pnpm fixture:db` makes `fixtures/db/v<version>.json` through `wrangler dev`; `worker/test/upgrade.test.ts` upgrades every fixture to the current schema and checks nothing changed. First fixture: v0.1.0 (schema v1). Planting a migration that changes a card's due date makes it fail, as it should. **Bump the version for the release that adds migration v2 (0.2.0) and run `pnpm fixture:db` then**; the test insists on a fixture for the current version.
 - **Restore self-test:** `POST /api/admin/restore-selftest`, button in Settings → Backups. It rolls back a throwaway DO, never the owner's (spec §11.2). Locally it fails at `restore` (no PITR), which is expected. Passed on the owner's Cloudflare instance (1.5 s, 2026-12-11), so PITR restore works there. Next is V.1.
 
-## Specced, not started: Phase V (visualisation and notation practice)
+## V.1 built (on the branch): migration v2 and the practice API, release 0.2.0
+
+- `worker/src/schema.ts` v2 adds `practice_attempts` and `drill_results`. `worker/src/practice.ts`: `practiceQueue` (pool, end-of-local-day exclusion via `localDayEnd`, never-practised first, blindfold filter from settings), `recordPractice`, `recordDrill`, `drillScores`. Routes `GET`/`POST /api/practice`, `GET`/`POST /api/drills`. Three blindfold settings joined `/api/settings`. Export includes the new tables.
+- `puzzleOf`/`PUZZLE_COLUMNS` in `review.ts` give practice the due queue's puzzle shape.
+- **Gotcha:** after `INSERT OR IGNORE` into these AUTOINCREMENT tables, `cursor.rowsWritten` is non-zero even when the row was ignored; use `SELECT changes()` (`inserted()` in practice.ts).
+- **Bookmark key:** the runner stores one bookmark under the *target* version, so the owner's upgrade to v2 is undone with `POST /api/admin/restore {"targetVersion": 2}`; the self-test restores `MIGRATIONS.length` for the same reason.
+- Version 0.2.0; `fixtures/db/v0.2.0.json` (with one practice attempt and one drill round). Upgrade test: v0.1.0 → v2 and v0.2.0 → v2.
+- Next: V.2 (keypad, SAN parsing, level 1 screen, Practice card on Home).
+
+## Phase V (visualisation and notation practice)
 
 - Spec §6.5, plan "Phase V". The owner asked for it after the brainstorm; first goal is levels 1 (type moves in notation) and 2 (opponent moves as text only, board frozen).
 - Practice has its own tables (migration v2, spec §5) and never touches FSRS. It's the first migration since v1: do V.0 first (U.2's fixture-DB upgrade test, and ask the owner to try a real restore on Cloudflare).

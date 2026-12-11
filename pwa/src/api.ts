@@ -90,6 +90,10 @@ export interface Settings {
   easyPerMoveSec: number;
   /** Added to the Hard time for each solver move after the first. */
   hardPerMoveSec: number;
+  /** Blindfold practice (spec §6.5): seconds the position is shown, and the size limits for its puzzles. */
+  blindfoldShowSec: number;
+  blindfoldMaxPieces: number;
+  blindfoldMaxMoves: number;
 }
 
 /** A miss rate (`GET /api/stats`, `worker/src/stats.ts`). */

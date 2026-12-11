@@ -1,5 +1,6 @@
 import { STATS_DEFAULTS, STATS_LIMITS } from './stats.ts';
 import { restoreSelfTest } from './selftest.ts';
+import { isPracticeMode, PRACTICE_LIMIT, PRACTICE_MODES } from './practice.ts';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { CAPTURE_CONFIG, MAX_CAPTURE_PROTOCOL, MIN_CAPTURE_PROTOCOL } from './capture-config.ts';
 import { bearerToken } from './pairing.ts';
@@ -226,6 +227,37 @@ app.put('/api/settings', async (c) => {
   const result = await trainerFor(c.env).updateSettings(body.value);
   if (!result.ok) return c.json({ error: result.error, message: result.message }, 400);
   return c.json(result.settings);
+});
+
+// ---- Practice (plan V.1, spec §6.5): never touches the review schedule ----
+
+app.get('/api/practice', async (c) => {
+  const mode = c.req.query('mode');
+  if (!isPracticeMode(mode)) return c.json({ error: 'bad_request', message: `mode must be one of ${PRACTICE_MODES.join(', ')}` }, 400);
+  const timeZone = c.req.query('tz') ?? 'UTC';
+  if (!isTimeZone(timeZone)) return c.json({ error: 'bad_request', message: 'tz must be an IANA time zone' }, 400);
+  const raw = c.req.query('limit') ?? String(PRACTICE_LIMIT.default);
+  const limit = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!(limit >= 1 && limit <= PRACTICE_LIMIT.max)) return c.json({ error: 'bad_request', message: `limit must be 1-${PRACTICE_LIMIT.max}` }, 400);
+  return c.json(await trainerFor(c.env).practiceQueue({ timeZone, mode, limit }), 200, NO_STORE);
+});
+
+app.post('/api/practice', async (c) => {
+  const body = await readJsonBody(c);
+  if (!body.ok) return body.res;
+  const result = await trainerFor(c.env).recordPractice(body.value);
+  if (!result.ok) return c.json({ error: result.error, message: result.message }, result.error === 'unknown_puzzle' ? 404 : 400);
+  return c.json({ recorded: result.recorded });
+});
+
+app.get('/api/drills', async (c) => c.json(await trainerFor(c.env).drillScores(), 200, NO_STORE));
+
+app.post('/api/drills', async (c) => {
+  const body = await readJsonBody(c);
+  if (!body.ok) return body.res;
+  const result = await trainerFor(c.env).recordDrill(body.value);
+  if (!result.ok) return c.json({ error: result.error, message: result.message }, 400);
+  return c.json({ recorded: result.recorded });
 });
 
 // ---- Export (spec §11.6) ----------------------------------------------------

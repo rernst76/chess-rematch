@@ -317,7 +317,7 @@ CREATE TABLE _meta (                        -- key/value: pre-migration PITR boo
 );
 ```
 
-**Migration v2 (planned, Phase V, §6.5):** two new tables, no changes to existing ones (expand only, §11.2):
+**Migration v2 (Phase V, §6.5; release 0.2.0, built 2026-12-11):** two new tables, no changes to existing ones (expand only, §11.2):
 
 ```sql
 CREATE TABLE practice_attempts (              -- visualisation practice; never read by FSRS or the due queue
@@ -338,7 +338,7 @@ CREATE TABLE drill_results (                  -- coordinate drills (§6.5 level 
 );
 ```
 
-It's the first migration after v1, so the restore path (§11.2) gets its first real use on Cloudflare: try `POST /api/admin/restore` before shipping it, and land the fixture-DB upgrade test (§11.6, plan U.2) first.
+It's the first migration after v1. Before it shipped, the fixture-DB upgrade test (§11.6, U.2) landed and the restore self-test passed on Cloudflare (§11.2, V.0). The pre-migration bookmark is stored under the target version, so on the owner's object the upgrade to v2 is undone with `POST /api/admin/restore` `{"targetVersion": 2}`.
 
 Schema version is the `_meta` row `key = 'schema_version'` (§11.2). `PRAGMA user_version` was the first choice, but DO SQLite rejects it (and `schema_version`, `application_id`) with `SQLITE_AUTH` (found 2026-12-08). `parser_version` and `_meta` are part of migration v1.
 
@@ -455,7 +455,7 @@ Manual backstop: a "Sync now" button in the extension popup. The popup also has 
 
 ### 6.5 Visualisation and notation practice (Phase V)
 
-Specced 2026-12-10 at the owner's request; not built yet. The goal: read and write algebraic notation without thinking, and follow a line from its notation without seeing it played. The modes form a ladder. Each one runs on puzzles already in the owner's DO, so there's no new content and nothing leaves the DO (§3).
+Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1); screens not yet. The goal: read and write algebraic notation without thinking, and follow a line from its notation without seeing it played. The modes form a ladder. Each one runs on puzzles already in the owner's DO, so there's no new content and nothing leaves the DO (§3).
 
 **Practice never touches the review schedule.** A miss in these modes usually means the solver lost track of the board or typed slowly, not that they don't know the tactic. Fed to FSRS, those misses would drill cards the owner already knows, and typing time would skew the time-based grade (§6.3). So practice attempts go to their own table (§5, migration v2), and FSRS, the due queue, the new-card cap and the Rush miss rates ignore them. Normal review is unchanged.
 
@@ -497,14 +497,15 @@ Specced 2026-12-10 at the owner's request; not built yet. The goal: read and wri
 - **Pool:** every stored puzzle with a parsed solution, passed or missed in Rush (most have puzzle objects, §6.1 step 4), not just cards. The owner has already met all of them, which suits practice: the point is the visualisation, not finding a new tactic.
 - **Excluded:** cards due before the end of the owner's local day, so practice doesn't give away today's reviews.
 - **Order:** puzzles never practised in this mode first, then the ones practised longest ago, ties random.
-- **Level 3 filter:** at most `blindfoldMaxPieces` pieces (setting, default 12) and at most `blindfoldMaxMoves` solver moves (setting, default 3). Settings in `_meta` as for §6.3, with the same validation style.
+- **Level 3 filter:** at most `blindfoldMaxPieces` pieces (setting, default 12, range 3-32) and at most `blindfoldMaxMoves` solver moves (setting, default 3, range 1-10), counted in `initialFen` and as `ceil(solutionUci.length / 2)`. `blindfoldShowSec` defaults to 10 (range 1-120). They're part of `/api/settings` (§6.3; `_meta` `setting_blindfold_show_sec`, `setting_blindfold_max_pieces`, `setting_blindfold_max_moves`). Other modes take any size.
+- **The end of the local day** is the next local midnight in the app's `tz` (DST-safe); a card that isn't suspended and is due before it is left out. Suspended cards are never reviewed, so they stay in.
 
-#### API (planned)
+#### API (V.1, `worker/src/practice.ts`)
 
-- `GET /api/practice?mode=<notation|text|blindfold|readline>&tz=&limit=` (limit default 20, max 100) → `{puzzles: [{puzzleId, initialFen, userColor, setupMoveUci, solutionUci, pgn, pieces, solverMoves, lastPracticedAt}], counts: {pool}}`. Same puzzle shape as the due queue's cards (§6.3) plus `pieces` and `solverMoves`.
-- `POST /api/practice` `{puzzleId, attemptedAt, mode, correct, solveMs, firstWrongMoveUci, peeks, notationErrors}` → `{recorded}`. A resend (same puzzle, mode and `attemptedAt` to the second) changes nothing. As with reviews, only the first attempt at a puzzle in a session is recorded; retries after a miss record nothing.
-- `POST /api/drills` `{kind: <find|name|colour>, finishedAt, correct, total, ms}` → `{recorded}`, with the same resend rule. `GET /api/drills` → last and best per kind.
-- `GET /api/stats` gains `practice`: per mode, attempts, solved, solved without a peek, and the average notation errors, for all time and the last `recentDays`. The Themes screen shows it as a small "Practice" block.
+- `GET /api/practice?mode=<notation|text|blindfold|readline>&tz=&limit=` (limit default 20, max 100) → `{now, mode, dueBefore, puzzles: [{puzzleId, puzzle, pieces, solverMoves, lastPracticedAt}], counts: {pool}}`. `puzzle` has the same shape as a due card's (§6.3: `initialFen`, `userColor`, `setupMoveUci`, `solutionUci`, `pgn`, themes, …); `lastPracticedAt` is per mode. `pool` counts every qualifying puzzle before `limit`.
+- `POST /api/practice` `{puzzleId, attemptedAt, mode, correct, solveMs, firstWrongMoveUci, peeks, notationErrors}` → `{recorded}` (404 for an unknown puzzle). `peeks` and `notationErrors` default to 0; `firstWrongMoveUci` only with `correct: false`; `attemptedAt` at most 5 minutes in the future. A resend (same puzzle, mode and `attemptedAt` to the second) changes nothing. As with reviews, only the first attempt at a puzzle in a session is recorded; retries after a miss record nothing.
+- `POST /api/drills` `{kind: <find|name|colour>, finishedAt, correct, total, ms}` → `{recorded}`, with the same resend rule (`correct` ≤ `total`). `GET /api/drills` → per kind `{rounds, last, best}`; best is the most correct, a tie going to the earlier round.
+- *(V.7, not built)* `GET /api/stats` gains `practice`: per mode, attempts, solved, solved without a peek, and the average notation errors, for all time and the last `recentDays`. The Themes screen shows it as a small "Practice" block.
 
 #### Screens
 

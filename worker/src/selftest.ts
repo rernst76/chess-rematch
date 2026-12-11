@@ -4,8 +4,9 @@
  * data. It uses a throwaway Durable Object of the same class:
  *
  * 1. The new object runs the migrations in its constructor, which stores a
- *    bookmark from before v1, exactly as the owner's object did.
- * 2. It writes a marker, then runs the real restore (`restoreBeforeMigration(1)`).
+ *    bookmark from before v1 (under the latest version's key), as any
+ *    upgrade does.
+ * 2. It writes a marker, then runs the real restore (`restoreBeforeMigration`).
  * 3. Once the object has restarted, the marker must be gone and the
  *    migrations must have run again: the restore took it back to before v1.
  * 4. The throwaway object is deleted, whatever happened.
@@ -44,7 +45,8 @@ export async function restoreSelfTest(opts: SelfTestOptions): Promise<SelfTestRe
     }
     if (!prepared.hasBookmark) return { ok: false, step: 'prepare', message: 'the new object stored no pre-migration bookmark', ms: ms() };
 
-    const restored = await opts.object.restoreBeforeMigration(1);
+    // A new object migrates from nothing in one go, so its one bookmark is stored under the latest version.
+    const restored = await opts.object.restoreBeforeMigration(MIGRATIONS.length);
     if (!restored.ok) return { ok: false, step: 'restore', message: restored.message, ms: ms() };
 
     let last = 'the object did not come back';
