@@ -82,12 +82,25 @@ describe('parseMove (spec §6.5)', () => {
     expect(parseMove(plain, 'e4=Q')).toMatchObject({ ok: false, kind: 'illegal' });
   });
 
-  it('reads castling with O or zero, and as the king move', () => {
+  it('reads castling with O or zero, or as coordinates, but not as Kg1', () => {
     const c = new Chess('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
     expect(uci(c, 'O-O')).toBe('e1g1');
     expect(uci(c, '0-0-0')).toBe('e1c1');
-    expect(uci(c, 'Kg1')).toBe('e1g1');
     expect(uci(c, 'e1g1')).toBe('e1g1');
+    expect(parseMove(c, 'Kg1')).toEqual({ ok: false, kind: 'castling', message: 'Castling is written O-O, not Kg1.' });
+    expect(parseMove(c, 'Kc1')).toMatchObject({ ok: false, kind: 'castling', message: 'Castling is written O-O-O, not Kc1.' });
+    // A plain king step is still a king move.
+    expect(uci(c, 'Kf1')).toBe('e1f1');
+  });
+
+  it('refuses a pawn capture written without its file', () => {
+    const push = new Chess('4k3/8/8/2pP4/8/8/8/4K3 w - c6 0 1');
+    expect(uci(push, 'd6')).toBe('d5d6');
+    expect(uci(push, 'dxc6')).toBe('d5c6');
+    expect(parseMove(push, 'c6')).toMatchObject({ ok: false, kind: 'illegal' });
+    const cap = new Chess('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1');
+    expect(parseMove(cap, 'd5')).toMatchObject({ ok: false, kind: 'illegal' });
+    expect(uci(cap, 'exd5')).toBe('e4d5');
   });
 });
 

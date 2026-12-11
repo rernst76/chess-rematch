@@ -6,14 +6,15 @@
  * and a missing or extra `x` are ignored. What's refused is text that isn't a
  * move, a move that isn't legal here, a move that could be more than one
  * piece's, and a promotion without its piece. Pieces are uppercase only, so
- * `b` is always a file.
+ * `b` is always a file. A pawn move without a capture file is a push (`d6`
+ * never means `exd6`), and castling is written `O-O` (or `e1g1`), never `Kg1`.
  */
 import { Chess, type Move, type PieceSymbol } from 'chess.js';
 
 export type Parsed =
   | { ok: true; move: Move }
   | { ok: false; kind: 'empty' }
-  | { ok: false; kind: 'syntax' | 'illegal' | 'ambiguous' | 'promotion'; message: string };
+  | { ok: false; kind: 'syntax' | 'illegal' | 'ambiguous' | 'promotion' | 'castling'; message: string };
 
 const PIECE_NAMES: Record<PieceSymbol, [string, string]> = {
   k: ['king', 'kings'],
@@ -59,7 +60,8 @@ function pattern(s: string): Pattern | null {
   m = /^([a-h])(?:x?([a-h]))?([1-8])(?:=([QRBN]))?$/.exec(s);
   if (m) {
     const to = `${m[2] ?? m[1]}${m[3]}`;
-    return { ...none, piece: 'p', fromFile: m[2] ? m[1]! : null, to, promotion: promo(m[4]) };
+    // No capture file means a push, which stays on its file: d6 is never exd6.
+    return { ...none, piece: 'p', fromFile: m[1]!, to, promotion: promo(m[4]) };
   }
   return null;
 }
@@ -72,6 +74,12 @@ export function parseMove(chess: Chess, text: string): Parsed {
   if (!p) return { ok: false, kind: 'syntax', message: `"${text.trim()}" isn't a move. Write it like Nf3, exd5, O-O or e8=Q.` };
 
   const legal = chess.moves({ verbose: true });
+  const castles = (m: Move) => m.isKingsideCastle() || m.isQueensideCastle();
+  // chess.js gives castling as the king's move to g1/c1; in SAN that's O-O, never Kg1.
+  if (p.piece === 'k' && legal.some((m) => castles(m) && m.to === p.to && (!p.fromFile || m.from[0] === p.fromFile))) {
+    const side = p.to![0] === 'g' ? 'O-O' : 'O-O-O';
+    return { ok: false, kind: 'castling', message: `Castling is written ${side}, not ${s}.` };
+  }
   let found = legal.filter((m) => {
     if (p.castle) return m.isKingsideCastle() ? p.castle === 'k' : m.isQueensideCastle() ? p.castle === 'q' : false;
     if (p.piece && m.piece !== p.piece) return false;

@@ -74,6 +74,8 @@ interface Session {
 
 export async function practiceScreen(outer: PracticeContext, mode: PracticeMode): Promise<void> {
   const session: Session = { board: null, pad: null };
+  // Set when the solver leaves; a load that finishes later must not take the screen back.
+  let left = false;
   const drop = () => {
     session.board?.destroy();
     session.board = null;
@@ -83,6 +85,7 @@ export async function practiceScreen(outer: PracticeContext, mode: PracticeMode)
   const ctx: PracticeContext = {
     ...outer,
     home: () => {
+      left = true;
       drop();
       outer.home();
     },
@@ -95,9 +98,11 @@ export async function practiceScreen(outer: PracticeContext, mode: PracticeMode)
   try {
     puzzles = (await ctx.api.practice(mode, ctx.timeZone)).puzzles;
   } catch (e) {
+    if (left) return;
     ctx.show(header(h('h1', {}, level.name)), h('p', { class: 'error' }, ctx.errorText(e)));
     return;
   }
+  if (left) return;
   if (puzzles.length === 0) {
     ctx.show(
       header(h('h1', {}, level.name)),

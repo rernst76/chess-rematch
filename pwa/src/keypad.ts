@@ -73,7 +73,13 @@ export function keypad(onSubmit: (text: string) => void): Keypad {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    // Disabled (solved, or waiting on Try again): leave Enter to whatever button has focus.
+    if (!enabled) return;
     let k = e.key;
+    // Space on a key that had focus from a tap would type it again.
+    if (k === ' ' && target && grid.contains(target)) return void e.preventDefault();
+    // Enter on a focused button outside the pad (Home) is that button's.
+    if (k === 'Enter' && target?.tagName === 'BUTTON' && !grid.contains(target)) return;
     if (k === 'Backspace') return void (e.preventDefault(), press({ label: '', action: 'back' }));
     if (k === 'Enter') return void (e.preventDefault(), press({ label: '', action: 'enter' }));
     k = PIECE_KEYS[k] ?? k;
