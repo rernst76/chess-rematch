@@ -16,10 +16,10 @@ Written 2026-12-10. Over this session and the one before it: 2.3, 2.4, 2.7, 3.1,
 - **Mate counts are puzzle length, not a motif** (`packages/shared/src/themes.ts` `isMateCount`, `themeKind`): Lichess `mateIn1`…`mateIn5` and Chess.com `MateIn2`, `MateIn3Plus` get `kind: 'puzzle'`, so the dashboard folds them under "Puzzle length and evaluation", and the card back leaves them off. Lichess's plain "Checkmate" shows on the card back unless a named mate pattern ("Back rank mate", "Smothered mate") is there.
 - **Grading scales with the moves to find** (`pwa/src/player.ts` `solverMoves`, `cutoffs`, `grade`): cutoffs = one-move time + (moves − 1) × per-move time. New settings `easyPerMoveSec` (2) and `hardPerMoveSec` (5), 0–600, easy ≤ hard, stored as `_meta` `setting_easy_per_move_sec` / `setting_hard_per_move_sec`, sent in `/api/due`. A queue without them (older Worker) falls back to the defaults. Settings screen has the two fields. Not looked at in a browser.
 
-## V.0 built (on the branch)
+## V.0 done (on `main`)
 
 - **U.2:** `pnpm fixture:db` makes `fixtures/db/v<version>.json` through `wrangler dev`; `worker/test/upgrade.test.ts` upgrades every fixture to the current schema and checks nothing changed. First fixture: v0.1.0 (schema v1). Planting a migration that changes a card's due date makes it fail, as it should. **Bump the version for the release that adds migration v2 (0.2.0) and run `pnpm fixture:db` then**; the test insists on a fixture for the current version.
-- **Restore self-test:** `POST /api/admin/restore-selftest`, button in Settings → Backups. It rolls back a throwaway DO, never the owner's (spec §11.2). Locally it fails at `restore` (no PITR), which is expected. **The owner runs it once on the deployed instance**; V.1 waits for a pass.
+- **Restore self-test:** `POST /api/admin/restore-selftest`, button in Settings → Backups. It rolls back a throwaway DO, never the owner's (spec §11.2). Locally it fails at `restore` (no PITR), which is expected. Passed on the owner's Cloudflare instance (1.5 s, 2026-12-11), so PITR restore works there. Next is V.1.
 
 ## Specced, not started: Phase V (visualisation and notation practice)
 
@@ -58,7 +58,7 @@ Written 2026-12-10. Over this session and the one before it: 2.3, 2.4, 2.7, 3.1,
 
 ## Open items
 
-- **PITR restore:** never tried on Cloudflare (`POST /api/admin/restore`). Try it before the first release with migration v2. (3.4 needed no migration.)
+- **PITR restore:** proven on Cloudflare by the self-test (2026-12-11) on a throwaway object; the owner's own object has never been restored, and shouldn't be unless an upgrade fails.
 - **Gap check:** never seen live (unit-tested only).
 - **U.2–U.5:** release fixture DBs, the upstream-update workflow, the update banner, the Deploy button on a fresh account.
 - **Puzzles replayed on Chess.com:** `recentCustomPuzzles` (spec §4.1) could later count as reviews. Not planned.
