@@ -595,6 +595,7 @@ There are four separately-versioned things, and each needs its own upgrade path.
   - Drop old columns only one major version later.
   This keeps an N−1 Worker able to run against an N schema if a deploy is rolled back.
 - **Never rename or delete the DO class.** The Wrangler `migrations` block in the config is append-only: `v1: new_sqlite_classes = ["Trainer"]`, and future tags only add to it.
+- **Restore self-test (plan V.0, `worker/src/selftest.ts`; decided 2026-12-11):** restoring the owner's object for real would roll their data back, so the restore is proven on a throwaway object instead. `POST /api/admin/restore-selftest` (pairing secret; Settings → Backups → **Test restore** in the PWA) opens a new `Trainer` under a random name (its constructor migrates and stores a pre-v1 bookmark, as the owner's did), writes a marker, calls the real `restoreBeforeMigration(1)`, then polls until the restarted object has no marker and has migrated again, and finally deletes the object (alarm included). Returns `{ok: true, ms}` or 500 `{ok: false, step: prepare|restore|check, message, ms}`. Locally it stops at `restore` (no PITR).
 - **Export before major upgrades:** `GET /api/export` returns a full JSON dump. The update PR body for a major release tells the user to download it first. PITR is the safety net; the export belongs to the user.
 
 ### 11.3 Reprocessing derived data
@@ -635,6 +636,7 @@ The Worker serves the PWA, so the client and API always deploy together. The ser
 ### 11.6 Testing upgrades
 
 - Commit a fixture DO database for every release: SQLite files exported via `/api/export`, built from the §9 fixtures.
+- **Implementation (U.2; decided 2026-12-11):** `pnpm fixture:db` (`scripts/make-fixture-db.mjs`) starts `wrangler dev` on empty local state, pairs, ingests the three fixture runs with their puzzle objects through the API, sets non-default settings, records two reviews (one Good, one Again), and writes `fixtures/db/v<version>.json`: the `/api/export` dump plus the `/api/due` and `/api/stats` responses. `worker/test/upgrade.test.ts` loads each file into a fresh DO at the file's schema version (its migrations only), migrates to the current one, and checks that every row of every table is kept with its values (new columns allowed), settings survive, the current stats code gives the same totals at the fixture's time, and a month later every playable card is due. It also fails if the current `package.json` version has no fixture, so make it when bumping the version.
 - In CI (vitest + `@cloudflare/vitest-plugin`), load each historical fixture into a DO, run the current migrations, and verify:
   - `schema_version` is current;
   - row counts are preserved;

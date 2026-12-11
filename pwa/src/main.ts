@@ -312,10 +312,35 @@ async function settingsScreen() {
     await boot();
   } }, 'Unpair this device');
 
+  const restoreStatus = h('p', { role: 'status' });
+  const restoreTest = h('button', { type: 'button', onclick: async () => {
+    restoreTest.disabled = true;
+    restoreStatus.className = 'note';
+    restoreStatus.textContent = 'Testing… (up to half a minute)';
+    try {
+      const r = await api.restoreSelfTest();
+      restoreStatus.className = 'ok';
+      restoreStatus.textContent = `Passed in ${(r.ms / 1000).toFixed(1)} s: a test copy was rolled back and deleted.`;
+    } catch (e) {
+      restoreStatus.className = 'error';
+      restoreStatus.textContent = `Failed: ${errorText(e)}`;
+    } finally {
+      restoreTest.disabled = false;
+    }
+  } }, 'Test restore');
+
   show(
     h('header', { class: 'bar' }, h('button', { type: 'button', onclick: () => void homeScreen() }, '‹ Back'), h('h1', {}, 'Settings')),
     form,
     secret ? pairingPanel(secret) : null,
+    h(
+      'section',
+      { class: 'card' },
+      h('h2', {}, 'Backups'),
+      h('p', { class: 'note' }, 'Before a database upgrade, your server keeps a restore point so the upgrade can be undone. This checks that restoring works on your Cloudflare account. It uses a throwaway test copy; your reviews and cards are not touched.'),
+      restoreTest,
+      restoreStatus,
+    ),
     h('section', { class: 'card' }, h('h2', {}, 'This device'), unpair, h('p', { class: 'note' }, `Rematch ${APP_VERSION}`)),
   );
   try {

@@ -64,7 +64,7 @@ Specced 2026-12-10 at the owner's request; not started. Practice runs on puzzles
 
 | ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
-| V.0 | Before the first migration since v1: the fixture-DB upgrade test (U.2), and **[Owner]** a real `POST /api/admin/restore` on Cloudflare | — | CI upgrades a v1 fixture DB; restore seen working once | todo |
+| V.0 | Before the first migration since v1: the fixture-DB upgrade test (U.2), and a restore proven on Cloudflare | — | CI upgrades a v1 fixture DB; restore seen working once | built 2026-12-11 (on branch): U.2 done; restore self-test (`POST /api/admin/restore-selftest`, Settings → Backups → **Test restore**) rolls back a throwaway object, never the owner's. **[Owner]** to run it once on the deployed instance |
 | V.1 | Migration v2 (`practice_attempts`, `drill_results`); `GET`/`POST /api/practice` (pool, today's-due exclusion, order, level-3 filter), `POST`/`GET /api/drills`; practice settings (`blindfoldShowSec`, `blindfoldMaxPieces`, `blindfoldMaxMoves`) | V.0 | Tests: pool and order on fixture puzzles, due-today excluded, resends are no-ops, FSRS state and due queue unchanged by practice | todo |
 | V.2 | Notation input: SAN parsing (pure, tested: lenient forms, ambiguity, promotion, castling, refusals) and the keypad; level 1 screen with move list; Practice card on Home | V.1 | 1471858 solved by typing `Qxf8+`, `Rc8+`, `Rxd8#` in Chromium; ambiguous and illegal input refused without a miss | todo |
 | V.3 | Level 2, text replies: frozen board, moves as text, peek, reveal on a miss, playback on a solve | V.2 | 1471858 solvable with the board never moving; a miss shows the real position | todo |
@@ -90,7 +90,7 @@ Required before anyone other than the owner deploys.
 | ID | Task | Status |
 |---|---|---|
 | U.1 | `APP_VERSION` baked in at build; `/api/version` reports `{appVersion, minProtocol, maxProtocol}` | done (2.2): root `package.json` `version` (0.1.0) is baked into the Worker and the PWA; the `APP_VERSION` var is gone |
-| U.2 | Fixture DO database per release + CI that upgrades from every prior fixture (§11.6) | todo |
+| U.2 | Fixture DO database per release + CI that upgrades from every prior fixture (§11.6) | done 2026-12-11: `pnpm fixture:db` → `fixtures/db/v<version>.json`; `worker/test/upgrade.test.ts` (first fixture: v0.1.0, schema v1) |
 | U.3 | `.github/workflows/upstream-update.yml` (weekly, release tags only, optional `AUTO_MERGE`) | todo |
 | U.4 | Daily upstream-release check via DO alarm + PWA banner | todo |
 | U.5 | Deploy button works end to end on a fresh Cloudflare account; README `OWNER` placeholder filled | todo |

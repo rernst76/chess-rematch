@@ -16,6 +16,11 @@ Written 2026-12-10. Over this session and the one before it: 2.3, 2.4, 2.7, 3.1,
 - **Mate counts are puzzle length, not a motif** (`packages/shared/src/themes.ts` `isMateCount`, `themeKind`): Lichess `mateIn1`…`mateIn5` and Chess.com `MateIn2`, `MateIn3Plus` get `kind: 'puzzle'`, so the dashboard folds them under "Puzzle length and evaluation", and the card back leaves them off. Lichess's plain "Checkmate" shows on the card back unless a named mate pattern ("Back rank mate", "Smothered mate") is there.
 - **Grading scales with the moves to find** (`pwa/src/player.ts` `solverMoves`, `cutoffs`, `grade`): cutoffs = one-move time + (moves − 1) × per-move time. New settings `easyPerMoveSec` (2) and `hardPerMoveSec` (5), 0–600, easy ≤ hard, stored as `_meta` `setting_easy_per_move_sec` / `setting_hard_per_move_sec`, sent in `/api/due`. A queue without them (older Worker) falls back to the defaults. Settings screen has the two fields. Not looked at in a browser.
 
+## V.0 built (on the branch)
+
+- **U.2:** `pnpm fixture:db` makes `fixtures/db/v<version>.json` through `wrangler dev`; `worker/test/upgrade.test.ts` upgrades every fixture to the current schema and checks nothing changed. First fixture: v0.1.0 (schema v1). Planting a migration that changes a card's due date makes it fail, as it should. **Bump the version for the release that adds migration v2 (0.2.0) and run `pnpm fixture:db` then**; the test insists on a fixture for the current version.
+- **Restore self-test:** `POST /api/admin/restore-selftest`, button in Settings → Backups. It rolls back a throwaway DO, never the owner's (spec §11.2). Locally it fails at `restore` (no PITR), which is expected. **The owner runs it once on the deployed instance**; V.1 waits for a pass.
+
 ## Specced, not started: Phase V (visualisation and notation practice)
 
 - Spec §6.5, plan "Phase V". The owner asked for it after the brainstorm; first goal is levels 1 (type moves in notation) and 2 (opponent moves as text only, board frozen).

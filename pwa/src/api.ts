@@ -163,6 +163,8 @@ export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, in
     review: (r: ReviewInput) => call<ReviewResult>('/api/review', { method: 'POST', body: JSON.stringify(r) }),
     settings: () => call<Settings>('/api/settings'),
     saveSettings: (patch: Partial<Settings>) => call<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),
+    /** Rolls back a throwaway copy, never your data (plan V.0). Resolves when it passed; a failure throws with the reason. */
+    restoreSelfTest: () => call<{ ok: true; ms: number }>('/api/admin/restore-selftest', { method: 'POST' }),
   };
 }
 

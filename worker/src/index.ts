@@ -1,4 +1,5 @@
 import { STATS_DEFAULTS, STATS_LIMITS } from './stats.ts';
+import { restoreSelfTest } from './selftest.ts';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { CAPTURE_CONFIG, MAX_CAPTURE_PROTOCOL, MIN_CAPTURE_PROTOCOL } from './capture-config.ts';
 import { bearerToken } from './pairing.ts';
@@ -92,6 +93,13 @@ app.post('/api/admin/restore', async (c) => {
   const result = await trainerFor(c.env).restoreBeforeMigration(target);
   if (!result.ok) return c.json({ error: result.error, message: result.message }, result.error === 'no_bookmark' ? 404 : 500);
   return c.json({ undoBookmark: result.undoBookmark });
+});
+
+// Proves a migration rollback works on this account, on a throwaway object (plan V.0). The owner's data is never touched.
+app.post('/api/admin/restore-selftest', async (c) => {
+  const name = `selftest-restore-${crypto.randomUUID()}`;
+  const result = await restoreSelfTest({ object: trainerFor(c.env, name), reopen: () => trainerFor(c.env, name) });
+  return c.json(result, result.ok ? 200 : 500, NO_STORE);
 });
 
 // ---- Everything else under /api: paired and migrated ----------------------

@@ -268,4 +268,25 @@ export class Trainer extends DurableObject<Env> {
     setTimeout(() => this.ctx.abort('restoring pre-migration bookmark'), 0);
     return { ok: true, undoBookmark };
   }
+
+  // ---- Restore self-test (plan V.0, spec §11.2) ----
+  // Used only on a throwaway object (`restoreSelfTest` in selftest.ts), never on the owner's.
+
+  /** Leaves a marker the restore should take away; says whether a pre-v1 bookmark exists to restore to. */
+  selftestMark(marker: string): { schemaVersion: number | null; hasBookmark: boolean } {
+    writeMeta(this.ctx.storage.sql, SELFTEST_MARKER_KEY, marker);
+    return { schemaVersion: this.migration.version, hasBookmark: readMeta(this.ctx.storage.sql, bookmarkKey(1)) !== null };
+  }
+
+  selftestRead(): { schemaVersion: number | null; marker: string | null } {
+    return { schemaVersion: this.migration.version, marker: readMeta(this.ctx.storage.sql, SELFTEST_MARKER_KEY) };
+  }
+
+  /** Deletes everything this throwaway object holds, alarm included. */
+  async selftestCleanup(): Promise<void> {
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
 }
+
+const SELFTEST_MARKER_KEY = 'selftest_marker';
