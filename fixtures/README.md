@@ -11,6 +11,7 @@ Real Chess.com payloads used by tests. Rules (see `CLAUDE.md`):
 | `puzzles/{id}.json` | `{ _source, puzzle }`: the signed-in puzzle page's `puzzle: {...}` object (spec §4.4) |
 | `runs/{shortUuid}.json` | `{ _source, listEntry, challengeUuid, view }`: one run's entry from the run list, its long UUID, and its `challenge/view` response (§4.1, §4.2) |
 | `stats/*.json` | `{ _source, response }`: a full `GetPuzzlesStats` response (§4.1) |
+| `db/v{version}.json` | `{ appVersion, schemaVersion, generatedAt, export, due, stats }`: a release's database, built from the fixtures above by `pnpm fixture:db` (spec §11.6). Generated, not edited by hand; one per release, never changed after the release |
 
 | Fixture | Notes |
 |---|---|

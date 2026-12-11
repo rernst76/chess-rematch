@@ -34,6 +34,7 @@ pnpm dev           # wrangler dev (builds the PWA first)
 pnpm build:pwa     # PWA → pwa/dist/ (wrangler deploy and dev run this for you)
 pnpm cf-typegen    # regenerate worker/worker-configuration.d.ts after changing wrangler.jsonc
 pnpm build:ext     # extension → extension/dist/ (chrome://extensions → Load unpacked)
+pnpm fixture:db    # this release's database → fixtures/db/v<version>.json (spec §11.6); once per version bump
 ```
 
 
