@@ -26,6 +26,9 @@ button:disabled { opacity: .5; cursor: default; }
 label { display: block; font-weight: 600; margin: .5rem 0 1rem; }
 input { display: block; width: 100%; margin-top: .35rem; font: inherit; padding: .6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+/* Play again beside Next once a puzzle is over. */
+.actions { display: grid; grid-template-columns: 1fr 2fr; gap: .5rem; }
+.actions button { padding: .8rem; }
 .qr { background: #fff; border-radius: 8px; padding: .5rem; width: min(16rem, 100%); margin: .5rem auto 1rem; }
 .qr svg { display: block; width: 100%; height: auto; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }

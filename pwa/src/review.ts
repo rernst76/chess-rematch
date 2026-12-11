@@ -223,6 +223,8 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
   let startedAt = 0;
   /** The review records the first attempt only; later attempts are practice. */
   let firstAttempt = true;
+  /** Whether the graded first attempt solved it; a replay doesn't change the grade. */
+  let solvedFirstTry = false;
   /** The first attempt's wrong move, for the card back; `engineEval` once the engine has rated it. */
   let firstWrong: { ply: number; uci: string; engineEval: string | null } | null = null;
   /** Bumped on each attempt, so a late engine result for an earlier miss is dropped. */
@@ -337,12 +339,17 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
         if (outcome.reply) await reply(outcome.reply);
         if (!live()) return;
         cg.setAutoShapes([]);
+        // Replaying a solved card is practice: only the first attempt is graded.
+        const actions = h('div', { class: 'actions' }, replayButton('Play again', ''), nextButton('Next', true));
         if (firstAttempt) {
+          firstAttempt = false;
+          solvedFirstTry = true;
           const { solveMs, rating } = record(solvedAt, true, null);
           const how = outcome.alternative ? 'Solved: a different mate than the stored one, which counts.' : 'Solved.';
-          fill(status, h('p', { class: 'ok' }, `${how} ${(solveMs / 1000).toFixed(1)} s · ${GRADE_NAMES[rating]}.`), saveNote, nextButton('Next', true), back());
+          fill(status, h('p', { class: 'ok' }, `${how} ${(solveMs / 1000).toFixed(1)} s · ${GRADE_NAMES[rating]}.`), saveNote, actions, back());
         } else {
-          fill(status, h('p', { class: 'ok' }, 'Got it. This one still counts as a miss, so it comes back soon.'), saveNote, nextButton('Next', true), back());
+          const note = solvedFirstTry ? 'Solved again.' : 'Got it. This one still counts as a miss, so it comes back soon.';
+          fill(status, h('p', { class: 'ok' }, note), saveNote, actions, back());
         }
         return;
       case 'wrong': {
@@ -357,11 +364,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
         cg.set({ fen: player.chess.fen(), ...checkOf(player.chess) });
         const shapes: DrawShape[] = [{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }];
         cg.setAutoShapes(shapes);
-        const again = h('button', { type: 'button', class: 'primary', onclick: () => {
-          if (again.disabled) return;
-          again.disabled = true;
-          void restart();
-        } }, 'Try again');
+        const again = replayButton('Try again', 'primary');
         const why = h('div', { class: 'why' });
         fill(status, h('p', { class: 'error' }, 'Not that one. Play it again from the start.'), why, saveNote, again);
         void explainMiss(why, player.chess.fen(), outcome.uci, outcome.expectedUci, firstWrong?.uci === outcome.uci && firstWrong.ply === ply);
@@ -421,6 +424,16 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     const wrong = parseUci(e.line[0]!.uci);
     cg.setAutoShapes([{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }]);
     button.disabled = false;
+  }
+
+  /** Starts the card over from the setup move: after a miss, or to play a solved card again. */
+  function replayButton(label: string, cls: string) {
+    const btn = h('button', { type: 'button', class: cls, onclick: () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      void restart();
+    } }, label);
+    return btn;
   }
 
   async function restart() {
