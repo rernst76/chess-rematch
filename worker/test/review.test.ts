@@ -70,7 +70,7 @@ describe('due queue', () => {
       const q = queue(sql);
       expect(q).toMatchObject({ now: '2026-12-09T15:00:00Z', dayStart: '2026-12-09T00:00:00Z', newCardsPerDay: DEFAULT_SETTINGS.newCardsPerDay, easyUnderSec: 5, hardOverSec: 15, easyPerMoveSec: 2, hardPerMoveSec: 5, newIntroducedToday: 0 });
       // Cards without a puzzle page can't be played yet, so they're left out.
-      expect(q.counts).toEqual({ review: 0, new: 2 });
+      expect(q.counts).toEqual({ review: 0, new: 2, ahead: 0 });
       expect(q.cards.map((c) => c.puzzleId)).toEqual([1471858, 5117752]);
       expect(q.cards[0]).toEqual({
         puzzleId: 1471858,
@@ -100,12 +100,13 @@ describe('due queue', () => {
   it('caps new cards per local day; reviewed cards come back when due', async () => {
     await withSql('due-cap', (sql, storage) => {
       seedBoth(storage);
-      writeSettings(sql, { newCardsPerDay: 1 });
+      // No looking ahead here: this checks what's due now (learn ahead has its own test).
+      writeSettings(sql, { newCardsPerDay: 1, learnAheadMin: 0 });
       expect(queue(sql).cards.map((c) => c.puzzleId)).toEqual([1471858]);
 
       expect(storage.transactionSync(() => recordReview(sql, review(1471858, '2026-12-09T14:55:00Z', 3)))).toMatchObject({ ok: true, applied: true });
       const after = queue(sql);
-      expect(after).toMatchObject({ newIntroducedToday: 1, counts: { review: 0, new: 0 }, cards: [] });
+      expect(after).toMatchObject({ newIntroducedToday: 1, counts: { review: 0, new: 0, ahead: 0 }, cards: [] });
       // The reviewed card is in a learning step; the queue says when to look again.
       expect(Date.parse(after.nextDueAt!)).toBeGreaterThan(NOW.getTime());
 
@@ -115,6 +116,37 @@ describe('due queue', () => {
 
       // Next local day: a new allowance.
       expect(queue(sql, new Date('2026-12-10T15:00:00Z')).cards.map((c) => c.puzzleId)).toEqual([1471858, 5117752]);
+    });
+  });
+
+  it('with nothing due, looks ahead: cards due within learnAheadMin come early, soonest first', async () => {
+    await withSql('due-ahead', (sql, storage) => {
+      seedBoth(storage);
+      writeSettings(sql, { newCardsPerDay: 2 });
+      // Both new cards reviewed at 14:59: a miss (Again, back in 1 min) and a Good (back in 10 min).
+      storage.transactionSync(() => recordReview(sql, review(5117752, '2026-12-09T14:59:00Z', 1)));
+      storage.transactionSync(() => recordReview(sql, review(1471858, '2026-12-09T14:59:00Z', 3)));
+      const due = (now: Date) => queue(sql, now);
+
+      // 14:59:30: nothing is due, so both come early, the miss first; nothing else is scheduled.
+      const q = due(new Date('2026-12-09T14:59:30Z'));
+      expect(q).toMatchObject({ learnAheadMin: 20, counts: { review: 0, new: 0, ahead: 2 }, nextDueAt: null });
+      expect(q.cards.map((c) => [c.puzzleId, c.state])).toEqual([[5117752, 'Learning'], [1471858, 'Learning']]);
+
+      // 15:00:30: the miss is due now, so only it is listed; the other is the next due, not looked ahead.
+      const now = due(new Date('2026-12-09T15:00:30Z'));
+      expect(now).toMatchObject({ counts: { review: 1, new: 0, ahead: 0 }, nextDueAt: '2026-12-09T15:09:00Z' });
+      expect(now.cards.map((c) => c.puzzleId)).toEqual([5117752]);
+
+      // A short window only reaches the miss; 0 turns looking ahead off.
+      writeSettings(sql, { learnAheadMin: 5 });
+      expect(due(new Date('2026-12-09T14:59:30Z'))).toMatchObject({ counts: { ahead: 1 }, nextDueAt: '2026-12-09T15:09:00Z' });
+      writeSettings(sql, { learnAheadMin: 0 });
+      expect(due(new Date('2026-12-09T14:59:30Z'))).toMatchObject({ counts: { ahead: 0 }, cards: [], nextDueAt: '2026-12-09T15:00:00Z' });
+
+      // An early review counts: Good on the miss's step moves it on from when it was actually done.
+      writeSettings(sql, { learnAheadMin: 20 });
+      expect(storage.transactionSync(() => recordReview(sql, review(5117752, '2026-12-09T14:59:40Z', 3)))).toMatchObject({ ok: true, applied: true });
     });
   });
 
@@ -240,6 +272,7 @@ describe('settings', () => {
         blindfoldShowSec: 10,
         blindfoldMaxPieces: 12,
         blindfoldMaxMoves: 3,
+        learnAheadMin: 20,
       });
       expect(writeSettings(sql, { newCardsPerDay: 25 })).toEqual({ ...DEFAULT_SETTINGS, newCardsPerDay: 25 });
       expect(writeSettings(sql, { easyUnderSec: 3, hardOverSec: 20 })).toEqual({ ...DEFAULT_SETTINGS, newCardsPerDay: 25, easyUnderSec: 3, hardOverSec: 20 });

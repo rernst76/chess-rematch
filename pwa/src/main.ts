@@ -222,6 +222,7 @@ async function homeScreen() {
         h('h2', {}, 'Today'),
         h('p', { class: 'big' }, `${q.counts.review + q.counts.new}`),
         h('p', {}, `${q.counts.review} review${q.counts.review === 1 ? '' : 's'} due, ${q.counts.new} new (${q.newIntroducedToday} of ${q.newCardsPerDay} new started today).`),
+        q.counts.ahead ? h('p', { class: 'note' }, `${q.counts.ahead} card${q.counts.ahead === 1 ? ' comes' : 's come'} back within ${q.learnAheadMin ?? 20} min; Start review shows ${q.counts.ahead === 1 ? 'it' : 'them'} now.`) : null,
         q.nextDueAt ? h('p', { class: 'note' }, `Next card due ${when(q.nextDueAt)}.`) : null,
         h('button', {
           type: 'button',
@@ -262,12 +263,14 @@ async function settingsScreen() {
   const hard = h('input', { type: 'number', min: '1', max: '600', step: '1', inputMode: 'numeric' });
   const easyPerMove = h('input', { type: 'number', min: '0', max: '600', step: '1', inputMode: 'numeric' });
   const hardPerMove = h('input', { type: 'number', min: '0', max: '600', step: '1', inputMode: 'numeric' });
+  const learnAhead = h('input', { type: 'number', min: '0', max: '120', step: '1', inputMode: 'numeric' });
   const showSettings = (s: Settings) => {
     perDay.value = String(s.newCardsPerDay);
     easy.value = String(s.easyUnderSec);
     hard.value = String(s.hardOverSec);
     easyPerMove.value = String(s.easyPerMoveSec);
     hardPerMove.value = String(s.hardPerMoveSec);
+    learnAhead.value = String(s.learnAheadMin);
   };
   const save = h('button', { type: 'submit' }, 'Save');
   const form = h(
@@ -279,9 +282,11 @@ async function settingsScreen() {
       const t = Number(hard.value);
       const ep = Number(easyPerMove.value);
       const hp = Number(hardPerMove.value);
+      const la = Number(learnAhead.value);
       const secs = (x: number, min: number) => Number.isInteger(x) && x >= min && x <= 600;
       const problem =
         !Number.isInteger(n) || n < 0 || n > 1000 ? 'New cards per day: enter a whole number from 0 to 1000.'
+        : !Number.isInteger(la) || la < 0 || la > 120 ? 'Look ahead: enter whole minutes from 0 to 120.'
         : !secs(e, 1) || !secs(t, 1) ? 'One-move times: enter whole seconds from 1 to 600.'
         : !secs(ep, 0) || !secs(hp, 0) ? 'Per-move times: enter whole seconds from 0 to 600.'
         : e > t ? 'The Easy time must not be more than the Hard time.'
@@ -293,7 +298,7 @@ async function settingsScreen() {
         return;
       }
       try {
-        showSettings(await api.saveSettings({ newCardsPerDay: n, easyUnderSec: e, hardOverSec: t, easyPerMoveSec: ep, hardPerMoveSec: hp }));
+        showSettings(await api.saveSettings({ newCardsPerDay: n, learnAheadMin: la, easyUnderSec: e, hardOverSec: t, easyPerMoveSec: ep, hardPerMoveSec: hp }));
         status.className = 'ok';
         status.textContent = 'Saved.';
       } catch (e) {
@@ -304,6 +309,8 @@ async function settingsScreen() {
     h('h2', {}, 'Reviews'),
     h('label', {}, 'New cards per day', perDay),
     h('p', { class: 'note' }, 'Missed puzzles you have never reviewed are introduced at most this many per day (your local day).'),
+    h('label', {}, 'Look ahead (minutes)', learnAhead),
+    h('p', { class: 'note' }, 'When nothing is left, cards due back within this many minutes (after a miss, say) are shown early instead of ending the session. 0 turns it off.'),
     h('h2', {}, 'Grading'),
     h('label', {}, 'Easy if solved in under (seconds, one move)', easy),
     h('label', {}, 'Hard if solved in over (seconds, one move)', hard),

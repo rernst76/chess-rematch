@@ -106,7 +106,10 @@ export interface DueQueue {
   easyPerMoveSec: number;
   hardPerMoveSec: number;
   newIntroducedToday: number;
-  counts: { review: number; new: number };
+  /** Minutes looked ahead when nothing is due (missing from an older Worker). */
+  learnAheadMin?: number;
+  /** `ahead`: cards due within `learnAheadMin`, queued only when nothing is due now (missing from an older Worker). */
+  counts: { review: number; new: number; ahead?: number };
   cards: DueCard[];
   nextDueAt: string | null;
 }
@@ -125,6 +128,8 @@ export interface Settings {
   blindfoldShowSec: number;
   blindfoldMaxPieces: number;
   blindfoldMaxMoves: number;
+  /** When nothing is due, cards due within this many minutes are shown early; 0 turns it off. */
+  learnAheadMin: number;
 }
 
 /** A miss rate (`GET /api/stats`, `worker/src/stats.ts`). */

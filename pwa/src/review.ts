@@ -57,6 +57,12 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
   let cards: DueCard[] = [];
   let index = 0;
   let done = 0;
+  /** Cards shown in earlier batches of this session, so the count runs on ("11 of 15"). */
+  let shownBefore = 0;
+  /** Puzzles already shown this session, to say when a batch brings them back. */
+  const seen = new Set<number>();
+  /** Said above the first card of a later batch. */
+  let batchNote: string | null = null;
   /** Cards that can't be played: they stay due, so leave them out of later batches. */
   const skipped = new Set<number>();
   const session: Session = { board: null, saving: Promise.resolve(), unsaved: [], thresholds: DEFAULT_THRESHOLDS, engine: startEngine() };
@@ -115,8 +121,20 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
         easyPerMoveSec: q.easyPerMoveSec ?? DEFAULT_THRESHOLDS.easyPerMoveSec,
         hardPerMoveSec: q.hardPerMoveSec ?? DEFAULT_THRESHOLDS.hardPerMoveSec,
       };
+      shownBefore += index;
       cards = q.cards.filter((c) => !skipped.has(c.puzzleId));
       index = 0;
+      batchNote = null;
+      if (shownBefore > 0 && cards.length > 0) {
+        const back = cards.filter((c) => seen.has(c.puzzleId)).length;
+        const n = cards.length;
+        // Cards looked ahead were due in a few minutes: say so, since they're shown before their time.
+        const early = (q.counts.ahead ?? 0) > 0 ? ' (a few minutes early)' : '';
+        batchNote =
+          back === n
+            ? `Second look at ${n === 1 ? 'a card' : `${n} cards`} from earlier${early}.`
+            : `${n} more card${n === 1 ? ' is' : 's are'} due${early}.`;
+      }
       if (cards.length === 0) finished(q.nextDueAt);
       return cards.length > 0;
     } catch (e) {
@@ -148,8 +166,10 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
   async function next() {
     if (index >= cards.length && !(await load())) return;
     const card = cards[index++]!;
+    seen.add(card.puzzleId);
     dropBoard();
-    playCard(ctx, session, card, `${index} of ${cards.length}`, (reviewed) => {
+    const note = index === 1 ? batchNote : null;
+    playCard(ctx, session, card, `${shownBefore + index} of ${shownBefore + cards.length}`, note, (reviewed) => {
       if (reviewed) {
         done++;
       } else {
@@ -163,7 +183,7 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
 }
 
 /** `onNext(reviewed)`: false when the card was skipped without a review. Called at most once. */
-function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress: string, onNext: (reviewed: boolean) => void) {
+function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress: string, note: string | null, onNext: (reviewed: boolean) => void) {
   const { puzzle } = card;
   /** A button that moves on once, however often it's tapped. */
   const nextButton = (label: string, reviewed: boolean) => {
@@ -199,6 +219,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
       h('button', { type: 'button', onclick: ctx.home }, '‹ Home'),
       h('span', { class: 'note' }, `${progress}${card.isNew ? ' · new' : ''}${puzzle.rating ? ` · ${puzzle.rating}` : ''}`),
     ),
+    note ? h('p', { class: 'note batch-note' }, note) : null,
     prompt,
     h('div', { class: 'board-wrap' }, boardEl, promo),
     status,

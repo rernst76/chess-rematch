@@ -23,6 +23,7 @@ export const HARD_PER_MOVE_SEC_KEY = 'setting_hard_per_move_sec';
 export const BLINDFOLD_SHOW_SEC_KEY = 'setting_blindfold_show_sec';
 export const BLINDFOLD_MAX_PIECES_KEY = 'setting_blindfold_max_pieces';
 export const BLINDFOLD_MAX_MOVES_KEY = 'setting_blindfold_max_moves';
+export const LEARN_AHEAD_MIN_KEY = 'setting_learn_ahead_min';
 export const DEFAULT_SETTINGS: Settings = {
   newCardsPerDay: 10,
   easyUnderSec: 5,
@@ -32,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   blindfoldShowSec: 10,
   blindfoldMaxPieces: 12,
   blindfoldMaxMoves: 3,
+  learnAheadMin: 20,
 };
 export const MAX_NEW_CARDS_PER_DAY = 1000;
 /** Upper bound for the grading thresholds, in seconds. */
@@ -54,6 +56,8 @@ export interface Settings {
   blindfoldMaxPieces: number;
   /** …and at most this many solver moves. */
   blindfoldMaxMoves: number;
+  /** When nothing is due, cards due within this many minutes are shown early (spec §6.3); 0 turns it off. */
+  learnAheadMin: number;
 }
 
 /** Pairs that must stay in order (easy ≤ hard), so the cutoffs are ordered for any puzzle length. */
@@ -71,6 +75,7 @@ const SETTINGS: { [K in keyof Settings]: { key: string; min: number; max: number
   blindfoldShowSec: { key: BLINDFOLD_SHOW_SEC_KEY, min: 1, max: 120 },
   blindfoldMaxPieces: { key: BLINDFOLD_MAX_PIECES_KEY, min: 3, max: 32 },
   blindfoldMaxMoves: { key: BLINDFOLD_MAX_MOVES_KEY, min: 1, max: 10 },
+  learnAheadMin: { key: LEARN_AHEAD_MIN_KEY, min: 0, max: 120 },
 };
 const SETTING_NAMES = Object.keys(SETTINGS) as (keyof Settings)[];
 
@@ -205,9 +210,14 @@ export interface DueQueue {
   hardPerMoveSec: number;
   /** New cards first reviewed in the review app since local midnight. */
   newIntroducedToday: number;
-  /** Totals before `limit`: reviews due now, and new cards still allowed today. */
-  counts: { review: number; new: number };
-  /** Reviews due now (oldest due first), then today's new cards (oldest first). */
+  /** Minutes looked ahead when nothing is due now (setting `learnAheadMin`). */
+  learnAheadMin: number;
+  /**
+   * Totals before `limit`: reviews due now, new cards still allowed today, and (only when both
+   * are 0) cards due within `learnAheadMin` minutes, which are then the queue.
+   */
+  counts: { review: number; new: number; ahead: number };
+  /** Reviews due now (oldest due first), then today's new cards (oldest first); or, when there are none, cards due within `learnAheadMin` (soonest first). */
   cards: DueCard[];
   /** When the next card not in this queue falls due (e.g. a learning step), if any. */
   nextDueAt: string | null;
@@ -294,7 +304,7 @@ function newIntroducedSince(sql: SqlStorage, dayStart: string): number {
 export function dueQueue(sql: SqlStorage, opts: { now: Date; timeZone: string; limit: number }): DueQueue {
   const now = isoSeconds(opts.now);
   const dayStart = isoSeconds(localDayStart(opts.now.getTime(), opts.timeZone));
-  const { newCardsPerDay, easyUnderSec, hardOverSec, easyPerMoveSec, hardPerMoveSec } = readSettings(sql);
+  const { newCardsPerDay, easyUnderSec, hardOverSec, easyPerMoveSec, hardPerMoveSec, learnAheadMin } = readSettings(sql);
   const newIntroducedToday = newIntroducedSince(sql, dayStart);
   const newAllowed = Math.max(0, newCardsPerDay - newIntroducedToday);
 
@@ -306,10 +316,22 @@ export function dueQueue(sql: SqlStorage, opts: { now: Date; timeZone: string; l
   const newLimit = Math.min(newCount, opts.limit - reviews.length);
   const fresh = newLimit > 0 ? sql.exec<CardRow>(`${SELECT_CARD} ${PLAYABLE} AND ${IS_NEW} AND c.due <= ? ORDER BY c.due, c.puzzle_id LIMIT ?`, now, newLimit).toArray() : [];
 
-  // Next card due later: a non-new card due after now, or (if today's new allowance isn't used up) a new one.
+  // Learn ahead (spec §6.3): with nothing due now, cards due in the next few minutes (a learning
+  // step after a miss, usually) are shown early, so a session doesn't end just before they come back.
+  // Never new cards: they're due as soon as they exist, so none is "ahead".
+  let ahead: CardRow[] = [];
+  let aheadCount = 0;
+  let horizon = now;
+  if (reviews.length === 0 && fresh.length === 0 && learnAheadMin > 0) {
+    horizon = isoSeconds(new Date(opts.now.getTime() + learnAheadMin * 60_000));
+    aheadCount = sql.exec<{ n: number }>(`SELECT count(*) AS n ${PLAYABLE} AND NOT ${IS_NEW} AND c.due <= ?`, horizon).one().n;
+    ahead = sql.exec<CardRow>(`${SELECT_CARD} ${PLAYABLE} AND NOT ${IS_NEW} AND c.due <= ? ORDER BY c.due, c.puzzle_id LIMIT ?`, horizon, opts.limit).toArray();
+  }
+
+  // Next card due later: a non-new card due after the queue's horizon, or (if today's new allowance isn't used up) a new one.
   const nextDueAt =
     sql
-      .exec<{ t: string | null }>(`SELECT min(c.due) AS t ${PLAYABLE} AND c.due > ? AND (NOT ${IS_NEW} OR ?)`, now, newAllowed > newAvailable ? 1 : 0)
+      .exec<{ t: string | null }>(`SELECT min(c.due) AS t ${PLAYABLE} AND c.due > ? AND (NOT ${IS_NEW} OR ?)`, horizon, newAllowed > newAvailable ? 1 : 0)
       .one().t ?? null;
 
   return {
@@ -322,8 +344,9 @@ export function dueQueue(sql: SqlStorage, opts: { now: Date; timeZone: string; l
     easyPerMoveSec,
     hardPerMoveSec,
     newIntroducedToday,
-    counts: { review: reviewCount, new: newCount },
-    cards: [...reviews, ...fresh].map(toDueCard),
+    learnAheadMin,
+    counts: { review: reviewCount, new: newCount, ahead: aheadCount },
+    cards: [...reviews, ...fresh, ...ahead].map(toDueCard),
     nextDueAt,
   };
 }
