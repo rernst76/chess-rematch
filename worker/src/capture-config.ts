@@ -1,4 +1,4 @@
-import { CAPTURE_PROTOCOL, type CaptureConfig } from '@rematch/shared';
+import { CAPTURE_PROTOCOL, DEFAULT_CHALLENGE_REGEX, type CaptureConfig } from '@rematch/shared';
 
 /** Capture protocols this Worker accepts at /api/ingest (spec §11.4). */
 export const MIN_CAPTURE_PROTOCOL = 1;
@@ -39,4 +39,6 @@ export const CAPTURE_CONFIG: CaptureConfig = {
     url: `${ORIGIN}/puzzles/problem/{id}`,
     puzzleObjRegex: String.raw`puzzle: (\{.*?\}),\s*\w+:`,
   },
+  // Sent so a false alarm (a new marker on ordinary pages) can be fixed with a Worker deploy, no extension rebuild.
+  challengeRegex: DEFAULT_CHALLENGE_REGEX,
 };

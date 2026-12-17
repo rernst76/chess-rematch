@@ -46,7 +46,20 @@ export interface CaptureConfig {
   view: { url: string };
   /** Signed-in puzzle page → `puzzle: {...}` object (§4.4). Parse the match with JSON.parse. */
   puzzlePage: { url: string; puzzleObjRegex: string };
+  /**
+   * Marks a Cloudflare challenge page in any chess.com response (§6.1 step 7), case-insensitive.
+   * Optional: an older Worker omits it and the extension uses `DEFAULT_CHALLENGE_REGEX`.
+   */
+  challengeRegex?: string;
 }
+
+/**
+ * A Cloudflare challenge ("Just a moment...") page, not an ordinary page. Ordinary pages can carry
+ * Cloudflare's bot-detection script, `/cdn-cgi/challenge-platform/scripts/jsd/main.js`, so the bare
+ * word `challenge-platform` isn't a challenge; the interstitial has `_cf_chl_opt`, `cf-chl-` element
+ * ids, its title, or the `/cdn-cgi/challenge-platform/h/` orchestrator.
+ */
+export const DEFAULT_CHALLENGE_REGEX = String.raw`<title>\s*Just a moment|_cf_chl_opt|cf-chl-|/cdn-cgi/challenge-platform/h/`;
 
 /**
  * Fill `{name}` placeholders; throws on a placeholder with no value. Values

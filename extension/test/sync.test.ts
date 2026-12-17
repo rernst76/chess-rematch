@@ -142,9 +142,17 @@ describe('stops and reports', () => {
     expect(result.problem).toMatchObject({ kind: 'breakage', step: 'identity', status: 200, snippet: '<html>Log in</html>' });
   });
 
-  it('a Cloudflare challenge page is breakage, even with a 403', async () => {
+  it('a Cloudflare challenge page is breakage, even with a 403, and says what matched', async () => {
     const { result } = await run({ chess: (url) => (url.includes('GetPuzzlesStats') ? html('<title>Just a moment...</title>', 403) : undefined) });
-    expect(result.problem).toMatchObject({ kind: 'breakage', step: 'run list', status: 403, message: /challenge/ });
+    expect(result.problem).toMatchObject({ kind: 'breakage', step: 'run list', status: 403, message: /challenge page \(matched "<title>Just a moment"/ });
+  });
+
+  it('Cloudflare\'s bot-detection script on an ordinary page is not a challenge', async () => {
+    // Cloudflare injects this into ordinary pages; it once stopped capture at identity (2026-12-16).
+    const jsd = "<script>(function(){window.__CF$cv$params={r:'x',t:'y'};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);})();</script>";
+    const { result } = await run({ chess: (url) => (url.endsWith('/home') ? html(homePage().replace('</html>', `${jsd}</html>`)) : undefined) });
+    expect(result.problem).toBeNull();
+    expect(result.runsIngested).toEqual(['etVUz', '3EMh8i']);
   });
 
   it('429 or 403 backs off, keeping runs already sent', async () => {

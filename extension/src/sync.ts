@@ -6,7 +6,7 @@
  * breakage, and forwards raw responses. URLs and regexes come from the
  * Worker's `/api/capture-config`; all parsing happens in the Worker.
  */
-import { CAPTURE_PROTOCOL, fillTemplate, type CaptureConfig } from '@rematch/shared/capture';
+import { CAPTURE_PROTOCOL, DEFAULT_CHALLENGE_REGEX, fillTemplate, type CaptureConfig } from '@rematch/shared/capture';
 
 export interface Settings {
   /** Origin of the owner's Worker, e.g. `https://rematch.example.workers.dev`. */
@@ -84,7 +84,6 @@ export interface SyncResult {
 
 const PUZZLE_BATCH = 20;
 const SNIPPET_CHARS = 2000;
-const CHALLENGE_PAGE = /cf-chl|challenge-platform|Just a moment\.\.\./i;
 
 class Stop extends Error {
   constructor(readonly problem: Problem) {
@@ -163,6 +162,8 @@ interface RunEntry {
 
 class Run {
   private config!: CaptureConfig;
+  /** From the config (`challengeRegex`), else the built-in one. */
+  private challenge = new RegExp(DEFAULT_CHALLENGE_REGEX, 'i');
   private lastChessRequest = -Infinity;
 
   constructor(
@@ -236,7 +237,13 @@ class Run {
       throw breakage(step, url, null, `request failed: ${String(e)}`);
     }
     const text = await res.text();
-    if (CHALLENGE_PAGE.test(text)) throw breakage(step, url, res.status, 'got a Cloudflare challenge page', text);
+    const challenge = this.challenge.exec(text);
+    if (challenge) {
+      // Say what matched, with a little context: it may be far past the snippet.
+      const at = challenge.index;
+      const context = text.slice(Math.max(0, at - 60), at + challenge[0].length + 60).replace(/\s+/g, ' ');
+      throw breakage(step, url, res.status, `got a Cloudflare challenge page (matched "${challenge[0]}" in …${context}…)`, text);
+    }
     if (res.status === 429 || res.status === 403) throw new Stop({ kind: 'backoff', status: res.status, url });
     return { status: res.status, text };
   }
@@ -298,6 +305,13 @@ class Run {
     const config = await this.workerJson('/api/capture-config');
     if (!isCaptureConfig(config)) throw new Stop({ kind: 'worker_error', status: 200, message: '/api/capture-config has an unexpected shape' });
     this.config = config;
+    if (config.challengeRegex !== undefined) {
+      try {
+        this.challenge = new RegExp(config.challengeRegex, 'i');
+      } catch {
+        throw new Stop({ kind: 'worker_error', status: 200, message: '/api/capture-config challengeRegex is not a valid regex' });
+      }
+    }
     await this.deps.ensureHeaderRule?.(config.rewriteHeaders);
   }
 
@@ -431,6 +445,7 @@ function isCaptureConfig(x: Record<string, unknown>): x is CaptureConfig & Recor
     str(x.rewriteHeaders, 'origin', 'referer') &&
     str(x.runPage, 'url', 'uuidRegex') &&
     str(x.view, 'url') &&
-    str(x.puzzlePage, 'url', 'puzzleObjRegex')
+    str(x.puzzlePage, 'url', 'puzzleObjRegex') &&
+    (x.challengeRegex === undefined || typeof x.challengeRegex === 'string')
   );
 }
