@@ -6,7 +6,7 @@ import { Chessground } from 'chessground';
 import type { Api as Board } from 'chessground/api';
 import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
-import type { Chess, Move, Square } from 'chess.js';
+import { Chess, type Move, type Square } from 'chess.js';
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
@@ -381,10 +381,12 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
           firstWrong = { ply, uci: outcome.uci, engineEval: null };
           firstAttempt = false;
         }
-        const wrong = parseUci(outcome.uci);
-        cg.set({ fen: player.chess.fen(), ...checkOf(player.chess) });
-        const shapes: DrawShape[] = [{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }];
-        cg.setAutoShapes(shapes);
+        // The wrong move stays on the board (red arrow); the engine's answer is played after it
+        // once it's known (explainMiss), so the solver sees what the move runs into.
+        const after = new Chess(player.chess.fen());
+        const played = after.move(parseUci(outcome.uci));
+        cg.set({ fen: played.after, lastMove: [played.from as Key, played.to as Key], ...checkOf(after) });
+        cg.setAutoShapes([arrow(played, 'red')]);
         const again = replayButton('Try again', 'primary');
         const why = h('div', { class: 'why' });
         fill(status, h('p', { class: 'error' }, 'Not that one. Play it again from the start.'), why, saveNote, again);
@@ -418,32 +420,55 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
       return;
     }
     if (forBack && firstWrong) firstWrong.engineEval = e.wrongEval;
+    await showAnswer(e, true, current);
+    if (!current()) return;
     const show = h('button', { type: 'button', onclick: () => void playLine(e, show) }, 'Show me');
     fill(
       box,
       h('p', { class: 'why-reason' }, e.reason, e.answer ? ` ${e.answer}` : ''),
       h('p', { class: 'note' }, `Engine: this move ${e.wrongEval}${e.bestEval ? ` · solution ${e.bestEval}` : ''}`),
-      e.line.length > 1 ? show : null,
+      e.line.length > 2 ? show : null,
     );
   }
 
-  /** Plays the wrong move and the engine's line after it on the board, then goes back. */
+  const arrow = (m: { from: string; to: string }, brush: string): DrawShape => ({ orig: m.from as Key, dest: m.to as Key, brush });
+
+  /**
+   * The position after the wrong move and the engine's answer to it: the wrong move as a red
+   * arrow, the answer as a blue one. `animate` plays the answer in; otherwise it's just set.
+   */
+  async function showAnswer(e: Explanation, animate: boolean, current: () => boolean) {
+    const [wrong, answer] = e.line;
+    if (!wrong || !answer || !current()) return;
+    if (animate) {
+      await sleep(PAUSE_MS);
+      if (!current()) return;
+      cg.move(answer.from as Key, answer.to as Key);
+      await sleep(ANIMATION_MS);
+      if (!current()) return;
+    }
+    const pos = new Chess(answer.fenAfter);
+    cg.set({ fen: answer.fenAfter, lastMove: [answer.from as Key, answer.to as Key], ...checkOf(pos) });
+    cg.setAutoShapes([arrow(wrong, 'red'), arrow(answer, 'blue')]);
+  }
+
+  /** Plays the wrong move and the engine's line after it on the board, then goes back to the answer. */
   async function playLine(e: Explanation, button: HTMLButtonElement) {
     const mine = attempt;
     const current = () => live() && attempt === mine;
     button.disabled = true;
     cg.setAutoShapes([]);
-    const before = player.chess.fen();
+    // From the position before the wrong move, so the whole line plays.
+    cg.set({ fen: player.chess.fen(), lastMove: [], ...checkOf(player.chess) });
     for (const m of e.line) {
       await sleep(PAUSE_MS + ANIMATION_MS);
       if (!current()) return;
-      cg.set({ fen: m.fenAfter, lastMove: [m.from as Key, m.to as Key], check: m.check, turnColor: m.fenAfter.split(' ')[1] === 'w' ? 'white' : 'black' });
+      cg.set({ fen: m.fenAfter, lastMove: [m.from as Key, m.to as Key], ...checkOf(new Chess(m.fenAfter)) });
     }
     await sleep(1500);
     if (!current()) return;
-    cg.set({ fen: before, lastMove: [], ...checkOf(player.chess) });
-    const wrong = parseUci(e.line[0]!.uci);
-    cg.setAutoShapes([{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }]);
+    // Back to where the line is shown from: after the wrong move and its answer.
+    await showAnswer(e, false, current);
     button.disabled = false;
   }
 
