@@ -46,6 +46,12 @@ function recentLine(t: ThemeStats, days: number): string | null {
   return `Last ${days} days: ${missedOf(t.recent)} (${pct(t.recent)})${verdict}.`;
 }
 
+/** "57% of your misses", or null when there's nothing to share out. */
+function shareText(t: ThemeStats): string | null {
+  if (t.missShare === undefined || t.missShare === null || t.missed === 0) return null;
+  return `${Math.round(t.missShare * 100)}% of your misses`;
+}
+
 function themeRow(t: ThemeStats, days: number): HTMLElement {
   const d = direction(t);
   return h(
@@ -53,14 +59,15 @@ function themeRow(t: ThemeStats, days: number): HTMLElement {
     { class: 'theme-row' },
     h('div', { class: 'theme-head' }, h('span', { class: 'theme-name' }, t.label), h('span', { class: `theme-rate${d ? ` ${d}` : ''}` }, pct(t))),
     meter(t.missRate),
-    h('p', { class: 'note' }, `${missedOf(t)}. ${recentLine(t, days) ?? ''}`),
+    h('p', { class: 'note' }, `${missedOf(t)}${shareText(t) ? ` · ${shareText(t)}` : ''}. ${recentLine(t, days) ?? ''}`),
     cardsLine(t) ? h('p', { class: 'note' }, cardsLine(t)) : null,
   );
 }
 
 function compactRow(t: ThemeStats): HTMLElement {
   const extra = cardsLine(t);
-  return h('li', { class: 'theme-compact' }, h('span', { class: 'theme-name' }, t.label), h('span', { class: 'note' }, `${missedOf(t)}${extra ? ` · ${extra}` : ''}`));
+  const share = shareText(t);
+  return h('li', { class: 'theme-compact' }, h('span', { class: 'theme-name' }, t.label), h('span', { class: 'note' }, `${missedOf(t)}${share ? ` · ${share}` : ''}${extra ? ` · ${extra}` : ''}`));
 }
 
 function trendChart(s: Stats): HTMLElement {
@@ -110,6 +117,13 @@ function render(ctx: DashboardContext, s: Stats): Child[] {
       s.totals.untaggedSeen > 0
         ? h('p', { class: 'note' }, `${plural(s.totals.untaggedSeen, 'puzzle')} seen ${s.totals.untaggedSeen === 1 ? 'has' : 'have'} no themes yet: the extension hasn't fetched ${s.totals.untaggedSeen === 1 ? 'its page' : 'their pages'}.`)
         : null,
+      s.totals.pendingRuns
+        ? h(
+            'p',
+            { class: 'note' },
+            `Theme rates count ${s.totals.themedRuns ?? 0} of ${plural(s.totals.runs, 'run')}: ${s.totals.pendingRuns} ${s.totals.pendingRuns === 1 ? 'is' : 'are'} still waiting for puzzle pages, and counting only ${s.totals.pendingRuns === 1 ? 'its' : 'their'} misses would make every theme look worse.`,
+          )
+        : null,
     ),
     h('section', { class: 'card' }, h('h2', {}, `Last ${s.trend.length} weeks`), anyTrend ? trendChart(s) : h('p', { class: 'note' }, `No runs in the last ${s.trend.length} weeks.`)),
     h(
@@ -118,8 +132,16 @@ function render(ctx: DashboardContext, s: Stats): Child[] {
       h('h2', {}, 'Weakest themes'),
       g.weakest.length > 0
         ? h('ol', { class: 'theme-list' }, ...g.weakest.map((t) => themeRow(t, s.recentDays)))
-        : h('p', { class: 'note' }, `No theme seen ${s.minSeen} times yet. They fill in as you play more runs.`),
-      h('p', { class: 'note' }, `Themes seen at least ${s.minSeen} times in Puzzle Rush, most missed first. Chess.com's themes and the Lichess tagger's, each puzzle counted once.`),
+        : h(
+            'p',
+            { class: 'note' },
+            `No theme seen ${s.minSeen} times yet. They fill in as you play more runs${s.totals.pendingRuns ? ' and the extension fetches their puzzle pages' : ''}.`,
+          ),
+      h(
+        'p',
+        { class: 'note' },
+        `Themes seen at least ${s.minSeen} times in Puzzle Rush, most missed first. The percentage is how often you miss a puzzle with that theme; "of your misses" is how many of all your misses had it (a puzzle can have several themes, so those add up to more than 100%). Chess.com's themes and the Lichess tagger's, each puzzle counted once.`,
+      ),
     ),
     g.thin.length > 0
       ? h(

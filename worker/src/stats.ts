@@ -35,6 +35,11 @@ export interface Rate {
   missRate: number | null;
 }
 
+/**
+ * Theme rates count only runs whose puzzles all have their page fetched (or themes): the
+ * extension fetches missed puzzles' pages first, so counting a run before its passed puzzles
+ * are tagged would make every theme look missed far more often than it is.
+ */
 export interface ThemeStats extends Rate {
   /** Grouping key: the label, case-folded. */
   key: string;
@@ -46,6 +51,8 @@ export interface ThemeStats extends Rate {
   codes: string[];
   /** False while `seen < minSeen`: the miss rate is shown but too thin to rank by. */
   rated: boolean;
+  /** This theme's share of all misses counted for themes (`totals.themedMissed`); themes overlap, so shares add up to more than 1. */
+  missShare: number | null;
   /** Rush encounters in the last `recentDays` days. */
   recent: Rate;
   /** Cards (not suspended) with this theme, and how many are due now (new cards included, before the daily cap). */
@@ -74,6 +81,11 @@ export interface Stats {
     due: number;
     /** Encounters of puzzles with no themes yet (page not fetched): they're in the totals but no theme. */
     untaggedSeen: number;
+    /** Runs counted in the theme rates (every puzzle's page fetched), and runs still waiting for pages. */
+    themedRuns: number;
+    pendingRuns: number;
+    /** Misses in the themed runs: the denominator of `missShare`. */
+    themedMissed: number;
   };
   /** Rated themes first, highest miss rate first; then the rest, most seen first. */
   themes: ThemeStats[];
@@ -147,12 +159,27 @@ export function themeStats(sql: SqlStorage, opts: StatsOptions): Stats {
     return trend[i]!;
   };
 
+  // Runs whose every puzzle is ready for themes: page fetched, or themes already there.
+  const themedRunIds = new Set(
+    sql
+      .exec<{ short_uuid: string }>(
+        `SELECT r.short_uuid FROM runs r WHERE NOT EXISTS (
+           SELECT 1 FROM run_puzzles rp JOIN puzzles p USING (puzzle_id)
+           WHERE rp.short_uuid = r.short_uuid AND p.raw_json IS NULL
+             AND NOT EXISTS (SELECT 1 FROM puzzle_themes t WHERE t.puzzle_id = rp.puzzle_id)
+         )`,
+      )
+      .toArray()
+      .map((r) => r.short_uuid),
+  );
+
   // Rush encounters (every puzzle seen in a run; unfinished ones have no row, §6.1).
   let seen = 0;
   let missed = 0;
   let untaggedSeen = 0;
-  for (const row of sql.exec<{ puzzle_id: number; is_passed: number | null; played_at: string | null }>(
-    'SELECT rp.puzzle_id, rp.is_passed, r.played_at FROM run_puzzles rp JOIN runs r USING (short_uuid)',
+  let themedMissed = 0;
+  for (const row of sql.exec<{ short_uuid: string; puzzle_id: number; is_passed: number | null; played_at: string | null }>(
+    'SELECT rp.short_uuid, rp.puzzle_id, rp.is_passed, r.played_at FROM run_puzzles rp JOIN runs r USING (short_uuid)',
   )) {
     const miss = row.is_passed ? 0 : 1;
     seen++;
@@ -165,6 +192,8 @@ export function themeStats(sql: SqlStorage, opts: StatsOptions): Stats {
     const recent = row.played_at !== null && Date.parse(row.played_at) >= recentFrom;
     const gs = groupsOf(row.puzzle_id);
     if (gs.length === 0) untaggedSeen++;
+    if (!themedRunIds.has(row.short_uuid)) continue;
+    themedMissed += miss;
     for (const g of gs) {
       g.seen++;
       g.missed += miss;
@@ -223,6 +252,7 @@ export function themeStats(sql: SqlStorage, opts: StatsOptions): Stats {
         codes,
         rated: g.seen >= opts.minSeen,
         ...rate(g.seen, g.missed),
+        missShare: themedMissed === 0 ? null : Math.round((1000 * g.missed) / themedMissed) / 1000,
         recent: rate(g.recentSeen, g.recentMissed),
         cards: g.cards,
         due: g.due,
@@ -243,7 +273,7 @@ export function themeStats(sql: SqlStorage, opts: StatsOptions): Stats {
     timeZone: opts.timeZone,
     minSeen: opts.minSeen,
     recentDays: opts.recentDays,
-    totals: { runs, ...rate(seen, missed), cards, due, untaggedSeen },
+    totals: { runs, ...rate(seen, missed), cards, due, untaggedSeen, themedRuns: themedRunIds.size, pendingRuns: runs - themedRunIds.size, themedMissed },
     themes,
     trend,
   };

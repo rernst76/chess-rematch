@@ -20,6 +20,8 @@ import { loadRunPayload } from './fixtures.ts';
  *   chesscom Fork on all 14 puzzles of 3EMh8i; lichess fork on 3 of them (1519194, 2938724, 3400092)
  *   and on 2 of etVUz (1278569 missed, 1057062 passed);
  *   lichess pin on 4 of 68LKoL (2030814 missed; 1336181, 1482820, 1514566 passed).
+ * Theme rates count only runs whose every puzzle has a page or themes: as seeded, that's 3EMh8i
+ * alone (all 14 tagged Fork); etVUz and 68LKoL are still waiting for pages.
  */
 const NOW = new Date('2026-12-09T15:00:00Z'); // Wednesday; the Chicago week began Monday 2026-12-07 06:00Z
 const THREE_EMH8I = [1519194, 1830042, 1836036, 1909324, 2278778, 2280628, 2424858, 2887521, 2938724, 3067444, 3161822, 3400092, 5080688, 5117752];
@@ -56,13 +58,13 @@ const stats = (sql: SqlStorage, extra: Partial<Parameters<typeof themeStats>[1]>
   themeStats(sql, { now: NOW, timeZone: 'America/Chicago', minSeen: 5, weeks: 2, recentDays: 2, ...extra });
 
 describe('theme stats (plan 3.1)', () => {
-  it('matches the hand counts', async () => {
+  it('matches the hand counts, counting theme rates only from runs with every page fetched', async () => {
     await withSeeded('stats-hand', (sql) => {
       const s = stats(sql);
-      expect(s.totals).toEqual({ runs: 3, seen: 48, missed: 7, missRate: 0.146, cards: 6, due: 5, untaggedSeen: 27 });
+      expect(s.totals).toEqual({ runs: 3, seen: 48, missed: 7, missRate: 0.146, cards: 6, due: 5, untaggedSeen: 27, themedRuns: 1, pendingRuns: 2, themedMissed: 3 });
 
       const fork = s.themes.find((t) => t.key === 'fork')!;
-      // 14 (3EMh8i) + 2 (etVUz): a puzzle tagged Fork and fork counts once.
+      // 3EMh8i only: its 3 misses are all forks, so Fork is every counted miss.
       expect(fork).toEqual({
         key: 'fork',
         label: 'Fork',
@@ -70,25 +72,33 @@ describe('theme stats (plan 3.1)', () => {
         sources: ['chesscom', 'lichess'],
         codes: ['Fork', 'fork'],
         rated: true,
-        seen: 16,
-        missed: 4,
-        missRate: 0.25,
-        recent: { seen: 16, missed: 4, missRate: 0.25 },
+        seen: 14,
+        missed: 3,
+        missRate: 0.214,
+        missShare: 1,
+        recent: { seen: 14, missed: 3, missRate: 0.214 },
         cards: 3,
         due: 2,
         reviews: { count: 2, correct: 1 },
       });
-
-      const pin = s.themes.find((t) => t.key === 'pin')!;
-      // Seen 4 < 5: shown, not rated. Its only run is outside the 2-day window.
-      expect(pin).toMatchObject({ rated: false, seen: 4, missed: 1, missRate: 0.25, recent: { seen: 0, missed: 0, missRate: null }, cards: 1, due: 1 });
-
-      expect(s.themes.find((t) => t.key === 'skewer')).toMatchObject({ sources: ['chesscom', 'lichess'], codes: ['Skewer', 'skewer'], seen: 1, missed: 1 });
+      // 68LKoL still waits for pages: Pin has no counted encounters, but its card still shows.
+      expect(s.themes.find((t) => t.key === 'pin')).toMatchObject({ rated: false, seen: 0, missed: 0, missRate: null, missShare: 0, cards: 1, due: 1 });
+      expect(s.themes.find((t) => t.key === 'skewer')).toMatchObject({ sources: ['chesscom', 'lichess'], codes: ['Skewer', 'skewer'], seen: 1, missed: 1, missShare: 0.333 });
       expect(s.themes.find((t) => t.key === 'long puzzle')).toMatchObject({ label: 'Long puzzle', kind: 'puzzle', codes: ['long'] });
       expect(s.themes.find((t) => t.key === 'mate in 3+')).toMatchObject({ codes: ['MateIn3Plus'], kind: 'puzzle' });
       expect(s.themes.find((t) => t.key === 'mate in 3')).toMatchObject({ codes: ['mateIn3'], kind: 'puzzle' });
+      expect(s.themes[0]!.key).toBe('fork');
+
+      // etVUz's and 68LKoL's pages arrive: their passes count now, not just their misses.
+      sql.exec("UPDATE puzzles SET raw_json = '{}' WHERE raw_json IS NULL");
+      const all = stats(sql);
+      expect(all.totals).toMatchObject({ themedRuns: 3, pendingRuns: 0, themedMissed: 7 });
+      // 14 (3EMh8i) + 2 (etVUz): a puzzle tagged Fork and fork counts once.
+      expect(all.themes.find((t) => t.key === 'fork')).toMatchObject({ seen: 16, missed: 4, missRate: 0.25, missShare: 0.571, recent: { seen: 16, missed: 4 } });
+      // Seen 4 < 5: shown, not rated. Its only run is outside the 2-day window.
+      expect(all.themes.find((t) => t.key === 'pin')).toMatchObject({ rated: false, seen: 4, missed: 1, missRate: 0.25, missShare: 0.143, recent: { seen: 0, missed: 0, missRate: null } });
       // Rated first (only Fork), then by how often seen.
-      expect(s.themes.slice(0, 2).map((t) => t.key)).toEqual(['fork', 'pin']);
+      expect(all.themes.slice(0, 2).map((t) => t.key)).toEqual(['fork', 'pin']);
     });
   });
 
@@ -112,10 +122,10 @@ describe('theme stats (plan 3.1)', () => {
   it('ranks rated themes by miss rate and honours minSeen', async () => {
     await withSeeded('stats-rank', (sql) => {
       const s = stats(sql, { minSeen: 1 });
-      // Everything seen is rated now; 100% misses rank above Fork's 25%.
+      // Everything seen is rated now; 100% misses rank above Fork's 21%.
       expect(s.themes.every((t) => t.rated === t.seen >= 1)).toBe(true);
       const rated = s.themes.filter((t) => t.rated);
-      expect(rated.at(-1)!.missRate).toBe(0.25);
+      expect(rated.at(-1)!.missRate).toBe(0.214);
       expect(rated[0]!.missRate).toBe(1);
     });
   });
@@ -148,6 +158,6 @@ describe('GET /api/stats', () => {
     const s = await res.json<Stats>();
     expect(s).toMatchObject({ timeZone: 'America/Chicago', minSeen: 5, recentDays: 30, totals: { runs: 3, seen: 48, missed: 7 } });
     expect(s.trend).toHaveLength(4);
-    expect(s.themes.find((t) => t.key === 'fork')).toMatchObject({ seen: 16, missed: 4 });
+    expect(s.themes.find((t) => t.key === 'fork')).toMatchObject({ seen: 14, missed: 3, missShare: 1 });
   });
 });

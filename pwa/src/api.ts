@@ -146,6 +146,8 @@ export interface ThemeStats extends Rate {
   sources: ('chesscom' | 'lichess')[];
   codes: string[];
   rated: boolean;
+  /** Share of all counted misses that had this theme; themes overlap, so shares add up to more than 1. Missing from an older Worker. */
+  missShare?: number | null;
   recent: Rate;
   cards: number;
   due: number;
@@ -157,7 +159,8 @@ export interface Stats {
   timeZone: string;
   minSeen: number;
   recentDays: number;
-  totals: Rate & { runs: number; cards: number; due: number; untaggedSeen: number };
+  /** `themedRuns`/`pendingRuns`/`themedMissed`: theme rates count only runs with every puzzle page fetched (missing from an older Worker). */
+  totals: Rate & { runs: number; cards: number; due: number; untaggedSeen: number; themedRuns?: number; pendingRuns?: number; themedMissed?: number };
   themes: ThemeStats[];
   trend: (Rate & { weekStart: string; runs: number; reviews: number; reviewsCorrect: number })[];
 }
