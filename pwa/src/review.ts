@@ -43,6 +43,11 @@ interface Session {
   thresholds: Thresholds;
   /** Stockfish, started with the review so the first miss is explained quickly (plan 2.7); null if it can't run. */
   engine: Engine | null;
+  /**
+   * A first miss held back while it can still be taken back as a slip (spec §6.3): saves it.
+   * Called on Try again, on leaving, and when the app goes to the background.
+   */
+  commitMiss: (() => void) | null;
 }
 
 function startEngine(): Engine | null {
@@ -65,7 +70,12 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
   let batchNote: string | null = null;
   /** Cards that can't be played: they stay due, so leave them out of later batches. */
   const skipped = new Set<number>();
-  const session: Session = { board: null, saving: Promise.resolve(), unsaved: [], thresholds: DEFAULT_THRESHOLDS, engine: startEngine() };
+  const session: Session = { board: null, saving: Promise.resolve(), unsaved: [], thresholds: DEFAULT_THRESHOLDS, engine: startEngine(), commitMiss: null };
+  // Backgrounding (or closing) the app with a miss held back saves it: no slip after that.
+  const onHidden = () => {
+    if (document.visibilityState === 'hidden') session.commitMiss?.();
+  };
+  document.addEventListener('visibilitychange', onHidden);
   const dropBoard = () => {
     session.board?.destroy();
     session.board = null;
@@ -76,7 +86,12 @@ export async function reviewScreen(outer: ReviewContext): Promise<void> {
   };
   const ctx: ReviewContext = {
     ...outer,
-    home: () => {
+    home: async () => {
+      if (session.commitMiss) {
+        session.commitMiss();
+        await session.saving;
+      }
+      document.removeEventListener('visibilitychange', onHidden);
       const n = session.unsaved.length;
       if (n > 0 && !confirm(`${n} review${n === 1 ? ' is' : 's are'} not saved yet and will be lost. Leave anyway?`)) return;
       dropBoard();
@@ -246,6 +261,10 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
   let firstAttempt = true;
   /** Whether the graded first attempt solved it; a replay doesn't change the grade. */
   let solvedFirstTry = false;
+  /** The slip take-back is spent (once per card). */
+  let slipUsed = false;
+  /** The last move shown on the board, put back as the highlight after a take-back. */
+  let lastShown: Key[] = [];
   /** The first attempt's wrong move, for the card back; `engineEval` once the engine has rated it. */
   let firstWrong: { ply: number; uci: string; engineEval: string | null } | null = null;
   /** Bumped on each attempt, so a late engine result for an earlier miss is dropped. */
@@ -264,6 +283,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
 
   /** Show the position after `move` (handles castling, en passant and promotion). */
   function showMove(move: Move) {
+    lastShown = [move.from as Key, move.to as Key];
     cg.set({
       fen: move.after,
       lastMove: [move.from as Key, move.to as Key],
@@ -376,10 +396,23 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
       case 'wrong': {
         const ply = player.plyIndex;
         misses.set(ply, (misses.get(ply) ?? 0) + 1);
+        // The first miss can be taken back once as a slip, so it's saved only when the solver
+        // moves on (Try again, leaving, backgrounding the app). A second miss is saved at once.
+        let slip: HTMLButtonElement | null = null;
         if (firstAttempt) {
-          record(performance.now(), false, outcome.uci);
+          const missedAt = performance.now();
           firstWrong = { ply, uci: outcome.uci, engineEval: null };
-          firstAttempt = false;
+          const commit = () => {
+            session.commitMiss = null;
+            record(missedAt, false, outcome.uci);
+            firstAttempt = false;
+          };
+          if (slipUsed) {
+            commit();
+          } else {
+            session.commitMiss = commit;
+            slip = h('button', { type: 'button', onclick: () => takeBack(ply) }, 'Slip, take it back');
+          }
         }
         // The wrong move stays on the board (red arrow); the engine's answer is played after it
         // once it's known (explainMiss), so the solver sees what the move runs into.
@@ -389,7 +422,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
         cg.setAutoShapes([arrow(played, 'red')]);
         const again = replayButton('Try again', 'primary');
         const why = h('div', { class: 'why' });
-        fill(status, h('p', { class: 'error' }, 'Not that one. Play it again from the start.'), why, saveNote, again);
+        fill(status, h('p', { class: 'error' }, 'Not that one. Play it again from the start.'), why, saveNote, slip ? h('div', { class: 'actions' }, slip, again) : again);
         void explainMiss(why, player.chess.fen(), outcome.uci, outcome.expectedUci, firstWrong?.uci === outcome.uci && firstWrong.ply === ply);
         return;
       }
@@ -482,7 +515,27 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     return btn;
   }
 
+  /**
+   * The slip take-back (spec §6.3): once per card, the first wrong move is undone as if it
+   * hadn't been played. The clock kept running, so the slip still costs its time.
+   */
+  function takeBack(ply: number) {
+    if (!session.commitMiss) return;
+    session.commitMiss = null;
+    slipUsed = true;
+    misses.set(ply, (misses.get(ply) ?? 1) - 1);
+    firstWrong = null;
+    attempt++;
+    session.engine?.stop();
+    cg.setAutoShapes([]);
+    player.takeBack();
+    cg.set({ fen: player.chess.fen(), lastMove: lastShown, ...checkOf(player.chess) });
+    fill(status, h('p', { class: 'note' }, 'Taken back. The clock kept running.'), saveNote);
+    enableInput();
+  }
+
   async function restart() {
+    session.commitMiss?.();
     attempt++;
     session.engine?.stop();
     cg.setAutoShapes([]);

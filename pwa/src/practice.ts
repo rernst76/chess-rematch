@@ -70,12 +70,18 @@ export function practiceCard(ctx: PracticeContext & { start: (mode: PracticeMode
 interface Session {
   board: Board | null;
   pad: Keypad | null;
+  /** A first miss held back while it can be taken back as a slip (as in review, spec §6.3): saves it. */
+  commitMiss: (() => void) | null;
 }
 
 export async function practiceScreen(outer: PracticeContext, mode: PracticeMode): Promise<void> {
-  const session: Session = { board: null, pad: null };
+  const session: Session = { board: null, pad: null, commitMiss: null };
   // Set when the solver leaves; a load that finishes later must not take the screen back.
   let left = false;
+  const onHidden = () => {
+    if (document.visibilityState === 'hidden') session.commitMiss?.();
+  };
+  document.addEventListener('visibilitychange', onHidden);
   const drop = () => {
     session.board?.destroy();
     session.board = null;
@@ -86,6 +92,8 @@ export async function practiceScreen(outer: PracticeContext, mode: PracticeMode)
     ...outer,
     home: () => {
       left = true;
+      session.commitMiss?.();
+      document.removeEventListener('visibilitychange', onHidden);
       drop();
       outer.home();
     },
@@ -189,6 +197,8 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
   let startedAt = 0;
   let pausedMs = 0;
   let firstAttempt = true;
+  /** The slip take-back is spent (once per puzzle). */
+  let slipUsed = false;
   /** Whether the first attempt solved it (the batch's score); replays don't change it. */
   let solvedFirstTry = false;
   let notationErrors = 0;
@@ -228,10 +238,26 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
   }
 
   /** Starts the puzzle over from the opponent's setup move: after a miss, or to play a solved one again. */
+  /** The slip take-back: once per puzzle, the first wrong move is undone; the clock kept running. */
+  function takeBack(ply: number) {
+    if (!session.commitMiss) return;
+    session.commitMiss = null;
+    slipUsed = true;
+    misses.set(ply, (misses.get(ply) ?? 1) - 1);
+    cg.setAutoShapes([]);
+    pad.el.hidden = false;
+    pad.display.hidden = false;
+    player.takeBack();
+    fill(status, saveNote);
+    say('Taken back. The clock kept running.');
+    accept();
+  }
+
   function replayButton(label: string, cls: string) {
     const btn = h('button', { type: 'button', class: cls, onclick: () => {
       if (btn.disabled) return;
       btn.disabled = true;
+      session.commitMiss?.();
       fill(status, saveNote);
       say('');
       cg.setAutoShapes([]);
@@ -320,16 +346,30 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
       }
       case 'wrong': {
         misses.set(ply, (misses.get(ply) ?? 0) + 1);
+        // The first miss can be taken back once as a slip; it's saved when the solver moves on.
+        let slip: HTMLButtonElement | null = null;
         if (firstAttempt) {
-          record(performance.now(), false, outcome.uci);
-          firstAttempt = false;
+          const missedAt = performance.now();
+          const uci = outcome.uci;
+          const commit = () => {
+            session.commitMiss = null;
+            record(missedAt, false, uci);
+            firstAttempt = false;
+          };
+          if (slipUsed) {
+            commit();
+          } else {
+            session.commitMiss = commit;
+            slip = h('button', { type: 'button', onclick: () => takeBack(ply) }, 'Slip, take it back');
+          }
         }
         const wrong = parseUci(outcome.uci);
         cg.setAutoShapes([{ orig: wrong.from as Key, dest: wrong.to as Key, brush: 'red' }]);
         say(`${parsed.move.san} is legal, but not the solution. Play it again from the start.`, 'error');
         pad.el.hidden = true;
         pad.display.hidden = true;
-        fill(status, saveNote, replayButton('Try again', 'primary'));
+        const again = replayButton('Try again', 'primary');
+        fill(status, saveNote, slip ? h('div', { class: 'actions' }, slip, again) : again);
         return;
       }
     }

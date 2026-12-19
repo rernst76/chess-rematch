@@ -78,6 +78,15 @@ export class Player {
   }
 
   /** Index into `solutionUci` of the solver's next move. */
+  /**
+   * Undoes the last wrong move (it was never kept on the board here: `play` takes it back), so
+   * the solver carries on from the same position: the slip take-back (spec §6.3).
+   */
+  takeBack(): void {
+    if (!this.started) return;
+    this.over = false;
+  }
+
   get plyIndex(): number {
     return this.ply;
   }

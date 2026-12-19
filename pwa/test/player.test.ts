@@ -46,6 +46,20 @@ describe('card player (spec §6.3)', () => {
     expect(p.play('c8f8')).toEqual({ kind: 'illegal' });
   });
 
+  it('a slip is taken back: the same position, the same move to find', () => {
+    const p = new Player(card(p1471858));
+    p.start();
+    expect(p.play('c8f8').kind).toBe('continue');
+    const fen = p.chess.fen();
+    expect(p.play('e1e8')).toMatchObject({ kind: 'wrong', expectedUci: 'c1c8' });
+    expect(p.play('c1c8')).toEqual({ kind: 'illegal' }); // over until taken back
+    p.takeBack();
+    expect(p.chess.fen()).toBe(fen);
+    expect(p.plyIndex).toBe(2);
+    expect(p.play('c1c8').kind).toBe('continue');
+    expect(p.play('c8d8')).toMatchObject({ kind: 'solved' });
+  });
+
   it('restarts from the setup move after a wrong move', () => {
     const p = new Player(card(p1471858));
     p.start();
