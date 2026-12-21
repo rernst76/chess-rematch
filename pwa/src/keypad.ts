@@ -115,3 +115,31 @@ export function keypad(onSubmit: (text: string) => void): Keypad {
     },
   };
 }
+
+/** Files and ranks only, for naming squares: a file, then a rank, which answers at once. */
+export function squarePad(onSquare: (square: string) => void): Pick<Keypad, 'el' | 'display' | 'destroy'> {
+  let file = '';
+  const display = h('output', { class: 'entry', ariaLive: 'polite' });
+  const render = () => {
+    display.textContent = file || 'File, then rank';
+    display.classList.toggle('empty', file === '');
+  };
+  const press = (k: string) => {
+    if (/[a-h]/.test(k)) file = k;
+    else if (file) {
+      const square = file + k;
+      file = '';
+      onSquare(square);
+    }
+    render();
+  };
+  const el = h('div', { class: 'keypad' }, ...[...'abcdefgh12345678'].map((k) => h('button', { type: 'button', class: 'key', onclick: () => press(k) }, k)));
+  const onKey = (e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || !/^[a-h1-8]$/.test(e.key)) return;
+    e.preventDefault();
+    press(e.key);
+  };
+  document.addEventListener('keydown', onKey);
+  render();
+  return { el, display, destroy: () => document.removeEventListener('keydown', onKey) };
+}

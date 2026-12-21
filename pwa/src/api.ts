@@ -69,6 +69,19 @@ export interface PracticeQueue {
   counts: { pool: number };
 }
 
+/** Notation drills (spec §6.5 level 0). */
+export type DrillKind = 'play' | 'find' | 'name' | 'colour';
+
+export interface DrillScore {
+  finishedAt: string;
+  correct: number;
+  total: number;
+  ms: number;
+}
+
+/** Per kind, the latest and best rounds. A kind is missing from a Worker older than it. */
+export type DrillScores = Partial<Record<DrillKind, { last: DrillScore | null; best: DrillScore | null; rounds: number }>>;
+
 /** One practice attempt (spec §6.5); never touches the review schedule. */
 export interface PracticeInput {
   puzzleId: number;
@@ -206,6 +219,8 @@ export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, in
     review: (r: ReviewInput) => call<ReviewResult>('/api/review', { method: 'POST', body: JSON.stringify(r) }),
     practice: (mode: PracticeMode, timeZone: string, limit = 20) =>
       call<PracticeQueue>(`/api/practice?mode=${mode}&tz=${encodeURIComponent(timeZone)}&limit=${limit}`),
+    drills: () => call<DrillScores>('/api/drills'),
+    recordDrill: (r: DrillScore & { kind: DrillKind }) => call<{ recorded: boolean }>('/api/drills', { method: 'POST', body: JSON.stringify(r) }),
     recordPractice: (a: PracticeInput) => call<{ recorded: boolean }>('/api/practice', { method: 'POST', body: JSON.stringify(a) }),
     settings: () => call<Settings>('/api/settings'),
     saveSettings: (patch: Partial<Settings>) => call<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),

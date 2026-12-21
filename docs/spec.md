@@ -330,7 +330,7 @@ CREATE TABLE practice_attempts (              -- visualisation practice; never r
 );
 CREATE INDEX practice_attempts_mode ON practice_attempts(mode, puzzle_id);
 
-CREATE TABLE drill_results (                  -- coordinate drills (§6.5 level 0)
+CREATE TABLE drill_results (                  -- notation drills (§6.5 level 0)
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   kind TEXT,                                  -- 'find' | 'name' | 'colour'
   finished_at TEXT, correct INTEGER, total INTEGER, ms INTEGER,
@@ -460,7 +460,7 @@ Manual backstop: a "Sync now" button in the extension popup. The popup also has 
 
 ### 6.5 Visualisation and notation practice (Phase V)
 
-Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1); level 1 and its keypad built the same day (V.2); other screens not yet. The goal: read and write algebraic notation without thinking, and follow a line from its notation without seeing it played. The modes form a ladder. Each one runs on puzzles already in the owner's DO, so there's no new content and nothing leaves the DO (§3).
+Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1); level 1 and its keypad built the same day (V.2); the drills built 2026-12-21 (V.4); other screens not yet. The goal: read and write algebraic notation without thinking, and follow a line from its notation without seeing it played. The modes form a ladder. Each one runs on puzzles already in the owner's DO, so there's no new content and nothing leaves the DO (§3).
 
 **Practice never touches the review schedule.** A miss in these modes usually means the solver lost track of the board or typed slowly, not that they don't know the tactic. Fed to FSRS, those misses would drill cards the owner already knows, and typing time would skew the time-based grade (§6.3). So practice attempts go to their own table (§5, migration v2), and FSRS, the due queue, the new-card cap and the Rush miss rates ignore them. Normal review is unchanged.
 
@@ -468,19 +468,21 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 
 | Level | Mode | Board | The solver's moves | The opponent's moves |
 |---|---|---|---|---|
-| 0 | **Coordinate drills** | No coordinates | Taps or names squares | — |
+| 0 | **Notation drills** | No coordinates | Plays a written move; taps, names or colours squares | — |
 | 1 | **Notation** | Shown and updated, as in review | Typed in notation | Played on the board and written in the move list |
-| 2 | **Text replies** | Frozen at the starting position | Typed in notation | Written only, never played |
+| 2 | **Text replies** | Runs N moves behind (depth), up to frozen at the starting position | Typed in notation | Written only, never played |
 | 3 | **Blindfold** | Shown for a few seconds, then the pieces disappear | Typed in notation | Written only |
 | — | **Read the line** (with 2–3) | Frozen, then blank | None: the whole solution is given as text | Written only |
 
-- **Level 0, coordinate drills.** Short timed rounds (30 s by default), no puzzle. The orientation alternates between White and Black every round, since the owner solves as both.
+- **Level 0, notation drills** (`pwa/src/drills.ts` for the questions, `drillScreen.ts`). Timed 30 s rounds: as many as you can. The orientation alternates between White and Black every round, since the owner solves as both. The clock keeps running while a right answer (0.2 s) or a correction (1.1 s) is shown.
+  - *Play the move* (added 2026-12-21, the owner's goal being to read notation intuitively): "White: Nxe5" is shown over a position from one of the owner's own puzzles; tap or drag the move. Each question is a new position, before the setup move (the opponent's side plays) or after it (the solver's side). For the solver's side the solution's first move and every checkmate are never asked, so the drill doesn't give a puzzle away. The kind of piece is picked first, then one of its moves, so queen moves don't crowd out the rest. There are no dots for legal squares; an illegal move is ignored and any other legal move is wrong, answered with a green arrow. A promotion is judged by its squares only. Positions come from `GET /api/practice?mode=notation&limit=100`, so cards due today are kept back.
   - *Find the square:* "e5" is shown; tap it on a board without coordinates.
-  - *Name the square:* a square is highlighted; enter its name on the keypad.
+  - *Name the square:* a square is highlighted; enter its name on a pad with only files and ranks (the rank answers at once, no Enter).
   - *Square colour:* "f6?"; answer Light or Dark (no board).
-  - Results (kind, correct, total, time) are stored, and the screen shows the last and best scores per kind.
+  - Results (kind, correct, total, time) are stored, and the screen shows the last and best scores per kind. A round with no answers, one left early, or one interrupted by the app going to the background isn't stored.
 - **Level 1, notation.** Same as the review flow (§6.3), but the board takes no drags and shows no file or rank letters (the owner's call, 2026-12-11: they're a crutch when naming squares): each move is entered on the notation keypad (below). Every practice board goes without them; the review board keeps them. Opponent replies are animated as in review and appended to a move list under the board (`1…Qd5 2.Qxf8+ Kxf8 3.Rc8+`), so the solver reads notation all the way through.
 - **Level 2, text replies.** The board shows `initialFen`, the position *before* the opponent's setup move, and never changes while solving. The setup move and each reply appear only as text ("Black played 1…Qd5"). The solver keeps the position in their head and types moves.
+  - **Depth** (2026-12-21, not built): the solver chooses how many of the latest moves (half-moves, either side) the board holds back: 1, 2, 3 … or full, which is the frozen board described above. At depth 2 the board shows the position two moves ago and the text gives the rest, so the picture to hold in the head grows a step at a time. Remembered on the device; after several clean solves in a row at one depth the app suggests the next one, and never changes it by itself.
   - On a miss, the board jumps to the actual current position with the wrong move as a red arrow, so the solver sees what they lost track of. Then Try again starts from the beginning, as in review.
   - On a solve, the board plays the whole line through so the solver can check their mental picture.
 - **Level 3, blindfold.** The board shows `initialFen` for `blindfoldShowSec` (setting, default 10 s; tap **Ready** to start sooner). Then the pieces are hidden; squares and orientation stay. A **piece list** ("White: Kg1 Qc1 Rc1 Pa2 … / Black: Kg8 Qe4 …") is available instead of the picture for a stricter variant. Everything after that is text, as in level 2. Puzzles are filtered to suit (below).
@@ -509,12 +511,12 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 
 - `GET /api/practice?mode=<notation|text|blindfold|readline>&tz=&limit=` (limit default 20, max 100) → `{now, mode, dueBefore, puzzles: [{puzzleId, puzzle, pieces, solverMoves, lastPracticedAt}], counts: {pool}}`. `puzzle` has the same shape as a due card's (§6.3: `initialFen`, `userColor`, `setupMoveUci`, `solutionUci`, `pgn`, themes, …); `lastPracticedAt` is per mode. `pool` counts every qualifying puzzle before `limit`.
 - `POST /api/practice` `{puzzleId, attemptedAt, mode, correct, solveMs, firstWrongMoveUci, peeks, notationErrors}` → `{recorded}` (404 for an unknown puzzle). `peeks` and `notationErrors` default to 0; `firstWrongMoveUci` only with `correct: false`; `attemptedAt` at most 5 minutes in the future. A resend (same puzzle, mode and `attemptedAt` to the second) changes nothing. As with reviews, only the first attempt at a puzzle in a session is recorded; retries after a miss record nothing.
-- `POST /api/drills` `{kind: <find|name|colour>, finishedAt, correct, total, ms}` → `{recorded}`, with the same resend rule (`correct` ≤ `total`). `GET /api/drills` → per kind `{rounds, last, best}`; best is the most correct, a tie going to the earlier round.
+- `POST /api/drills` `{kind: <play|find|name|colour>, finishedAt, correct, total, ms}` → `{recorded}`, with the same resend rule (`correct` ≤ `total`). `GET /api/drills` → per kind `{rounds, last, best}`; best is the most correct, a tie going to the earlier round.
 - *(V.7, not built)* `GET /api/stats` gains `practice`: per mode, attempts, solved, solved without a peek, and the average notation errors, for all time and the last `recentDays`. The Themes screen shows it as a small "Practice" block.
 
 #### Screens
 
-- Home gets a **Practice** card under Today: a level picker (Coordinates, Notation, Text replies, Blindfold, Read the line, remembered on the device in `localStorage`) and **Start practice**. The picker appears once there is more than one level built; V.2 has Notation only.
+- Home gets a **Practice** card under Today: a level picker (Notation, Text replies, Blindfold, Read the line, remembered on the device in `localStorage`), **Start practice**, and **Drills**, which opens the list of drills with their scores. The picker appears once there is more than one level built; V.2 has Notation only.
 - The practice screen looks like the review screen: same board, same header, plus the keypad and move list. There's no time-based grade, and no Again/Hard/Good/Easy buttons: the solver taps **Next**. The batch ends with "N of M solved on the first try" and **More**. The result line says "Solved in 34 s · 2 notation errors" or "Solved with 1 peek".
 
 ## 7. Open items to settle first

@@ -12,7 +12,8 @@ export const PRACTICE_MODES = ['notation', 'text', 'blindfold', 'readline'] as c
 export type PracticeMode = (typeof PRACTICE_MODES)[number];
 export const isPracticeMode = (x: unknown): x is PracticeMode => (PRACTICE_MODES as readonly unknown[]).includes(x);
 
-export const DRILL_KINDS = ['find', 'name', 'colour'] as const;
+/** `play`: play a written move on the board; the others are about squares. */
+export const DRILL_KINDS = ['play', 'find', 'name', 'colour'] as const;
 export type DrillKind = (typeof DRILL_KINDS)[number];
 
 export const PRACTICE_LIMIT = { default: 20, max: 100 };
@@ -178,7 +179,7 @@ export function recordPractice(sql: SqlStorage, input: PracticeInput): PracticeR
   return { ok: true, recorded: inserted(sql) };
 }
 
-// ---- Coordinate drills -----------------------------------------------------------
+// ---- Notation drills -----------------------------------------------------------
 
 export interface DrillInput {
   kind: DrillKind;

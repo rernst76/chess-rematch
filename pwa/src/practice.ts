@@ -39,7 +39,7 @@ const ANIMATION_MS = 250;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Home's Practice card: pick a level and start. */
-export function practiceCard(ctx: PracticeContext & { start: (mode: PracticeMode) => void }): HTMLElement {
+export function practiceCard(ctx: PracticeContext & { start: (mode: PracticeMode) => void; drills: () => void }): HTMLElement {
   const saved = localStorage.getItem(MODE_KEY);
   let mode = PRACTICE_LEVELS.find((l) => l.mode === saved)?.mode ?? PRACTICE_LEVELS[0]!.mode;
   const about = h('p', { class: 'note' });
@@ -63,7 +63,12 @@ export function practiceCard(ctx: PracticeContext & { start: (mode: PracticeMode
     h('p', {}, 'Puzzles you have already met, to train notation and seeing the board. It never changes your reviews.'),
     PRACTICE_LEVELS.length > 1 ? h('label', {}, 'Level', picker) : null,
     about,
-    h('button', { type: 'button', class: 'primary', onclick: () => ctx.start(mode) }, 'Start practice'),
+    h(
+      'div',
+      { class: 'actions' },
+      h('button', { type: 'button', onclick: ctx.drills }, 'Drills'),
+      h('button', { type: 'button', class: 'primary', onclick: () => ctx.start(mode) }, 'Start practice'),
+    ),
   );
 }
 
@@ -237,7 +242,6 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
     }
   }
 
-  /** Starts the puzzle over from the opponent's setup move: after a miss, or to play a solved one again. */
   /** The slip take-back: once per puzzle, the first wrong move is undone; the clock kept running. */
   function takeBack(ply: number) {
     if (!session.commitMiss) return;
@@ -253,6 +257,7 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
     accept();
   }
 
+  /** Starts the puzzle over from the opponent's setup move: after a miss, or to play a solved one again. */
   function replayButton(label: string, cls: string) {
     const btn = h('button', { type: 'button', class: cls, onclick: () => {
       if (btn.disabled) return;

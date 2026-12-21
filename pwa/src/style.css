@@ -125,3 +125,15 @@ details.card[open] summary { margin-bottom: .5rem; }
 .keypad .key.enter { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 /* Files in lowercase, as notation writes them. */
 .board coords.files coord { text-transform: lowercase; }
+
+/* Notation drills (spec §6.5 level 0) */
+.drill-prompt { margin: .6rem 0; text-align: center; font: 700 1.9rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.drill-board { width: min(100%, calc(100dvh - 19rem)); }
+.meter-fill.drill-time { background: var(--accent); }
+.board square.drill-ask { background: rgba(20, 110, 220, .75); }
+.board square.drill-right { background: rgba(40, 150, 60, .75); }
+.board square.drill-wrong { background: rgba(200, 40, 40, .75); }
+.drill-colours { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.drill-colours button { padding: 2.5rem 0; font-size: 1.2rem; font-weight: 600; touch-action: manipulation; }
+.drill-colours .light { background: #f0d9b5; color: #1d1d1b; }
+.drill-colours .dark { background: #b58863; color: #1d1d1b; }

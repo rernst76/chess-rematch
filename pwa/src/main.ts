@@ -7,6 +7,7 @@ import { ApiError, createApi, OfflineError, type CaptureHealth, type DueQueue, t
 import { fill, h, type Child } from './dom.ts';
 import { freshness } from './freshness.ts';
 import { pairingLink, parsePastedCode, readPairFragment } from './pairing.ts';
+import { drillsScreen } from './drillScreen.ts';
 import { practiceCard, practiceScreen } from './practice.ts';
 import { themesCard } from './dashboard.ts';
 import { reviewScreen } from './review.ts';
@@ -210,6 +211,10 @@ async function homeScreen() {
       start: (mode) => {
         reviewing = true;
         void practiceScreen({ api, timeZone, show, errorText, home: () => void leaveReview() }, mode);
+      },
+      drills: () => {
+        reviewing = true;
+        void drillsScreen({ api, timeZone, show, errorText, home: () => void leaveReview() });
       },
     }),
     themesCard({ api, timeZone, show, errorText, home: () => void homeScreen() }),
