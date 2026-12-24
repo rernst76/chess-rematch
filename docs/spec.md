@@ -75,7 +75,7 @@ Chess.com app (phone) ──plays──► Chess.com servers (last 25 runs)
 
 The trade-off: there's no `wrangler d1 execute` console for poking at data. `GET /api/export` dumps everything as JSON, and read-only SQL comes with the MCP server (§6.6, which replaces the earlier idea of a `GET /api/admin/query` endpoint).
 
-**Puzzle data stays per user, deliberately.** Puzzles look like shared data, and a single shared catalog (in D1) would avoid fetching the same puzzle twice across users. Don't do that: it would mean storing Chess.com's puzzle content once and serving it to other users, which is redistribution. Keeping each user's puzzles in their own DO, fetched with their own session, keeps it "your own data". Only add D1 for anonymous, aggregate-only stats if those are ever wanted.
+**Puzzle data stays per user, deliberately.** Puzzles look like shared data, and a single shared catalog (in D1) would avoid fetching the same puzzle twice across users. Don't do that: it would mean storing Chess.com's puzzle content once and serving it to other users, which is redistribution. Keeping each user's puzzles in their own DO, fetched with their own session, keeps it "your own data". (One exception: the owner can let Claude look up single puzzles in their own conversations, §6.6.) Only add D1 for anonymous, aggregate-only stats if those are ever wanted.
 
 **Sharing model: self-hosted, each user deploys their own instance (preferred).** Rather than running a multi-user service, publish the repo and let each user deploy a private copy to *their own* Cloudflare account. No one else's data ever passes through the maintainer's infrastructure, no Chess.com content is redistributed, and each user acts only on their own account at their own risk.
 
@@ -528,7 +528,7 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 
 ### 6.6 Asking Claude about your data: a read-only MCP server (Phase M)
 
-Specced 2026-12-24 at the owner's request; not built. The owner wants to ask questions about their use of Rematch ("how did my week go?", "do my time limits fit?") from any Claude app. The Worker gets an MCP server at `/mcp` that can read results and statistics and change nothing.
+Specced 2026-12-24 at the owner's request; not built. The owner wants to ask questions about their use of Rematch ("how did my week go?", "do my time limits fit?") from any Claude app. The Worker gets an MCP server at `/mcp` that can read results, statistics and single puzzles, and change nothing.
 
 **Why MCP rather than a query endpoint:** a custom connector works in every Claude app, including the phone, with no network setting to change, and named tools carry the app's definitions (what a miss is, which runs count), which bare SQL leaves each new chat to guess. The key and the safe query code would be the same either way.
 
@@ -538,7 +538,7 @@ Specced 2026-12-24 at the owner's request; not built. The owner wants to ask que
 - One key at a time. **New key** replaces the old one at once; **Turn off** deletes it. With no key, `/mcp` answers 404, so a deploy that never uses it exposes nothing. A wrong or missing key gets 401.
 - **The two secrets don't overlap.** `/mcp` accepts only the read key, and every `/api/*` route only the pairing secret. A leaked read key can't change a review, restore the database or export it.
 - Sent as `Authorization: Bearer`, never in the URL. claude.ai's custom connectors accept an API key on every plan (Anthropic's docs, read 2026-12-24), so no OAuth server, KV namespace or accounts are needed. An owner who puts Cloudflare Access in front must exempt `/mcp`.
-- Routes, behind the pairing secret: `GET /api/read-key` → `{active, createdAt, lastUsedAt}`, `POST /api/read-key` → `{key}`, `DELETE /api/read-key`.
+- Routes, behind the pairing secret: `GET /api/read-key` → `{active, createdAt, lastUsedAt}`, `POST /api/read-key` `{puzzles}` → `{key}`, `PATCH /api/read-key` `{puzzles}`, `DELETE /api/read-key`. `GET` also returns `puzzles`.
 
 #### The server
 
@@ -554,6 +554,7 @@ Specced 2026-12-24 at the owner's request; not built. The owner wants to ask que
 | `get_theme_stats` | as `GET /api/stats` | The Themes screen's numbers: miss rate, share of misses, cards, due, reviews, weekly trend |
 | `get_review_history` | `from`, `to`, `groupBy` (day or week), `theme` | Per period: reviews by grade, app and Rush reviews apart, median solve time, first-try rate; and the cards that keep lapsing |
 | `get_practice_stats` | `days` | Per mode: attempts, solved, peeks, notation errors, solve time; per drill: every round's score (shares its code with V.7) |
+| `get_puzzle` | `puzzleId` | One puzzle and the owner's history with it (below); only with its switch on |
 | `describe_data` | none | Tables and columns, what they mean, and the rules that trip people up (below) |
 | `query` | `sql` | Columns and rows from one read-only statement |
 
@@ -569,11 +570,15 @@ Checked in workerd on 2026-12-24:
 - **`_meta` is off limits:** any statement containing `_meta`, in any case or quoting, is refused, since plain SQL can otherwise read it. It holds only hashes of secrets, plus restore bookmarks.
 - **Limits:** 200 rows and 50 KB per answer, marked `truncated`. A query blocks the owner's Durable Object while it runs, and SQLite can't be interrupted, so a runaway query is ended only by Cloudflare's CPU limit.
 
-#### Puzzle content stays home (proposed; the owner to confirm)
+#### Puzzle content (decided by the owner 2026-12-24)
 
-§3 says puzzle data stays inside the user's own DO. What a tool returns goes to Anthropic as part of the owner's conversation, so by default tools return puzzle ids, ratings, themes and results, but not positions, moves or raw payloads. `query` refuses `raw_json`, `pgn`, `tcn_move_list`, `initial_fen`, `setup_move_uci` and `solution_uci` by name, and drops those columns from a `SELECT *`. This is a guard against doing it by accident, not a security boundary: SQL that renames the columns gets past it.
+Claude may see puzzles, one at a time, so it can talk through a position with the owner as well as report numbers. This is the one exception to §3's rule that puzzle data stays inside the user's own DO: it goes to the owner's own conversation, on their request, never to another user or a shared store.
 
-The cost: Claude can say "you miss back-rank mates", but can't look at a position with the owner and discuss why. If the owner wants that, it would be a separate `get_puzzle` tool returning one puzzle at a time, behind its own switch in Settings, off by default.
+- **`get_puzzle`** (`puzzleId`) returns the position before and after the setup move (FEN and a piece list), the solution as a numbered line in notation, the side to solve, goal, rating and themes from both sources, and the owner's history with it: each timed run, each review with its grade, time and first wrong move in notation, practice attempts, and when the card is next due.
+- **A switch,** "Let Claude see puzzles", sits beside the key in Settings and is asked when the key is made. Off by default, since other people deploy this too (`_meta` `read_key_puzzles`). While it's off the tool isn't listed.
+- **Spoilers:** a card due before the end of the owner's day comes back with `dueToday: true`, and the tool tells Claude to warn the owner before showing the answer.
+- **Claude's own analysis can be wrong.** The Worker has no engine, so the tool says what is known (the stored solution, the owner's moves) and that anything beyond it is Claude's reading. Rematch's review screen has the engine.
+- **Still one at a time:** `query` refuses `raw_json`, `pgn`, `tcn_move_list`, `initial_fen`, `setup_move_uci` and `solution_uci` by name whatever the switch says, and drops them from a `SELECT *`. That keeps bulk puzzle content out of conversations by accident; it isn't a security boundary, since SQL that renames the columns gets past it. Other tools return puzzle ids, so Claude can look one up.
 
 #### Setup, once deployed
 

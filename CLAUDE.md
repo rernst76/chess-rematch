@@ -42,7 +42,7 @@ pnpm fixture:db    # this release's database → fixtures/db/v<version>.json (sp
 
 **Naming and legal**
 - Never use "Chess.com" or "Puzzle Rush" in a product name, package name, extension name, store listing or UI title. Use Chess.com only descriptively ("works with your Chess.com account").
-- Never redistribute Chess.com puzzle content. Puzzle data stays inside each user's own DO, fetched with their own session. No shared puzzle catalog, no D1 cache of puzzles (§3).
+- Never redistribute Chess.com puzzle content. Puzzle data stays inside each user's own DO, fetched with their own session. No shared puzzle catalog, no D1 cache of puzzles (§3). One exception, specced and not built: the owner can let Claude look up single puzzles in their own conversations (§6.6).
 - Never commit personal data: session cookies, HAR files, real pairing secrets. Fixtures must be sanitized.
 
 **Capture**
