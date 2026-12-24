@@ -1,13 +1,20 @@
-# Handoff: notation drills built (V.4); next is text replies with depth (V.3)
+# Handoff: MCP server and engine built (Phase M); the owner's acceptance is next
 
 Written 2026-12-24. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** `main` at `425e901`, deployed. The owner uses it daily and likes it.
-- **On the branch, not on `main`:** the spec for a read-only MCP server (spec §6.6, plan Phase M). Nothing built; the owner has decided Claude may see single puzzles (`get_puzzle`, behind a switch) and has yet to say go.
-- **Done:** Phase 1, 2.1-2.4, 2.7, 3.1, 3.2, 3.4, U.1, U.2, V.0-V.2. **Dropped:** 2.5 (offline); don't build it unless the owner asks.
+- **On the branch, not on `main`:** Phase M, release 0.3.0 (spec §6.6): `/mcp`, the read key, Settings → Claude access, and Stockfish in the Worker (`analyze_position`). Check `git log origin/main` before trusting this line.
+- **Live:** `main` at `425e901`. The owner uses it daily and likes it.
+- **Done:** Phase 1, 2.1-2.4, 2.7, 3.1, 3.2, 3.4, U.1, U.2, V.0-V.2, V.4, M.1-M.3, M.5 (bar the owner's checks). **Dropped:** 2.5 (offline); don't build it unless the owner asks.
 - **The owner's goal for Phase V:** "learn notation intuitively" and "better visualize several moves". Agreed order: V.4, V.3 (with depth), V.7, V.6, V.5, V.8.
+
+## Phase M: what's left
+
+- **M.4 [Owner]:** create a key, add the connector on claude.ai, ask a question on the phone. How claude.ai reacts to a bad key and how much text it accepts per answer aren't documented.
+- **M.5 [Owner]:** turn on "Let Claude use a chess engine". Its test runs on the owner's Cloudflare account; which plan they have is unknown. If it can't run: save the browser engine's verdict with reviews instead (spec §6.6).
+- Where things are: `mcp.ts` (tool definitions), `insights.ts` (numbers and `DATA_GUIDE`), `query.ts` (safe SQL), `readkey.ts`, `analyze.ts`; `pwa/src/claudeAccess.ts`. A test fails when a table or column has no `DATA_GUIDE` entry.
+- V.7 can show `practiceStats` as it is.
 
 ## V.4: notation drills (spec §6.5 level 0)
 
@@ -62,7 +69,7 @@ Written 2026-12-24. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec 
 - DO SQLite: `PRAGMA user_version` is blocked, foreign keys are enforced, and storage persists between tests in one file (reset tables yourself).
 - The DO constructor sets the alarm to *now* when a re-tag is pending, which replaces the nightly time once; tests that check the nightly alarm work because a new DO with no puzzles skips that.
 - chessops validates positions (`Chess.fromSetup`), python-chess doesn't. One `test.py` util case has no black king; the test sets it up unchecked.
-- Stockfish crashes under Node at depth ≳ 13 in some positions; record engine output in a browser and test the pure code.
+- The unpatched Stockfish crashes under Node at depth ≳ 13 in some positions; the app's engine code is tested on recorded browser output. The Worker's patched copy runs in workerd (`worker/test/analyze.test.ts`).
 - The owner prefers Markdown documents. Commits use the GitHub no-reply address. Don't put model names in commits. Never commit real secrets, cookies or the owner's personal data.
 
 ## Open items

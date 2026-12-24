@@ -84,6 +84,7 @@ Specced 2026-12-24 at the owner's request, built the same day. Puzzle details ar
 | M.2 | `query` and `describe_data`: always rolled back, `_meta` and puzzle-content columns refused, limits | — | Tests: every write in spec §6.6 leaves the data unchanged; `_meta` refused in every quoting; a big result is cut and marked | built 2026-12-24 (on branch): `worker/src/query.ts`, `DATA_GUIDE` in `insights.ts` |
 | M.3 | `/mcp` on the official SDK with all seven tools, `get_puzzle` listed only with its switch on; `get_practice_stats` shares its code with V.7 | M.1, M.2 | The SDK's own client lists and calls each tool in workerd, on the current protocol and the older one; numbers match `/api/stats`; `get_puzzle` on 1471858 gives the stored line and marks a card due today | built 2026-12-24 (on branch): `worker/src/mcp.ts`, `insights.ts`; tests in `worker/test/mcp.test.ts`. V.7 can use `practiceStats` as it is |
 | M.4 | **Acceptance [Owner]:** add the connector on claude.ai and ask a question on the phone | M.3 | The answer matches the app | todo |
+| M.5 | `analyze_position`: Stockfish in the Worker, behind its own switch, which tests the account first | M.3 | Finds the mate in 1471858 in workerd; memory stays flat over many calls; **[Owner]** the switch turns on in the deployed app (else: save the browser engine's verdict with reviews) | built 2026-12-24 (on branch): `worker/src/analyze.ts`, `scripts/make-worker-engine.mjs`; needs the owner's account to confirm |
 
 ## Phase 3: Tagging + dashboard
 

@@ -185,6 +185,8 @@ export interface ReadKeyStatus {
   lastUsedAt: string | null;
   /** Claude may look up single puzzles. */
   puzzles: boolean;
+  /** Claude may run the chess engine on the server. */
+  engine: boolean;
 }
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -235,8 +237,10 @@ export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, in
     saveSettings: (patch: Partial<Settings>) => call<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),
     readKey: () => call<ReadKeyStatus>('/api/read-key'),
     /** Makes a key, replacing any other; it's returned only here. */
-    createReadKey: (options: { puzzles: boolean }) => call<{ key: string; status: ReadKeyStatus }>('/api/read-key', { method: 'POST', body: JSON.stringify(options) }),
-    updateReadKey: (options: { puzzles: boolean }) => call<ReadKeyStatus>('/api/read-key', { method: 'PATCH', body: JSON.stringify(options) }),
+    createReadKey: (options: Partial<Pick<ReadKeyStatus, 'puzzles' | 'engine'>>) => call<{ key: string; status: ReadKeyStatus }>('/api/read-key', { method: 'POST', body: JSON.stringify(options) }),
+    updateReadKey: (options: Partial<Pick<ReadKeyStatus, 'puzzles' | 'engine'>>) => call<ReadKeyStatus>('/api/read-key', { method: 'PATCH', body: JSON.stringify(options) }),
+    /** Runs the server's engine at full effort; throws if the Cloudflare account can't carry it. */
+    testEngine: () => call<{ ok: true; depth: number; memoryMb: number }>('/api/read-key/engine-test', { method: 'POST' }),
     deleteReadKey: () => call<ReadKeyStatus>('/api/read-key', { method: 'DELETE' }),
     /** Rolls back a throwaway copy, never your data (plan V.0). Resolves when it passed; a failure throws with the reason. */
     restoreSelfTest: () => call<{ ok: true; ms: number }>('/api/admin/restore-selftest', { method: 'POST' }),

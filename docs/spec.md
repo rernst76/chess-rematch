@@ -538,12 +538,12 @@ Specced 2026-12-24 at the owner's request; built the same day (release 0.3.0). T
 - One key at a time. **New key** replaces the old one at once; **Turn off** deletes it. With no key, `/mcp` answers 404, so a deploy that never uses it exposes nothing. A wrong or missing key gets 401.
 - **The two secrets don't overlap.** `/mcp` accepts only the read key, and every `/api/*` route only the pairing secret. A leaked read key can't change a review, restore the database or export it.
 - Sent as `Authorization: Bearer`, never in the URL. claude.ai's custom connectors accept an API key on every plan (Anthropic's docs, read 2026-12-24), so no OAuth server, KV namespace or accounts are needed. An owner who puts Cloudflare Access in front must exempt `/mcp`.
-- Routes, behind the pairing secret: `GET /api/read-key` → `{active, createdAt, lastUsedAt}`, `POST /api/read-key` `{puzzles}` → `{key, status}`, `PATCH /api/read-key` `{puzzles}`, `DELETE /api/read-key`. `GET` also returns `puzzles`.
+- Routes, behind the pairing secret: `GET /api/read-key` → `{active, createdAt, lastUsedAt, puzzles, engine}`, `POST /api/read-key` `{puzzles?, engine?}` → `{key, status}`, `PATCH /api/read-key` `{puzzles?, engine?}`, `DELETE /api/read-key`, and `POST /api/read-key/engine-test` (below).
 
 #### The server
 
 - `@modelcontextprotocol/server` (the official SDK, v2) with `createMcpHandler`: stateless, no sessions, no second Durable Object. It speaks protocol 2026-07-28 and falls back to stateless serving for older clients. Which version claude.ai uses isn't documented, so the fallback stays on. `/mcp` is added to `run_worker_first` in `wrangler.jsonc`, and so is `/.well-known/*`, which answers 404: a client looking for an OAuth server must not get the app's page.
-- `worker/src/mcp.ts` holds the tool definitions only. Each tool sends one question to `Trainer.answer`, and the numbers come from the same functions as the app's own screens, so the two can't disagree.
+- `worker/src/mcp.ts` holds the tool definitions only. Each tool sends one question to `Trainer.answer` (the engine tool runs in the Worker instead), and the numbers come from the same functions as the app's own screens, so the two can't disagree.
 - Every tool is annotated `readOnlyHint: true`. There are no write tools. If they're ever wanted, they get their own key and their own spec.
 
 #### Tools
@@ -555,6 +555,7 @@ Specced 2026-12-24 at the owner's request; built the same day (release 0.3.0). T
 | `get_review_history` | `from`, `to`, `groupBy` (day or week), `theme` | Per period: reviews by grade, app and Rush reviews apart, median solve time, first-try rate; and the cards that keep lapsing |
 | `get_practice_stats` | `days` | Per mode: attempts, solved, peeks, notation errors, solve time; per drill: every round's score (shares its code with V.7) |
 | `get_puzzle` | `puzzleId` | One puzzle and the owner's history with it (below); only with its switch on |
+| `analyze_position` | `fen`, `moves`, `lines` (1–3), `effort` | Stockfish's best lines in notation, with scores (below); only with its switch on |
 | `describe_data` | none | Tables and columns, what they mean, and the rules that trip people up (below) |
 | `query` | `sql` | Columns and rows from one read-only statement |
 
@@ -577,8 +578,20 @@ Claude may see puzzles, one at a time, so it can talk through a position with th
 - **`get_puzzle`** (`puzzleId`) returns the position before and after the setup move (FEN and a piece list), the solution as a numbered line in notation, the side to solve, goal, rating and themes from both sources, and the owner's history with it: each timed run, each review with its grade, time and first wrong move (its place in the line isn't stored, so it's given for each solver turn where it was legal and wrong), practice attempts, and when the card is next due.
 - **A switch,** "Let Claude see puzzles", sits beside the key in Settings and is asked when the key is made. Off by default, since other people deploy this too (`_meta` `read_key_puzzles`). While it's off the tool isn't listed.
 - **Spoilers:** a card due before the end of the owner's day comes back with `dueToday: true`, and the tool tells Claude to warn the owner before showing the answer.
-- **Claude's own analysis can be wrong.** The Worker has no engine, so the tool says what is known (the stored solution, the owner's moves) and that anything beyond it is Claude's reading. Rematch's review screen has the engine.
+- **Claude's own analysis can be wrong.** The tool says what is known (the stored solution, the owner's moves) and that anything beyond it is Claude's reading, or, with the engine switch on, that Claude should check it with `analyze_position`.
 - **Still one at a time:** `query` refuses `raw_json`, `pgn`, `tcn_move_list`, `initial_fen`, `setup_move_uci` and `solution_uci` by name whatever the switch says, and drops them from a `SELECT *`. That keeps bulk puzzle content out of conversations by accident; it isn't a security boundary, since SQL that renames the columns gets past it. Other tools return puzzle ids, so Claude can look one up.
+
+#### The engine: `analyze_position`
+
+Asked for by the owner on 2026-12-24, so that Claude can check a line ("why does Qxd5 lose?") instead of guessing. It takes any position, plays the given moves (SAN or UCI), and returns up to three lines.
+
+- **The same Stockfish as the app** (lite, single-threaded, from the `stockfish` package), run in the Worker, not in the Durable Object, so a search never blocks the owner's reviews. `scripts/make-worker-engine.mjs` makes the Worker's copy: it removes the loader's self-start and lowers the starting memory from 128 MB, a Worker's whole limit, to 16 MB. `pnpm types:check` fails when the copy no longer matches the installed package.
+- **Limited by nodes, not time,** since a Worker's clock stands still while it computes: 200 000 (`quick`), 600 000 (`normal`, the default) or 2 000 000 (`deep`). Measured in local workerd: about 0.4 s, 1.2 s and 4 s, and 54 MB of memory that doesn't grow between calls.
+- **One engine per isolate,** kept between requests, one search at a time; a second call meanwhile is told to try again. A failed search throws the engine away.
+- Positions are checked with chess.js first: an impossible one can crash the engine.
+- **A switch,** "Let Claude use a chess engine", off by default (`_meta` `read_key_engine`). It needs Cloudflare's paid Workers plan: the free plan allows 10 ms of CPU time per request. Turning it on first runs `POST /api/read-key/engine-test`, a `deep` search with three lines, and the switch stays off if that fails.
+- It makes the Worker about 1.5 MB compressed (0.3 MB without). The free plan's limit is 3 MB.
+- **If the owner's account can't run it,** the fallback is to save the browser engine's verdict with each review, so Claude can at least read what the app already worked out. Not built.
 
 #### Setup, once deployed
 
@@ -589,7 +602,7 @@ Claude may see puzzles, one at a time, so it can talk through a position with th
 #### Not covered
 
 - Drill times per kind of move aren't stored (§6.5), so no tool can report them.
-- Not verified: the whole path from a claude.ai connector to a Worker (only the owner can, M.4), and claude.ai's own limit on the size of an answer.
+- Not verified: the engine on Cloudflare itself (local workerd doesn't enforce the CPU and memory limits); the switch's test settles it. Also the whole path from a claude.ai connector to a Worker (only the owner can, M.4), and claude.ai's own limit on the size of an answer.
 
 ## 7. Open items to settle first
 

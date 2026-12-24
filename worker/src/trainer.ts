@@ -20,6 +20,7 @@ import {
   lastTimeZone,
   READ_KEY_HASH_KEY,
   READ_KEY_PREFIX,
+  readKeyOptions,
   readKeyStatus,
   rememberTimeZone,
   setReadKeyOptions,
@@ -303,8 +304,7 @@ export class Trainer extends DurableObject<Env> {
     const stored = readMeta(sql, READ_KEY_HASH_KEY);
     if (given === null || stored === null || !digestsEqual(given, stored)) return { access: 'refused' };
     touchReadKey(sql, new Date());
-    const { puzzles } = this.readKeyStatus();
-    return { access: 'ok', options: { puzzles } };
+    return { access: 'ok', options: readKeyOptions(sql) };
   }
 
   /** Answers one MCP tool call. Reads only. */

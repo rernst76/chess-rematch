@@ -44,7 +44,7 @@ export function claudeAccessCard(api: Api, errorText: (e: unknown) => string): H
     return [h('p', {}, label), code, copy];
   };
 
-  const puzzleSwitch = (checked: boolean, onChange?: (on: boolean) => Promise<void>) => {
+  const toggle = (label: string, note: string, checked: boolean, onChange?: (on: boolean) => Promise<void>) => {
     const box = h('input', { type: 'checkbox' });
     box.checked = checked;
     if (onChange) {
@@ -57,30 +57,56 @@ export function claudeAccessCard(api: Api, errorText: (e: unknown) => string): H
     const el = h(
       'div',
       {},
-      h('label', { class: 'switch' }, box, 'Let Claude see puzzles'),
-      h('p', { class: 'note' }, 'Lets Claude look up one puzzle at a time, with its solution and your wrong moves. Off, it sees only results and themes.'),
+      h('label', { class: 'switch' }, box, label),
+      h('p', { class: 'note' }, note),
     );
     return { box, el };
   };
 
+  const puzzleSwitch = (checked: boolean, onChange?: (on: boolean) => Promise<void>) =>
+    toggle('Let Claude see puzzles', 'Lets Claude look up one puzzle at a time, with its solution and your wrong moves. Off, it sees only results and themes.', checked, onChange);
+
   function render(s: ReadKeyStatus, key: string | null = null) {
     if (!s.active) {
       const puzzles = puzzleSwitch(false);
-      const create: HTMLButtonElement = h('button', { type: 'button', onclick: () => void make(puzzles.box.checked, create) }, 'Create key');
+      const create: HTMLButtonElement = h('button', { type: 'button', onclick: () => void make({ puzzles: puzzles.box.checked }, create) }, 'Create key');
       fill(body, puzzles.el, create);
       return;
     }
+    const saved = (text: string) => {
+      status.className = 'ok';
+      status.textContent = text;
+    };
     const puzzles = puzzleSwitch(s.puzzles, async (on) => {
       await attempt(async () => {
-        const saved = await api.updateReadKey({ puzzles: on });
-        puzzles.box.checked = saved.puzzles;
-        status.className = 'ok';
-        status.textContent = 'Saved.';
+        await api.updateReadKey({ puzzles: on });
+        saved('Saved.');
       });
       if (status.className === 'error') puzzles.box.checked = !on;
     });
+    const engine = toggle(
+      'Let Claude use a chess engine',
+      'Runs Stockfish on your server, so Claude can check a line instead of guessing. Needs Cloudflare’s paid Workers plan. Turning it on tests it first.',
+      s.engine,
+      async (on) => {
+        await attempt(async () => {
+          if (on) {
+            status.className = 'note';
+            status.textContent = 'Testing the engine on your server…';
+            try {
+              await api.testEngine();
+            } catch (e) {
+              throw new Error(`The engine didn’t run on your server, so it stays off. On Cloudflare’s free plan that’s expected: it allows too little computing time. (${errorText(e)})`);
+            }
+          }
+          await api.updateReadKey({ engine: on });
+          saved(on ? 'The engine works and is on.' : 'Saved.');
+        });
+        if (status.className === 'error') engine.box.checked = !on;
+      },
+    );
     const replace: HTMLButtonElement = h('button', { type: 'button', onclick: () => {
-      if (confirm('Make a new key? The current one stops working at once, so Claude needs the new one.')) void make(puzzles.box.checked, replace);
+      if (confirm('Make a new key? The current one stops working at once, so Claude needs the new one.')) void make({ puzzles: puzzles.box.checked, engine: engine.box.checked }, replace);
     } }, 'New key');
     const off = h('button', { type: 'button', class: 'danger', onclick: () => {
       if (!confirm('Turn off Claude access? The key stops working at once.')) return;
@@ -97,14 +123,15 @@ export function claudeAccessCard(api: Api, errorText: (e: unknown) => string): H
           ]
         : [h('p', { class: 'note' }, `On since ${when(s.createdAt)}. Last used: ${when(s.lastUsedAt)}. Address: ${location.origin}/mcp`)]),
       puzzles.el,
+      engine.el,
       h('div', { class: 'row' }, replace, off),
     );
   }
 
-  const make = (puzzles: boolean, button: HTMLButtonElement) => {
+  const make = (options: { puzzles: boolean; engine?: boolean }, button: HTMLButtonElement) => {
     button.disabled = true;
     return attempt(async () => {
-      const made = await api.createReadKey({ puzzles });
+      const made = await api.createReadKey(options);
       render(made.status, made.key);
     }).finally(() => (button.disabled = false));
   };

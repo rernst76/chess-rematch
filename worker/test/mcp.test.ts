@@ -233,7 +233,7 @@ describe('/mcp and the read key', () => {
     for (const bad of [null, secret, `${key}x`, 'rmr_']) expect((await http('/mcp', bad, ping)).status).toBe(401);
     for (const [method, path] of [
       ['GET', '/api/auth/check'], ['GET', '/api/due'], ['GET', '/api/stats'], ['GET', '/api/export'], ['GET', '/api/settings'], ['GET', '/api/drills'],
-      ['GET', '/api/read-key'], ['POST', '/api/read-key'], ['PATCH', '/api/read-key'], ['DELETE', '/api/read-key'], ['POST', '/api/review'], ['POST', '/api/ingest'],
+      ['GET', '/api/read-key'], ['POST', '/api/read-key'], ['PATCH', '/api/read-key'], ['POST', '/api/read-key/engine-test'], ['DELETE', '/api/read-key'], ['POST', '/api/review'], ['POST', '/api/ingest'],
       ['PUT', '/api/settings'], ['POST', '/api/admin/rotate-pairing'], ['POST', '/api/admin/restore'],
     ] as const) {
       expect((await http(path, key, method === 'GET' ? {} : { method, body: '{}' })).status, `${method} ${path}`).toBe(401);
@@ -261,14 +261,14 @@ describe('/mcp and the read key', () => {
   });
 
   it.each(['legacy', 'auto'] as const)('serves every tool to the SDK client (%s)', async (mode) => {
-    const key = await newKey({ puzzles: true });
+    const key = await newKey({ puzzles: true, engine: true });
     const client = await connect(key, mode);
     expect(client.getNegotiatedProtocolVersion()).toBe(mode === 'auto' ? '2026-07-28' : '2025-11-25');
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['describe_data', 'get_overview', 'get_practice_stats', 'get_puzzle', 'get_review_history', 'get_theme_stats', 'query']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['analyze_position', 'describe_data', 'get_overview', 'get_practice_stats', 'get_puzzle', 'get_review_history', 'get_theme_stats', 'query']);
     expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
     for (const t of tools) {
-      const args: Record<string, unknown> = t.name === 'get_puzzle' ? { puzzleId: 1471858 } : t.name === 'query' ? { sql: 'SELECT count(*) AS n FROM reviews' } : {};
+      const args: Record<string, unknown> = t.name === 'get_puzzle' ? { puzzleId: 1471858 } : t.name === 'analyze_position' ? { fen: '2Q2rk1/5ppp/p7/1p6/3bq3/7P/bP3PP1/2R1R1K1 b - - 0 1', moves: ['Qd5'], effort: 'quick' } : t.name === 'query' ? { sql: 'SELECT count(*) AS n FROM reviews' } : {};
       const r = await client.callTool({ name: t.name, arguments: args });
       expect(r.isError, `${t.name}: ${JSON.stringify(r)}`).toBeFalsy();
       expect(typeof data(r)).toBe('object');
@@ -286,12 +286,14 @@ describe('/mcp and the read key', () => {
     await client.close();
   });
 
-  it('lists get_puzzle only while its switch is on, and reports mistakes as tool errors', async () => {
+  it('lists get_puzzle and analyze_position only while their switches are on, and reports mistakes as tool errors', async () => {
     const client = await connect(await newKey(), 'auto');
     const names = async () => (await client.listTools()).tools.map((t) => t.name);
     expect(await names()).not.toContain('get_puzzle');
+    expect(await names()).not.toContain('analyze_position');
     await expect(client.callTool({ name: 'get_puzzle', arguments: { puzzleId: 1471858 } }).then((r) => (r.isError ? 'refused' : 'answered'), () => 'refused')).resolves.toBe('refused');
-    expect(await (await http('/api/read-key', secret, { method: 'PATCH', body: '{"puzzles":true}' })).json()).toMatchObject({ puzzles: true });
+    expect(await (await http('/api/read-key', secret, { method: 'PATCH', body: '{"puzzles":true}' })).json()).toMatchObject({ puzzles: true, engine: false });
+    expect(await names()).not.toContain('analyze_position');
     expect(await client.callTool({ name: 'get_puzzle', arguments: { puzzleId: 1471858 } })).not.toMatchObject({ isError: true });
     expect(await client.callTool({ name: 'query', arguments: { sql: 'SELECT * FROM _meta' } })).toMatchObject({ isError: true });
     await client.close();

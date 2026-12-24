@@ -3,6 +3,7 @@ import { restoreSelfTest } from './selftest.ts';
 import { isPracticeMode, PRACTICE_LIMIT, PRACTICE_MODES } from './practice.ts';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { CAPTURE_CONFIG, MAX_CAPTURE_PROTOCOL, MIN_CAPTURE_PROTOCOL } from './capture-config.ts';
+import { engineSelfTest } from './analyze.ts';
 import { serveMcp } from './mcp.ts';
 import { bearerToken } from './pairing.ts';
 import { isTimeZone } from './review.ts';
@@ -294,6 +295,12 @@ app.patch('/api/read-key', async (c) => {
   const result = await trainerFor(c.env).updateReadKey(body.value);
   if (!result.ok) return c.json({ error: result.error, message: result.message }, result.error === 'no_key' ? 404 : 400);
   return c.json(result.status, 200, NO_STORE);
+});
+
+// Whether this Cloudflare account can run the engine: too little CPU time or memory ends the request here, before Claude relies on it.
+app.post('/api/read-key/engine-test', async (c) => {
+  const result = await engineSelfTest();
+  return c.json(result.ok ? result : { error: 'engine_failed', message: result.message }, result.ok ? 200 : 500, NO_STORE);
 });
 
 app.delete('/api/read-key', async (c) => c.json(await trainerFor(c.env).deleteReadKey(), 200, NO_STORE));

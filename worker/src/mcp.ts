@@ -1,13 +1,14 @@
 /**
  * The MCP server at `/mcp` (spec §6.6): tool names, descriptions and inputs.
- * Every tool asks the owner's `Trainer` one read-only question; nothing here
- * computes, and nothing writes.
+ * Every tool asks the owner's `Trainer` one read-only question, except
+ * `analyze_position`, which runs the engine here in the Worker. Nothing writes.
  *
  * Stateless: a server is built per request. The SDK speaks the 2026-07-28
  * protocol and serves older clients from the same definitions.
  */
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import { analyzePosition, MAX_LINES, MAX_MOVES } from './analyze.ts';
 import { MAX_DAYS } from './insights.ts';
 import { MAX_ROWS } from './query.ts';
 import type { ReadKeyOptions } from './readkey.ts';
@@ -110,11 +111,36 @@ function buildServer(ask: (q: Question) => Promise<Answer>, options: ReadKeyOpti
       {
         title: 'One puzzle',
         description:
-          "One puzzle: position, solution in notation, themes, and the owner's whole history with it, wrong moves included. If dueToday is true, warn the owner and ask before giving anything away. The solution is certain; any other analysis is your own reading of the position and can be wrong, so say so.",
+          `One puzzle: position, solution in notation, themes, and the owner's whole history with it, wrong moves included. If dueToday is true, warn the owner and ask before giving anything away. The solution is certain; ${
+            options.engine ? 'check any other line with analyze_position rather than trusting your own reading.' : 'any other analysis is your own reading of the position and can be wrong, so say so.'
+          }`,
         inputSchema: z.object({ puzzleId: z.number().int().positive(), timeZone }),
         annotations: READ_ONLY,
       },
       (a) => reply({ tool: 'puzzle', ...a }),
+    );
+  }
+  if (options.engine) {
+    server.registerTool(
+      'analyze_position',
+      {
+        title: 'Engine analysis',
+        description:
+          "Stockfish on any chess position: the best lines in notation, with scores. Pass moves to see what happens after them (e.g. the owner's wrong move, to find its refutation). Use it before claiming anything about a position.",
+        inputSchema: z.object({
+          fen: z.string().max(100).describe("The starting position. For a puzzle, get_puzzle's position.fen."),
+          moves: z.array(z.string().max(10)).max(MAX_MOVES).default([]).describe('Moves played from there first, as SAN (Qxf8+) or UCI (c8f8).'),
+          lines: z.number().int().min(1).max(MAX_LINES).default(1).describe('How many of the best moves to give.'),
+          effort: z.enum(['quick', 'normal', 'deep']).default('normal').describe('Tactics rarely need deep.'),
+        }),
+        annotations: READ_ONLY,
+      },
+      async (a) => {
+        const r = await analyzePosition(a);
+        if (!r.ok) return { content: [{ type: 'text' as const, text: r.message }], isError: true };
+        const { ok: _ok, ...rest } = r;
+        return { content: [{ type: 'text' as const, text: JSON.stringify(rest) }] };
+      },
     );
   }
   server.registerTool(

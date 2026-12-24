@@ -27,12 +27,13 @@ Keep this list current. CI (`.github/workflows/ci.yml`) runs the first four, `bu
 
 ```bash
 pnpm install
-pnpm types:check   # worker-configuration.d.ts matches wrangler.jsonc
+pnpm types:check   # worker-configuration.d.ts matches wrangler.jsonc; worker/src/engine matches the stockfish package
 pnpm typecheck     # tsc in every package (TypeScript 7)
 pnpm test          # vitest projects: shared, tagger and pwa (node), worker and extension (workerd via @cloudflare/vitest-plugin)
 pnpm dev           # wrangler dev (builds the PWA first)
 pnpm build:pwa     # PWA → pwa/dist/ (wrangler deploy and dev run this for you)
 pnpm cf-typegen    # regenerate worker/worker-configuration.d.ts after changing wrangler.jsonc
+pnpm engine:worker # regenerate worker/src/engine/ after updating the stockfish package (generated: never edit by hand)
 pnpm build:ext     # extension → extension/dist/ (chrome://extensions → Load unpacked)
 pnpm fixture:db    # this release's database → fixtures/db/v<version>.json (spec §11.6); once per version bump
 ```

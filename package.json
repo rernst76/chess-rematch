@@ -12,11 +12,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm -r --parallel typecheck",
-    "types:check": "wrangler types worker/worker-configuration.d.ts --check",
+    "types:check": "wrangler types worker/worker-configuration.d.ts --check && node scripts/make-worker-engine.mjs --check",
     "dev": "wrangler dev",
     "cf-typegen": "wrangler types worker/worker-configuration.d.ts",
     "build:ext": "pnpm --filter @rematch/extension build",
     "build:pwa": "pnpm --filter @rematch/pwa build",
+    "engine:worker": "node scripts/make-worker-engine.mjs",
     "fixture:db": "node scripts/make-fixture-db.mjs"
   },
   "devDependencies": {
