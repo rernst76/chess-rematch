@@ -4,8 +4,8 @@ Written 2026-12-24. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec 
 
 ## Where things stand
 
-- **Live:** `main` at `f748367`, deployed. The owner uses it daily and likes it.
-- **On the branch, not on `main`:** the reworked Play the move drill.
+- **Live:** `main` at `425e901`, deployed. The owner uses it daily and likes it.
+- **On the branch, not on `main`:** the spec for a read-only MCP server (spec §6.6, plan Phase M). Nothing built; the owner is reviewing it, and must decide whether Claude may see puzzle positions.
 - **Done:** Phase 1, 2.1-2.4, 2.7, 3.1, 3.2, 3.4, U.1, U.2, V.0-V.2. **Dropped:** 2.5 (offline); don't build it unless the owner asks.
 - **The owner's goal for Phase V:** "learn notation intuitively" and "better visualize several moves". Agreed order: V.4, V.3 (with depth), V.7, V.6, V.5, V.8.
 

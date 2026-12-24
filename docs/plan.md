@@ -74,6 +74,17 @@ Specced 2026-12-10 at the owner's request. Order since 2026-12-21, for the owner
 | V.7 | Practice block in `/api/stats` and on the Themes screen | V.1 | Per-mode counts match hand counts | todo |
 | V.8 | **Acceptance [Owner]:** a week of practice alongside reviews | V.3 | The owner reads and writes notation more easily (their call) | todo |
 
+## Phase M: Read-only MCP server (spec §6.6)
+
+Specced 2026-12-24 at the owner's request; not started, waiting for the owner's go-ahead and their call on puzzle content. No migration. One release (0.3.0, with its fixture DB).
+
+| ID | Task | Depends on | Done when | Status |
+|---|---|---|---|---|
+| M.1 | Read key: create, replace, turn off, last used; Settings → Claude access | — | Tests: the read key gets 401 on every `/api/*` route and the pairing secret 401 on `/mcp`; a replaced key stops working at once | todo |
+| M.2 | `query` and `describe_data`: always rolled back, `_meta` and puzzle content refused, limits | — | Tests: every write in spec §6.6 leaves the data unchanged; `_meta` refused in every quoting; a big result is cut and marked | todo |
+| M.3 | `/mcp` on the official SDK with all six tools; `get_practice_stats` shares its code with V.7 | M.1, M.2 | The SDK's own client lists and calls each tool in workerd, on the current protocol and the older one; numbers match `/api/stats` | todo |
+| M.4 | **Acceptance [Owner]:** add the connector on claude.ai and ask a question on the phone | M.3 | The answer matches the app | todo |
+
 ## Phase 3: Tagging + dashboard
 
 | ID | Task | Done when | Status |

@@ -73,7 +73,7 @@ Chess.com app (phone) ──plays──► Chess.com servers (last 25 runs)
 - The schema is identical whether there's one user or many.
 - Going from one user to many later is an auth change, not a data migration.
 
-The trade-off: there's no `wrangler d1 execute` console for poking at data. **Add a `GET /api/admin/query` endpoint** (read-only SQL against your own DO, owner only) or a `/api/export` that dumps JSON, so tuning the theme stats stays easy.
+The trade-off: there's no `wrangler d1 execute` console for poking at data. `GET /api/export` dumps everything as JSON, and read-only SQL comes with the MCP server (§6.6, which replaces the earlier idea of a `GET /api/admin/query` endpoint).
 
 **Puzzle data stays per user, deliberately.** Puzzles look like shared data, and a single shared catalog (in D1) would avoid fetching the same puzzle twice across users. Don't do that: it would mean storing Chess.com's puzzle content once and serving it to other users, which is redistribution. Keeping each user's puzzles in their own DO, fetched with their own session, keeps it "your own data". Only add D1 for anonymous, aggregate-only stats if those are ever wanted.
 
@@ -526,6 +526,66 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 - Home gets a **Practice** card under Today: a level picker (Notation, Text replies, Blindfold, Read the line, remembered on the device in `localStorage`), **Start practice**, and **Drills**, which opens the list of drills with their scores. The picker appears once there is more than one level built; V.2 has Notation only.
 - The practice screen looks like the review screen: same board, same header, plus the keypad and move list. There's no time-based grade, and no Again/Hard/Good/Easy buttons: the solver taps **Next**. The batch ends with "N of M solved on the first try" and **More**. The result line says "Solved in 34 s · 2 notation errors" or "Solved with 1 peek".
 
+### 6.6 Asking Claude about your data: a read-only MCP server (Phase M)
+
+Specced 2026-12-24 at the owner's request; not built. The owner wants to ask questions about their use of Rematch ("how did my week go?", "do my time limits fit?") from any Claude app. The Worker gets an MCP server at `/mcp` that can read results and statistics and change nothing.
+
+**Why MCP rather than a query endpoint:** a custom connector works in every Claude app, including the phone, with no network setting to change, and named tools carry the app's definitions (what a miss is, which runs count), which bare SQL leaves each new chat to guess. The key and the safe query code would be the same either way.
+
+#### The read key
+
+- A second secret, separate from the pairing secret: 32 random bytes with the prefix `rmr_`, made in Settings → **Claude access**, shown once. Only its SHA-256 is stored (`_meta` `read_key_sha256`, with `read_key_created_at` and `read_key_last_used_at`, the last written at most once an hour). New `_meta` rows only, so no migration.
+- One key at a time. **New key** replaces the old one at once; **Turn off** deletes it. With no key, `/mcp` answers 404, so a deploy that never uses it exposes nothing. A wrong or missing key gets 401.
+- **The two secrets don't overlap.** `/mcp` accepts only the read key, and every `/api/*` route only the pairing secret. A leaked read key can't change a review, restore the database or export it.
+- Sent as `Authorization: Bearer`, never in the URL. claude.ai's custom connectors accept an API key on every plan (Anthropic's docs, read 2026-12-24), so no OAuth server, KV namespace or accounts are needed. An owner who puts Cloudflare Access in front must exempt `/mcp`.
+- Routes, behind the pairing secret: `GET /api/read-key` → `{active, createdAt, lastUsedAt}`, `POST /api/read-key` → `{key}`, `DELETE /api/read-key`.
+
+#### The server
+
+- `@modelcontextprotocol/server` (the official SDK, v2) with `createMcpHandler`: stateless, no sessions, no second Durable Object. It speaks protocol 2026-07-28 and falls back to stateless serving for older clients. Which version claude.ai uses isn't documented, so the fallback stays on. `/mcp` is added to `run_worker_first` in `wrangler.jsonc`.
+- `worker/src/mcp.ts` holds the tool definitions only. Each tool calls a `Trainer` RPC method, and the numbers come from the same functions as the app's own screens, so the two can't disagree.
+- Every tool is annotated `readOnlyHint: true`. There are no write tools. If they're ever wanted, they get their own key and their own spec.
+
+#### Tools
+
+| Tool | Input | Returns |
+|---|---|---|
+| `get_overview` | `days` (default 30) | Cards, due now, new; reviews, days used, current and longest daily streak; runs captured, practice and drill rounds; app version and last capture |
+| `get_theme_stats` | as `GET /api/stats` | The Themes screen's numbers: miss rate, share of misses, cards, due, reviews, weekly trend |
+| `get_review_history` | `from`, `to`, `groupBy` (day or week), `theme` | Per period: reviews by grade, app and Rush reviews apart, median solve time, first-try rate; and the cards that keep lapsing |
+| `get_practice_stats` | `days` | Per mode: attempts, solved, peeks, notation errors, solve time; per drill: every round's score (shares its code with V.7) |
+| `describe_data` | none | Tables and columns, what they mean, and the rules that trip people up (below) |
+| `query` | `sql` | Columns and rows from one read-only statement |
+
+- `describe_data` states the rules: times are UTC; a review's `rating` is 1 Again to 4 Easy; `source` is `pwa` or `rush`; theme rates count only fully fetched runs; themes come from two sources and are grouped by label; drill kind `play` isn't comparable with `moves`.
+- Days follow the owner's time zone: the app's latest `tz` is kept in `_meta` (`last_time_zone`), and a tool's `timeZone` overrides it.
+
+#### The `query` tool
+
+Checked in workerd on 2026-12-24:
+
+- **Always rolled back.** The statement runs in `transactionSync`, which is then aborted whatever happened. `DELETE`, `WITH … DELETE … RETURNING`, a second statement after `;` and `DROP TABLE` were all undone, and `COMMIT` is refused by the runtime. This is the guarantee. (`rowsWritten` can't be: it is 0 for `DROP TABLE`.)
+- **Refused early**, for a clear message: anything not starting with `SELECT`, `WITH` or `EXPLAIN`, or that wrote rows.
+- **`_meta` is off limits:** any statement containing `_meta`, in any case or quoting, is refused, since plain SQL can otherwise read it. It holds only hashes of secrets, plus restore bookmarks.
+- **Limits:** 200 rows and 50 KB per answer, marked `truncated`. A query blocks the owner's Durable Object while it runs, and SQLite can't be interrupted, so a runaway query is ended only by Cloudflare's CPU limit.
+
+#### Puzzle content stays home (proposed; the owner to confirm)
+
+§3 says puzzle data stays inside the user's own DO. What a tool returns goes to Anthropic as part of the owner's conversation, so by default tools return puzzle ids, ratings, themes and results, but not positions, moves or raw payloads. `query` refuses `raw_json`, `pgn`, `tcn_move_list`, `initial_fen`, `setup_move_uci` and `solution_uci` by name, and drops those columns from a `SELECT *`. This is a guard against doing it by accident, not a security boundary: SQL that renames the columns gets past it.
+
+The cost: Claude can say "you miss back-rank mates", but can't look at a position with the owner and discuss why. If the owner wants that, it would be a separate `get_puzzle` tool returning one puzzle at a time, behind its own switch in Settings, off by default.
+
+#### Setup, once deployed
+
+1. Rematch → Settings → Claude access → **Create key**; the screen shows the server address and the key, each with **Copy**.
+2. claude.ai → Customize → Connectors → add a custom connector: paste the address, choose API key, `Authorization: Bearer`, paste the key.
+3. Ask Claude something. Settings shows when the key was last used.
+
+#### Not covered
+
+- Drill times per kind of move aren't stored (§6.5), so no tool can report them.
+- Not verified: the whole path from a claude.ai connector to a Worker (only the owner can, M.4), and claude.ai's own limit on the size of an answer.
+
 ## 7. Open items to settle first
 
 1. ~~`shortUuid` → `challengeId` mapping~~ **RESOLVED**: `rushId: '<uuid>'` in the run page's HTML (§4.2).
@@ -543,6 +603,7 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 | 2 | Review PWA | The owner reviews today's due cards on their phone, grading is automatic and timed, and FSRS state persists |
 | 3 | Tagging + dashboard | Miss rate by theme is visible; every puzzle has Lichess tags next to Chess.com's |
 | V | Visualisation and notation practice (§6.5) | The owner practises in notation and in text-only mode on the phone; practice never changes the review schedule |
+| M | Read-only MCP server (§6.6) | The owner asks a question in a Claude app and gets the same numbers as the Themes screen; the read key can't change anything |
 | 4 | Theme extension deck from the Lichess DB | Weak themes get extra cards at the owner's rating band |
 | 5 | Own-game puzzles | Rapid games produce puzzles in the same deck |
 | ∥ | Upgrade machinery (§11): migration runner + PITR bookmark, `/api/version`, `/api/capture-config`, `/api/export`, upstream-update workflow, fixture-upgrade CI | Lands alongside Phase 1; required before anyone other than the owner deploys |
