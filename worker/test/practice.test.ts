@@ -239,8 +239,8 @@ describe('practice API', () => {
     expect(await (await post('/api/drills', { kind: 'colour', finishedAt: now, correct: 20, total: 22, ms: 30_000 })).json()).toEqual({ recorded: true });
     expect((await post('/api/drills', { kind: 'colour', finishedAt: now, correct: 23, total: 22, ms: 30_000 })).status).toBe(400);
     expect(await (await call('/api/drills')).json()).toMatchObject({ colour: { rounds: 1, best: { correct: 20 } }, find: { rounds: 0 }, play: { rounds: 0, last: null, best: null } });
-    expect(await (await post('/api/drills', { kind: 'play', finishedAt: now, correct: 9, total: 10, ms: 30_000 })).json()).toEqual({ recorded: true });
-    expect(await (await call('/api/drills')).json()).toMatchObject({ play: { rounds: 1, last: { correct: 9, total: 10 } } });
+    expect(await (await post('/api/drills', { kind: 'moves', finishedAt: now, correct: 9, total: 10, ms: 30_000 })).json()).toEqual({ recorded: true });
+    expect(await (await call('/api/drills')).json()).toMatchObject({ moves: { rounds: 1, last: { correct: 9, total: 10 } }, play: { rounds: 0 } });
 
     expect(await (await call('/api/settings')).json()).toMatchObject({ blindfoldShowSec: 10, blindfoldMaxPieces: 12, blindfoldMaxMoves: 3 });
     expect((await call('/api/settings', { method: 'PUT', body: JSON.stringify({ blindfoldMaxPieces: 2 }) })).status).toBe(400);

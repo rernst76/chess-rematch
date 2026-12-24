@@ -11,19 +11,19 @@ import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
 import type { DrillKind, DrillScore, DrillScores, PracticePuzzle } from './api.ts';
 import { fill, h, type Child } from './dom.ts';
-import { isLight, legalDests, playQuestion, randomSquare, type PlayQuestion } from './drills.ts';
+import { isLight, moveTypes, playPosition, randomSquare, refusal, timings, tryableDests, type PlayPosition, type Side } from './drills.ts';
 import { squarePad } from './keypad.ts';
 import type { PracticeContext } from './practice.ts';
 
 const DRILLS: { kind: DrillKind; name: string; about: string }[] = [
-  { kind: 'play', name: 'Play the move', about: 'Read a move and play it on the board, in positions from your own puzzles.' },
+  { kind: 'moves', name: 'Play the move', about: 'Read a move and play it on the board, in positions from your own puzzles. You play one colour all round.' },
   { kind: 'find', name: 'Find the square', about: 'Read a square and tap it.' },
   { kind: 'name', name: 'Name the square', about: 'See a square and type its name.' },
   { kind: 'colour', name: 'Square colour', about: 'Light or dark? No board.' },
 ];
 
 const ROUND_MS = 30_000;
-/** How long the board shows a right answer, and the correction after a wrong one. The clock runs on. */
+/** How long a right answer shows, and in the square drills the correction after a wrong one. The clock runs on. */
 const RIGHT_MS = 200;
 const WRONG_MS = 1100;
 const EMPTY_FEN = '8/8/8/8/8/8/8/8';
@@ -36,6 +36,8 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
   let stop: (() => void) | null = null;
   let scores: DrillScores = {};
   let puzzles: PracticePuzzle[] | null = null;
+  /** Right answers in Play the move since the drills were opened: one round is too few to average. */
+  const answered: { types: string[]; ms: number }[] = [];
   const halt = () => {
     stop?.();
     stop = null;
@@ -71,7 +73,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
   async function start(kind: DrillKind) {
     halt();
     const { name } = DRILLS.find((d) => d.kind === kind)!;
-    if (kind === 'play' && !puzzles) {
+    if (kind === 'moves' && !puzzles) {
       outer.show(header('Drills', () => menu(), h('h1', {}, name)), h('p', { class: 'note' }, 'Loading…'));
       let cancelled = false;
       stop = () => (cancelled = true);
@@ -85,7 +87,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
         return;
       }
     }
-    if (kind === 'play' && puzzles!.length === 0) {
+    if (kind === 'moves' && puzzles!.length === 0) {
       puzzles = null;
       menu(h('p', { class: 'warn' }, 'No positions to play yet. They come from your captured puzzles, and cards due today are kept back until tomorrow.'));
       return;
@@ -94,19 +96,32 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
   }
 
   function round(kind: DrillKind, name: string) {
-    const orientation = (scores[kind]?.rounds ?? 0) % 2 === 0 ? 'white' : 'black';
+    const orientation: Side = (scores[kind]?.rounds ?? 0) % 2 === 0 ? 'white' : 'black';
+    const sideName = orientation === 'white' ? 'White' : 'Black';
     let correct = 0;
     let total = 0;
     let over = false;
     /** Showing the last answer: input is ignored. */
     let busy = true;
     let answer: (given: string) => void = () => {};
+    let resume: () => void = () => {};
     let feedback: ReturnType<typeof setTimeout> | undefined;
+    // The clock, stopped while a correction waits for a tap (and, in Play the move, until Start).
+    let ranMs = 0;
+    let runningSince: number | null = null;
+    const elapsed = () => ranMs + (runningSince === null ? 0 : performance.now() - runningSince);
+    const pause = () => {
+      ranMs = elapsed();
+      runningSince = null;
+    };
+    const run = () => (runningSince ??= performance.now());
 
     const prompt = h('p', { class: 'drill-prompt', ariaLive: 'polite' });
     const message = h('p', { class: 'entry-msg', role: 'status' });
     const clock = h('span', { class: 'note' });
     const barFill = h('div', { class: 'meter-fill drill-time' });
+    /** Start, then Continue after a correction (Play the move only). */
+    const go = h('button', { type: 'button', class: 'primary', hidden: true });
     const boardEl = kind === 'colour' ? null : h('div', { class: 'board' });
     const pad = kind === 'name' ? squarePad((sq) => answer(sq)) : null;
     const colours =
@@ -120,11 +135,12 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
         : null;
 
     outer.show(
-      header('Drills', () => menu(), h('span', { class: 'note' }, name), clock),
+      header('Drills', () => menu(), h('span', { class: 'note' }, kind === 'moves' ? `You’re ${sideName}` : name), clock),
       h('div', { class: 'meter' }, barFill),
       prompt,
       boardEl ? h('div', { class: 'board-wrap practice-board drill-board' }, boardEl) : null,
       message,
+      go,
       pad ? h('p', { class: 'line' }, pad.display) : null,
       pad?.el ?? colours,
     );
@@ -135,13 +151,13 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
         fen: EMPTY_FEN,
         orientation,
         coordinates: false,
-        viewOnly: kind !== 'play',
+        viewOnly: kind !== 'moves',
         animation: { enabled: false },
         highlight: { lastMove: true, check: true },
         drawable: { enabled: false },
         premovable: { enabled: false },
         // No dots for legal squares: reading the target is the exercise.
-        movable: { free: false, showDests: false, events: { after: (from, to) => answer(from + to) } },
+        movable: { free: false, color: orientation, showDests: false, events: { after: (from, to) => answer(from + to) } },
       });
       if (kind === 'find') {
         boardEl.addEventListener('pointerdown', (e) => {
@@ -173,7 +189,12 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
       if (right) correct++;
       message.className = `entry-msg ${right ? 'ok' : 'error'}`;
       message.textContent = right ? 'Right' : correction;
-      feedback = setTimeout(ask, right ? RIGHT_MS : WRONG_MS);
+      if (right || kind !== 'moves') {
+        feedback = setTimeout(ask, right ? RIGHT_MS : WRONG_MS);
+        return;
+      }
+      pause();
+      waitForTap('Continue');
     };
 
     let square: string | null = null;
@@ -181,7 +202,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
       if (over) return;
       message.textContent = '';
       busy = false;
-      if (kind === 'play') return askMove();
+      if (kind === 'moves') return askMove();
       const asked = (square = randomSquare(square));
       prompt.textContent = kind === 'name' ? 'Which square?' : kind === 'find' ? asked : `${asked}?`;
       mark(kind === 'name' ? [[asked, 'drill-ask']] : []);
@@ -199,40 +220,98 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
       };
     };
 
+    let position: PlayPosition | null = null;
+    let asked = 0;
+    let lastPuzzle: number | null = null;
+
+    /** Shows the button and holds the round until it, or the board, is tapped. */
+    function waitForTap(label: string) {
+      const next = () => {
+        if (over || go.hidden) return;
+        go.hidden = true;
+        run();
+        ask();
+      };
+      go.textContent = label;
+      go.onclick = next;
+      go.hidden = false;
+      resume = next;
+    }
+
+    if (kind === 'moves' && boardEl) {
+      // A tap that began while waiting; the one that made the wrong move must not dismiss its correction.
+      let tapped = false;
+      boardEl.addEventListener('pointerdown', (e) => {
+        tapped = !go.hidden;
+        if (tapped || busy || over || cg!.state.selected) return;
+        const key = cg!.getKeyAtDomPos([e.clientX, e.clientY]);
+        const piece = key && cg!.state.pieces.get(key);
+        if (piece && piece.color !== orientation) say(`You’re ${sideName} this round.`);
+      });
+      boardEl.addEventListener('pointerup', () => {
+        if (tapped) resume();
+        tapped = false;
+      });
+    }
+    const say = (text: string) => {
+      message.className = 'entry-msg note';
+      message.textContent = text;
+    };
+
     const askMove = () => {
-      const q = nextMove(puzzles!);
-      if (!q) {
-        menu(h('p', { class: 'error' }, 'No playable position found in your puzzles.'));
-        return;
+      const fresh = !position || asked >= position.moves.length;
+      if (fresh) {
+        const got = nextPosition(puzzles!, orientation, lastPuzzle);
+        if (!got) {
+          menu(h('p', { class: 'error' }, 'No playable position found in your puzzles.'));
+          return;
+        }
+        position = got.position;
+        lastPuzzle = got.puzzleId;
+        asked = 0;
       }
-      const side = q.turn === 'white' ? 'White' : 'Black';
-      prompt.textContent = `${side}: ${q.move.san}`;
+      const q = position!;
+      const move = q.moves[asked++]!;
+      const askedAt = elapsed();
+      prompt.textContent = move.san;
       const place = (movable: boolean) =>
         cg!.set({
           fen: q.fen,
           turnColor: q.turn,
           lastMove: [],
           check: q.inCheck ? q.turn : false,
-          movable: { color: q.turn, dests: movable ? (legalDests(q.fen) as Map<Key, Key[]>) : new Map() },
+          movable: { dests: movable ? (tryableDests(q.fen) as Map<Key, Key[]>) : new Map() },
         });
       cg!.setAutoShapes([]);
       cg!.selectSquare(null);
       place(true);
       answer = (given) => {
         if (busy || over) return;
+        const from = given.slice(0, 2);
+        const to = given.slice(2);
+        const refused = refusal(q.fen, from, to);
+        if (refused) {
+          place(true);
+          say(refused);
+          return;
+        }
         // A promotion is judged by its squares; the piece isn't asked.
-        const right = given === q.move.from + q.move.to;
+        const right = given === move.from + move.to;
+        // The first move in a position includes scanning the board, so it isn't timed.
+        if (right && !fresh) answered.push({ types: moveTypes(move), ms: elapsed() - askedAt });
         if (!right) {
           place(false);
-          cg!.setAutoShapes([{ orig: q.move.from as Key, dest: q.move.to as Key, brush: 'green' }]);
+          cg!.setAutoShapes([
+            { orig: from as Key, dest: to as Key, brush: 'red' },
+            { orig: move.from as Key, dest: move.to as Key, brush: 'green' },
+          ]);
         }
-        judge(right, `That was ${given.slice(0, 2)} to ${given.slice(2)}. This is ${q.move.san}`);
+        judge(right, `You played ${from} to ${to}. ${move.san} is ${move.from} to ${move.to}.`);
       };
     };
 
-    const startedAt = performance.now();
     const tick = () => {
-      const remaining = Math.max(0, ROUND_MS - (performance.now() - startedAt));
+      const remaining = Math.max(0, ROUND_MS - elapsed());
       clock.textContent = `${Math.ceil(remaining / 1000)} s · ${correct} right`;
       barFill.style.width = `${(remaining / ROUND_MS) * 100}%`;
       if (remaining === 0) {
@@ -241,8 +320,17 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
       }
     };
     const timer = setInterval(tick, 100);
+    if (kind === 'moves') {
+      // The pieces stay hidden until Start, so scanning them is on the clock.
+      prompt.textContent = `You’re ${sideName}`;
+      message.className = 'entry-msg note';
+      message.textContent = 'You move the pieces nearest you all round.';
+      waitForTap('Start');
+    } else {
+      run();
+      ask();
+    }
     tick();
-    ask();
   }
 
   function finish(kind: DrillKind, name: string, correct: number, total: number) {
@@ -254,6 +342,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
       header('Drills', () => menu(), h('h1', {}, name)),
       h('p', { class: 'big' }, `${correct} of ${total}`),
       h('p', {}, total === 0 ? 'No answers, so this round isn’t counted.' : !before?.best ? 'Your first round.' : best ? `A new best. It was ${scoreText(before.best)}.` : `Your best is ${scoreText(before.best)}.`),
+      kind === 'moves' && answered.length > 0 ? timingList(timings(answered)) : null,
       saveNote,
       h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => menu() }, 'Other drills'), h('button', { type: 'button', class: 'primary', onclick: () => void start(kind) }, 'Again')),
     );
@@ -280,15 +369,27 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
   }
 }
 
-/** A question from a random puzzle, skipping any with nothing to ask or that can't be played. */
-function nextMove(puzzles: PracticePuzzle[]): PlayQuestion | null {
+/** A position with `side` to move from a random puzzle other than `last`, skipping any with nothing to ask or that can't be played. */
+function nextPosition(puzzles: PracticePuzzle[], side: Side, last: number | null): { puzzleId: number; position: PlayPosition } | null {
   for (let tries = 0; tries < 30; tries++) {
+    const p = puzzles[Math.floor(Math.random() * puzzles.length)]!;
+    if (p.puzzleId === last && puzzles.length > 1) continue;
     try {
-      const q = playQuestion(puzzles[Math.floor(Math.random() * puzzles.length)]!.puzzle);
-      if (q) return q;
+      const position = playPosition(p.puzzle, side);
+      if (position) return { puzzleId: p.puzzleId, position };
     } catch {
       // A malformed puzzle: try another.
     }
   }
   return null;
+}
+
+function timingList(rows: ReturnType<typeof timings>): HTMLElement {
+  return h(
+    'section',
+    { class: 'card' },
+    h('h2', {}, 'Your time per move'),
+    h('p', { class: 'note' }, 'Right answers since you opened the drills, slowest first. The first move in each new position isn’t timed.'),
+    ...rows.map((r) => h('div', { class: 'theme-compact' }, h('span', {}, `${r.type} (${r.count})`), h('span', {}, `${(r.averageMs / 1000).toFixed(1)} s`))),
+  );
 }

@@ -2,7 +2,7 @@ import { parsePuzzle } from '@rematch/shared';
 import { describe, expect, it } from 'vitest';
 import p1471858 from '../../fixtures/puzzles/1471858.json' with { type: 'json' };
 import p5117752 from '../../fixtures/puzzles/5117752.json' with { type: 'json' };
-import { isLight, legalDests, playQuestion, randomSquare } from '../src/drills.ts';
+import { isLight, MOVES_PER_POSITION, moveTypes, playPosition, randomSquare, refusal, timings, tryableDests } from '../src/drills.ts';
 import { moveUci, type CardPuzzle } from '../src/player.ts';
 
 const card = (fixture: { puzzle: unknown }): CardPuzzle => parsePuzzle(fixture.puzzle as Parameters<typeof parsePuzzle>[0]);
@@ -32,30 +32,64 @@ describe('notation drills (spec §6.5 level 0)', () => {
     expect(seen.size).toBe(64);
   });
 
-  it('asks legal moves for both sides, and never gives the solution or a mate away', () => {
+  it('asks different legal moves for the side given, and never gives the solution or a mate away', () => {
     const random = seeded(11);
     // 5117752 is an endgame: only kings, pawns and a queen can move.
     for (const [puzzle, kinds] of [[card(p1471858), 5], [card(p5117752), 3]] as const) {
-      const turns = new Set<string>();
       const pieces = new Set<string>();
-      for (let i = 0; i < 250; i++) {
-        const q = playQuestion(puzzle, random)!;
-        turns.add(q.turn);
-        pieces.add(q.move.piece);
-        expect(legalDests(q.fen).get(q.move.from)).toContain(q.move.to);
-        if (q.turn === puzzle.userColor) {
-          expect(moveUci(q.move)).not.toBe(puzzle.solutionUci[0]);
-          expect(q.move.san).not.toMatch(/#$/);
+      for (let i = 0; i < 60; i++) {
+        const side = i % 2 ? 'white' : 'black';
+        const q = playPosition(puzzle, side, random)!;
+        expect(q.turn).toBe(side);
+        expect(q.moves.length).toBeGreaterThan(0);
+        expect(q.moves.length).toBeLessThanOrEqual(MOVES_PER_POSITION);
+        expect(new Set(q.moves.map((m) => m.from + m.to)).size).toBe(q.moves.length);
+        for (const m of q.moves) {
+          pieces.add(m.piece);
+          expect(m.before).toBe(q.fen);
+          if (side === puzzle.userColor) {
+            expect(moveUci(m)).not.toBe(puzzle.solutionUci[0]);
+            expect(m.san).not.toMatch(/#$/);
+          }
         }
       }
-      expect(turns.size).toBe(2);
       expect(pieces.size).toBeGreaterThanOrEqual(kinds);
     }
   });
 
   it('has nothing to ask when the only legal move is the solution', () => {
-    // White, in check on h1, can only play Kh2; the solver's half gives nothing.
-    const puzzle = { initialFen: '6k1/8/8/8/8/5q2/8/7K b - - 0 1', setupMoveUci: 'f3f1', solutionUci: ['h1h2'] };
-    expect(playQuestion(puzzle, () => 0)).toBeNull();
+    // White, in check on h1, can only play Kh2.
+    const puzzle = { initialFen: '6k1/8/8/8/8/5q2/8/7K b - - 0 1', setupMoveUci: 'f3f1', solutionUci: ['h1h2'], userColor: 'white' as const };
+    expect(playPosition(puzzle, 'white')).toBeNull();
+    expect(playPosition(puzzle, 'black')!.moves).toHaveLength(MOVES_PER_POSITION);
+  });
+
+  it('says why a move is refused', () => {
+    // The knight on e2 is pinned by the rook on e8.
+    const fen = '4r1k1/8/8/8/8/8/P3N3/4K3 w - - 0 1';
+    expect(refusal(fen, 'a2', 'a4')).toBeNull();
+    expect(refusal(fen, 'e2', 'e5')).toBe("That knight can't reach e5.");
+    expect(refusal(fen, 'e2', 'c3')).toBe("That knight can't go to c3: it would leave your king in check.");
+    expect(refusal(fen, 'a2', 'b3')).toBe("That pawn can't reach b3.");
+    expect(refusal('4r1k1/8/8/8/8/8/8/3K4 w - - 0 1', 'd1', 'e1')).toBe('The king would be in check on e1.');
+  });
+
+  it('lets a piece be tried anywhere but on its own side', () => {
+    const dests = tryableDests('4r1k1/8/8/8/8/8/P3N3/4K3 w - - 0 1');
+    expect([...dests.keys()].sort()).toEqual(['a2', 'e1', 'e2']);
+    expect(dests.get('e2')).toHaveLength(61);
+    expect(dests.get('e2')).toContain('e8');
+    expect(dests.get('e2')).not.toContain('a2');
+  });
+
+  it('averages times per kind of move, slowest first', () => {
+    expect(moveTypes({ piece: 'k', san: 'O-O' })).toEqual(['Castling']);
+    const knight = { types: moveTypes({ piece: 'n', san: 'Nxe5' }), ms: 5000 };
+    expect(knight.types).toEqual(['Knight moves', 'Captures']);
+    expect(timings([knight, { types: ['Pawn moves'], ms: 1000 }, { types: ['Knight moves'], ms: 2000 }])).toEqual([
+      { type: 'Captures', averageMs: 5000, count: 1 },
+      { type: 'Knight moves', averageMs: 3500, count: 2 },
+      { type: 'Pawn moves', averageMs: 1000, count: 1 },
+    ]);
   });
 });

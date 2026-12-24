@@ -12,8 +12,11 @@ export const PRACTICE_MODES = ['notation', 'text', 'blindfold', 'readline'] as c
 export type PracticeMode = (typeof PRACTICE_MODES)[number];
 export const isPracticeMode = (x: unknown): x is PracticeMode => (PRACTICE_MODES as readonly unknown[]).includes(x);
 
-/** `play`: play a written move on the board; the others are about squares. */
-export const DRILL_KINDS = ['play', 'find', 'name', 'colour'] as const;
+/**
+ * `moves`: play a written move on the board; `find`, `name` and `colour` are about squares.
+ * `play` was the first version of `moves`, with harder rules, so its scores don't compare; its rounds are kept.
+ */
+export const DRILL_KINDS = ['moves', 'play', 'find', 'name', 'colour'] as const;
 export type DrillKind = (typeof DRILL_KINDS)[number];
 
 export const PRACTICE_LIMIT = { default: 20, max: 100 };

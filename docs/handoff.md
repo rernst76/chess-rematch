@@ -1,19 +1,20 @@
 # Handoff: notation drills built (V.4); next is text replies with depth (V.3)
 
-Written 2026-12-21. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
+Written 2026-12-24. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** `main` at `ac8d107`, deployed. The owner uses it daily and likes it.
-- **On the branch, not on `main`:** V.4, the notation drills.
+- **Live:** `main` at `f748367`, deployed. The owner uses it daily and likes it.
+- **On the branch, not on `main`:** the reworked Play the move drill.
 - **Done:** Phase 1, 2.1-2.4, 2.7, 3.1, 3.2, 3.4, U.1, U.2, V.0-V.2. **Dropped:** 2.5 (offline); don't build it unless the owner asks.
 - **The owner's goal for Phase V:** "learn notation intuitively" and "better visualize several moves". Agreed order: V.4, V.3 (with depth), V.7, V.6, V.5, V.8.
 
 ## V.4: notation drills (spec §6.5 level 0)
 
-- `pwa/src/drills.ts`: the questions, pure and tested (`pwa/test/drills.test.ts`). `pwa/src/drillScreen.ts`: the menu, 30 s rounds, result and saving. `squarePad` in `keypad.ts`. **Drills** button on Home's Practice card.
-- Only the `play` kind was new in the Worker (`DRILL_KINDS`); `drill_results.kind` has no CHECK, so there is no migration and no version bump.
-- Played in Chromium at iPhone size: right and wrong answers in all four, one full round saved, the board turned round on the next, a round stopped (simulated) by the app being hidden. Not tried: a failed save's Retry, dragging pieces, the owner's phone.
+- `pwa/src/drills.ts`: the questions, refusal reasons and timings, pure and tested (`pwa/test/drills.test.ts`). `pwa/src/drillScreen.ts`: the menu, 30 s rounds, result and saving. `squarePad` in `keypad.ts`. **Drills** button on Home's Practice card.
+- **Play the move was reworked** after the owner used it: whose move it was, silent refusals and fast corrections hid the notation skill. It's stored as kind `moves`; the first version's `play` rounds stay in the table, unused. No migration (`drill_results.kind` has no CHECK).
+- The board gets every square not held by the mover's own side as a destination, so chessground reports illegal tries and the app can explain them.
+- Only Play the move stops the clock for corrections; the square drills still show them for 1.1 s.
 
 ## Next: V.3, text replies
 

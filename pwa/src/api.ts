@@ -70,7 +70,7 @@ export interface PracticeQueue {
 }
 
 /** Notation drills (spec §6.5 level 0). */
-export type DrillKind = 'play' | 'find' | 'name' | 'colour';
+export type DrillKind = 'moves' | 'find' | 'name' | 'colour';
 
 export interface DrillScore {
   finishedAt: string;
