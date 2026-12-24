@@ -386,7 +386,7 @@ export function knownRuns(sql: SqlStorage, shortUuids: string[]): { known: strin
 
 const EXPORT_TABLES = ['runs', 'puzzles', 'puzzle_themes', 'run_puzzles', 'cards', 'reviews', 'practice_attempts', 'drill_results', '_meta'] as const;
 /** `_meta` keys never exported. */
-const PRIVATE_META = new Set(['pairing_secret_sha256']);
+const PRIVATE_META = new Set(['pairing_secret_sha256', 'read_key_sha256']);
 
 /** Every table, verbatim (spec §11.6 "Export before major upgrades"). */
 export function exportTables(sql: SqlStorage): Record<(typeof EXPORT_TABLES)[number], Record<string, SqlStorageValue>[]> {

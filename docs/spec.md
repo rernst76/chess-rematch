@@ -528,7 +528,7 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 
 ### 6.6 Asking Claude about your data: a read-only MCP server (Phase M)
 
-Specced 2026-12-24 at the owner's request; not built. The owner wants to ask questions about their use of Rematch ("how did my week go?", "do my time limits fit?") from any Claude app. The Worker gets an MCP server at `/mcp` that can read results, statistics and single puzzles, and change nothing.
+Specced 2026-12-24 at the owner's request; built the same day (release 0.3.0). The owner wants to ask questions about their use of Rematch ("how did my week go?", "do my time limits fit?") from any Claude app. The Worker gets an MCP server at `/mcp` that can read results, statistics and single puzzles, and change nothing.
 
 **Why MCP rather than a query endpoint:** a custom connector works in every Claude app, including the phone, with no network setting to change, and named tools carry the app's definitions (what a miss is, which runs count), which bare SQL leaves each new chat to guess. The key and the safe query code would be the same either way.
 
@@ -538,12 +538,12 @@ Specced 2026-12-24 at the owner's request; not built. The owner wants to ask que
 - One key at a time. **New key** replaces the old one at once; **Turn off** deletes it. With no key, `/mcp` answers 404, so a deploy that never uses it exposes nothing. A wrong or missing key gets 401.
 - **The two secrets don't overlap.** `/mcp` accepts only the read key, and every `/api/*` route only the pairing secret. A leaked read key can't change a review, restore the database or export it.
 - Sent as `Authorization: Bearer`, never in the URL. claude.ai's custom connectors accept an API key on every plan (Anthropic's docs, read 2026-12-24), so no OAuth server, KV namespace or accounts are needed. An owner who puts Cloudflare Access in front must exempt `/mcp`.
-- Routes, behind the pairing secret: `GET /api/read-key` → `{active, createdAt, lastUsedAt}`, `POST /api/read-key` `{puzzles}` → `{key}`, `PATCH /api/read-key` `{puzzles}`, `DELETE /api/read-key`. `GET` also returns `puzzles`.
+- Routes, behind the pairing secret: `GET /api/read-key` → `{active, createdAt, lastUsedAt}`, `POST /api/read-key` `{puzzles}` → `{key, status}`, `PATCH /api/read-key` `{puzzles}`, `DELETE /api/read-key`. `GET` also returns `puzzles`.
 
 #### The server
 
-- `@modelcontextprotocol/server` (the official SDK, v2) with `createMcpHandler`: stateless, no sessions, no second Durable Object. It speaks protocol 2026-07-28 and falls back to stateless serving for older clients. Which version claude.ai uses isn't documented, so the fallback stays on. `/mcp` is added to `run_worker_first` in `wrangler.jsonc`.
-- `worker/src/mcp.ts` holds the tool definitions only. Each tool calls a `Trainer` RPC method, and the numbers come from the same functions as the app's own screens, so the two can't disagree.
+- `@modelcontextprotocol/server` (the official SDK, v2) with `createMcpHandler`: stateless, no sessions, no second Durable Object. It speaks protocol 2026-07-28 and falls back to stateless serving for older clients. Which version claude.ai uses isn't documented, so the fallback stays on. `/mcp` is added to `run_worker_first` in `wrangler.jsonc`, and so is `/.well-known/*`, which answers 404: a client looking for an OAuth server must not get the app's page.
+- `worker/src/mcp.ts` holds the tool definitions only. Each tool sends one question to `Trainer.answer`, and the numbers come from the same functions as the app's own screens, so the two can't disagree.
 - Every tool is annotated `readOnlyHint: true`. There are no write tools. If they're ever wanted, they get their own key and their own spec.
 
 #### Tools
@@ -574,7 +574,7 @@ Checked in workerd on 2026-12-24:
 
 Claude may see puzzles, one at a time, so it can talk through a position with the owner as well as report numbers. This is the one exception to §3's rule that puzzle data stays inside the user's own DO: it goes to the owner's own conversation, on their request, never to another user or a shared store.
 
-- **`get_puzzle`** (`puzzleId`) returns the position before and after the setup move (FEN and a piece list), the solution as a numbered line in notation, the side to solve, goal, rating and themes from both sources, and the owner's history with it: each timed run, each review with its grade, time and first wrong move in notation, practice attempts, and when the card is next due.
+- **`get_puzzle`** (`puzzleId`) returns the position before and after the setup move (FEN and a piece list), the solution as a numbered line in notation, the side to solve, goal, rating and themes from both sources, and the owner's history with it: each timed run, each review with its grade, time and first wrong move (its place in the line isn't stored, so it's given for each solver turn where it was legal and wrong), practice attempts, and when the card is next due.
 - **A switch,** "Let Claude see puzzles", sits beside the key in Settings and is asked when the key is made. Off by default, since other people deploy this too (`_meta` `read_key_puzzles`). While it's off the tool isn't listed.
 - **Spoilers:** a card due before the end of the owner's day comes back with `dueToday: true`, and the tool tells Claude to warn the owner before showing the answer.
 - **Claude's own analysis can be wrong.** The Worker has no engine, so the tool says what is known (the stored solution, the owner's moves) and that anything beyond it is Claude's reading. Rematch's review screen has the engine.

@@ -12,6 +12,23 @@ import {
   type IngestSummary,
   type PuzzleObjectsSummary,
 } from './ingest.ts';
+import { describeData, overview, practiceStats, puzzleDetails, reviewHistory } from './insights.ts';
+import type { Answer, Question } from './mcp.ts';
+import { runQuery } from './query.ts';
+import {
+  deleteReadKey,
+  lastTimeZone,
+  READ_KEY_HASH_KEY,
+  READ_KEY_PREFIX,
+  readKeyStatus,
+  rememberTimeZone,
+  setReadKeyOptions,
+  storeReadKey,
+  touchReadKey,
+  validateReadKeyOptions,
+  type ReadKeyOptions,
+  type ReadKeyStatus,
+} from './readkey.ts';
 import { digestsEqual, generateSecret, PAIRING_HASH_KEY, sha256Hex } from './pairing.ts';
 import { MIGRATIONS } from './schema.ts';
 import {
@@ -194,6 +211,7 @@ export class Trainer extends DurableObject<Env> {
   // ---- Review (plan 2.1, spec §6.3) ----
 
   dueQueue(opts: { timeZone: string; limit: number }): DueQueue {
+    rememberTimeZone(this.ctx.storage.sql, opts.timeZone);
     return dueQueue(this.ctx.storage.sql, { now: new Date(), ...opts });
   }
 
@@ -245,6 +263,82 @@ export class Trainer extends DurableObject<Env> {
     const valid = validateSettings(body, readSettings(sql));
     if (!valid.ok) return { ok: false, error: 'bad_settings', message: valid.error };
     return { ok: true, settings: writeSettings(sql, valid.value) };
+  }
+
+  // ---- Claude access (plan M, spec §6.6): the read key and the read-only questions it allows ----
+
+  readKeyStatus(): ReadKeyStatus {
+    return readKeyStatus(this.ctx.storage.sql);
+  }
+
+  /** Makes a new read key, replacing any other. The only time the key is returned. */
+  async createReadKey(body: unknown): Promise<{ ok: true; key: string; status: ReadKeyStatus } | { ok: false; message: string }> {
+    const valid = validateReadKeyOptions(body);
+    if (!valid.ok) return { ok: false, message: valid.error };
+    const key = READ_KEY_PREFIX + generateSecret();
+    const hash = await sha256Hex(key);
+    this.ctx.storage.transactionSync(() => storeReadKey(this.ctx.storage.sql, hash, valid.value, new Date()));
+    return { ok: true, key, status: this.readKeyStatus() };
+  }
+
+  updateReadKey(body: unknown): { ok: true; status: ReadKeyStatus } | { ok: false; error: 'bad_request' | 'no_key'; message: string } {
+    const valid = validateReadKeyOptions(body);
+    if (!valid.ok) return { ok: false, error: 'bad_request', message: valid.error };
+    if (!this.readKeyStatus().active) return { ok: false, error: 'no_key', message: 'there is no read key' };
+    setReadKeyOptions(this.ctx.storage.sql, valid.value);
+    return { ok: true, status: this.readKeyStatus() };
+  }
+
+  deleteReadKey(): ReadKeyStatus {
+    this.ctx.storage.transactionSync(() => deleteReadKey(this.ctx.storage.sql));
+    return this.readKeyStatus();
+  }
+
+  /** `off`: no read key exists, so `/mcp` isn't there. */
+  async checkReadKey(token: string | null): Promise<{ access: 'off' | 'refused' } | { access: 'ok'; options: ReadKeyOptions }> {
+    const sql = this.ctx.storage.sql;
+    if (!this.readKeyStatus().active) return { access: 'off' };
+    const given = token === null ? null : await sha256Hex(token);
+    // Read after the await: the key may have been replaced meanwhile.
+    const stored = readMeta(sql, READ_KEY_HASH_KEY);
+    if (given === null || stored === null || !digestsEqual(given, stored)) return { access: 'refused' };
+    touchReadKey(sql, new Date());
+    const { puzzles } = this.readKeyStatus();
+    return { access: 'ok', options: { puzzles } };
+  }
+
+  /** Answers one MCP tool call. Reads only. */
+  answer(q: Question): Answer {
+    const sql = this.ctx.storage.sql;
+    const json = (value: unknown): Answer => ({ ok: true, json: JSON.stringify(value) });
+    const checked = <T extends { ok: true } | { ok: false; message: string }>(r: T): Answer => {
+      if (!r.ok) return r;
+      const { ok: _ok, ...rest } = r;
+      return json(rest);
+    };
+    try {
+      if (q.tool === 'describe') return json(describeData(sql));
+      if (q.tool === 'query') {
+        const r = runQuery(this.ctx.storage, q.sql);
+        return r.ok ? json(r.result) : r;
+      }
+      const clock = { now: new Date(), timeZone: q.timeZone ?? lastTimeZone(sql) };
+      switch (q.tool) {
+        case 'overview':
+          return json(overview(sql, { ...clock, days: q.days }));
+        case 'themes':
+          return json(themeStats(sql, { ...clock, minSeen: q.minSeen, weeks: q.weeks, recentDays: q.recentDays }));
+        case 'history':
+          return checked(reviewHistory(sql, { ...clock, from: q.from, to: q.to, groupBy: q.groupBy, theme: q.theme }));
+        case 'practice':
+          return json(practiceStats(sql, { ...clock, days: q.days }));
+        case 'puzzle':
+          return checked(puzzleDetails(sql, { ...clock, puzzleId: q.puzzleId }));
+      }
+    } catch (e) {
+      console.error('MCP tool failed', q.tool, e);
+      return { ok: false, message: `Rematch couldn't answer that: ${String(e)}` };
+    }
   }
 
   isPaired(): boolean {

@@ -76,13 +76,13 @@ Specced 2026-12-10 at the owner's request. Order since 2026-12-21, for the owner
 
 ## Phase M: Read-only MCP server (spec §6.6)
 
-Specced 2026-12-24 at the owner's request; not started, waiting for the owner's go-ahead. Puzzle details are included (owner's decision, 2026-12-24). No migration. One release (0.3.0, with its fixture DB).
+Specced 2026-12-24 at the owner's request, built the same day. Puzzle details are included (owner's decision). No migration. One release (0.3.0, with its fixture DB).
 
 | ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
-| M.1 | Read key: create, replace, turn off, last used, and the "Let Claude see puzzles" switch; Settings → Claude access | — | Tests: the read key gets 401 on every `/api/*` route and the pairing secret 401 on `/mcp`; a replaced key stops working at once | todo |
-| M.2 | `query` and `describe_data`: always rolled back, `_meta` and puzzle-content columns refused, limits | — | Tests: every write in spec §6.6 leaves the data unchanged; `_meta` refused in every quoting; a big result is cut and marked | todo |
-| M.3 | `/mcp` on the official SDK with all seven tools, `get_puzzle` listed only with its switch on; `get_practice_stats` shares its code with V.7 | M.1, M.2 | The SDK's own client lists and calls each tool in workerd, on the current protocol and the older one; numbers match `/api/stats`; `get_puzzle` on 1471858 gives the stored line and marks a card due today | todo |
+| M.1 | Read key: create, replace, turn off, last used, and the "Let Claude see puzzles" switch; Settings → Claude access | — | Tests: the read key gets 401 on every `/api/*` route and the pairing secret 401 on `/mcp`; a replaced key stops working at once | built 2026-12-24 (on branch): `worker/src/readkey.ts`, `pwa/src/claudeAccess.ts`; made, switched, replaced and turned off in Chromium |
+| M.2 | `query` and `describe_data`: always rolled back, `_meta` and puzzle-content columns refused, limits | — | Tests: every write in spec §6.6 leaves the data unchanged; `_meta` refused in every quoting; a big result is cut and marked | built 2026-12-24 (on branch): `worker/src/query.ts`, `DATA_GUIDE` in `insights.ts` |
+| M.3 | `/mcp` on the official SDK with all seven tools, `get_puzzle` listed only with its switch on; `get_practice_stats` shares its code with V.7 | M.1, M.2 | The SDK's own client lists and calls each tool in workerd, on the current protocol and the older one; numbers match `/api/stats`; `get_puzzle` on 1471858 gives the stored line and marks a card due today | built 2026-12-24 (on branch): `worker/src/mcp.ts`, `insights.ts`; tests in `worker/test/mcp.test.ts`. V.7 can use `practiceStats` as it is |
 | M.4 | **Acceptance [Owner]:** add the connector on claude.ai and ask a question on the phone | M.3 | The answer matches the app | todo |
 
 ## Phase 3: Tagging + dashboard

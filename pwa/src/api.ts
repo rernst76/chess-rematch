@@ -178,6 +178,15 @@ export interface Stats {
   trend: (Rate & { weekStart: string; runs: number; reviews: number; reviewsCorrect: number })[];
 }
 
+/** Claude's read-only key (spec §6.6). */
+export interface ReadKeyStatus {
+  active: boolean;
+  createdAt: string | null;
+  lastUsedAt: string | null;
+  /** Claude may look up single puzzles. */
+  puzzles: boolean;
+}
+
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, init) => fetch(i, init)) {
@@ -224,6 +233,11 @@ export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, in
     recordPractice: (a: PracticeInput) => call<{ recorded: boolean }>('/api/practice', { method: 'POST', body: JSON.stringify(a) }),
     settings: () => call<Settings>('/api/settings'),
     saveSettings: (patch: Partial<Settings>) => call<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),
+    readKey: () => call<ReadKeyStatus>('/api/read-key'),
+    /** Makes a key, replacing any other; it's returned only here. */
+    createReadKey: (options: { puzzles: boolean }) => call<{ key: string; status: ReadKeyStatus }>('/api/read-key', { method: 'POST', body: JSON.stringify(options) }),
+    updateReadKey: (options: { puzzles: boolean }) => call<ReadKeyStatus>('/api/read-key', { method: 'PATCH', body: JSON.stringify(options) }),
+    deleteReadKey: () => call<ReadKeyStatus>('/api/read-key', { method: 'DELETE' }),
     /** Rolls back a throwaway copy, never your data (plan V.0). Resolves when it passed; a failure throws with the reason. */
     restoreSelfTest: () => call<{ ok: true; ms: number }>('/api/admin/restore-selftest', { method: 'POST' }),
   };

@@ -7,6 +7,7 @@ import { ApiError, createApi, OfflineError, type CaptureHealth, type DueQueue, t
 import { fill, h, type Child } from './dom.ts';
 import { freshness } from './freshness.ts';
 import { pairingLink, parsePastedCode, readPairFragment } from './pairing.ts';
+import { claudeAccessCard } from './claudeAccess.ts';
 import { drillsScreen } from './drillScreen.ts';
 import { practiceCard, practiceScreen } from './practice.ts';
 import { themesCard } from './dashboard.ts';
@@ -357,6 +358,7 @@ async function settingsScreen() {
     h('header', { class: 'bar' }, h('button', { type: 'button', onclick: () => void homeScreen() }, '‹ Back'), h('h1', {}, 'Settings')),
     form,
     secret ? pairingPanel(secret) : null,
+    claudeAccessCard(api, errorText),
     h(
       'section',
       { class: 'card' },

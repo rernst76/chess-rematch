@@ -11,7 +11,7 @@ import { readMeta, writeMeta } from './migrations.ts';
 
 export type StateName = 'New' | 'Learning' | 'Review' | 'Relearning';
 const STATE_NAMES: readonly StateName[] = ['New', 'Learning', 'Review', 'Relearning'];
-const stateName = (s: State): StateName => STATE_NAMES[s] ?? 'New';
+export const stateName = (s: State): StateName => STATE_NAMES[s] ?? 'New';
 
 // ---- Settings -------------------------------------------------------------------
 

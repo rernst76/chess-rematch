@@ -5,13 +5,13 @@
   // Bump deliberately, in its own release (spec §11.6).
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
-  // The review PWA (pwa/), built before every deploy and dev run. /api/* goes to the Worker;
+  // The review PWA (pwa/), built before every deploy and dev run. /api/* and /mcp go to the Worker;
   // everything else is a static asset, with unknown paths falling back to the app (spec §11.5).
   "build": { "command": "pnpm build:pwa", "watch_dir": "pwa/src" },
   "assets": {
     "directory": "./pwa/dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/mcp", "/.well-known/*"]
   },
   "durable_objects": {
     "bindings": [{ "name": "TRAINER", "class_name": "Trainer" }]

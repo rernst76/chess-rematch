@@ -42,7 +42,7 @@ pnpm fixture:db    # this release's database → fixtures/db/v<version>.json (sp
 
 **Naming and legal**
 - Never use "Chess.com" or "Puzzle Rush" in a product name, package name, extension name, store listing or UI title. Use Chess.com only descriptively ("works with your Chess.com account").
-- Never redistribute Chess.com puzzle content. Puzzle data stays inside each user's own DO, fetched with their own session. No shared puzzle catalog, no D1 cache of puzzles (§3). One exception, specced and not built: the owner can let Claude look up single puzzles in their own conversations (§6.6).
+- Never redistribute Chess.com puzzle content. Puzzle data stays inside each user's own DO, fetched with their own session. No shared puzzle catalog, no D1 cache of puzzles (§3). One exception: the owner can let Claude look up single puzzles in their own conversations, through `/mcp` (§6.6).
 - Never commit personal data: session cookies, HAR files, real pairing secrets. Fixtures must be sanitized.
 
 **Capture**
@@ -61,6 +61,9 @@ pnpm fixture:db    # this release's database → fixtures/db/v<version>.json (sp
 - `initialFen` is the position *before* the opponent's setup move; `userColor` is the solver.
 - `puzzle_themes.source` is `'chesscom'` (PGN `[PuzzleThemes]`, PascalCase) or `'lichess'` (the tagger, camelCase). Bump `TAGGER_VERSION` (`worker/src/tags.ts`) when the tagger's output or its input changes; the alarm then re-tags every puzzle.
 - DO SQLite enforces foreign keys by default: insert parents before children.
+
+**Claude access (§6.6)**
+- `/mcp` accepts only the read key and `/api/*` only the pairing secret; MCP tools never write. A new table or column needs an entry in `DATA_GUIDE` (`worker/src/insights.ts`), and one holding puzzle content or a secret must be kept out of `query`.
 
 **Migrations (§11.2)**
 - Schema version is the `_meta.schema_version` row. `PRAGMA user_version` is blocked in DO SQLite (`SQLITE_AUTH`). Migrations are an ordered, forward-only array run in the DO constructor under `blockConcurrencyWhile`, each in `transactionSync`, with a PITR bookmark taken first.

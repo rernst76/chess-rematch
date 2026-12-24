@@ -104,7 +104,7 @@ export function localWeekStart(t: number, tz: string): number {
   return back === 0 ? day : localDayStart(day - back * DAY_MS + DAY_MS / 2, tz);
 }
 
-const localDate = (t: number, tz: string) => new Date(t + tzOffset(t, tz)).toISOString().slice(0, 10);
+export const localDate = (t: number, tz: string) => new Date(t + tzOffset(t, tz)).toISOString().slice(0, 10);
 
 interface Group {
   key: string;

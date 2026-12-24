@@ -3,6 +3,7 @@ import { restoreSelfTest } from './selftest.ts';
 import { isPracticeMode, PRACTICE_LIMIT, PRACTICE_MODES } from './practice.ts';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { CAPTURE_CONFIG, MAX_CAPTURE_PROTOCOL, MIN_CAPTURE_PROTOCOL } from './capture-config.ts';
+import { serveMcp } from './mcp.ts';
 import { bearerToken } from './pairing.ts';
 import { isTimeZone } from './review.ts';
 import { Trainer } from './trainer.ts';
@@ -102,6 +103,21 @@ app.post('/api/admin/restore-selftest', async (c) => {
   const result = await restoreSelfTest({ object: trainerFor(c.env, name), reopen: () => trainerFor(c.env, name) });
   return c.json(result, result.ok ? 200 : 500, NO_STORE);
 });
+
+// ---- MCP (plan M, spec §6.6): the read key, and nothing but the read key ------
+
+app.all('/mcp', async (c) => {
+  const trainer = trainerFor(c.env);
+  const check = await trainer.checkReadKey(bearerToken(c.req.header('Authorization')));
+  if (check.access === 'off') return c.json({ error: 'not_found' }, 404, NO_STORE);
+  if (check.access !== 'ok') return c.json({ error: 'unauthorized' }, 401, { 'WWW-Authenticate': 'Bearer', ...NO_STORE });
+  const status = await trainer.migrationStatus();
+  if (!status.ok) return c.json({ error: 'migration_failed' }, 503, NO_STORE);
+  return serveMcp(c.req.raw, async (q) => await trainer.answer(q), check.options);
+});
+
+// There is no OAuth server. Without this, a client that looks for one gets the app's page (SPA fallback) instead of a 404.
+app.all('/.well-known/*', (c) => c.json({ error: 'not_found' }, 404));
 
 // ---- Everything else under /api: paired and migrated ----------------------
 
@@ -259,6 +275,28 @@ app.post('/api/drills', async (c) => {
   if (!result.ok) return c.json({ error: result.error, message: result.message }, 400);
   return c.json({ recorded: result.recorded });
 });
+
+// ---- Claude access (spec §6.6): managing the read key takes the pairing secret ----
+
+app.get('/api/read-key', async (c) => c.json(await trainerFor(c.env).readKeyStatus(), 200, NO_STORE));
+
+app.post('/api/read-key', async (c) => {
+  const body = await readJsonBody(c);
+  if (!body.ok) return body.res;
+  const result = await trainerFor(c.env).createReadKey(body.value);
+  if (!result.ok) return c.json({ error: 'bad_request', message: result.message }, 400);
+  return c.json({ key: result.key, status: result.status }, 201, NO_STORE);
+});
+
+app.patch('/api/read-key', async (c) => {
+  const body = await readJsonBody(c);
+  if (!body.ok) return body.res;
+  const result = await trainerFor(c.env).updateReadKey(body.value);
+  if (!result.ok) return c.json({ error: result.error, message: result.message }, result.error === 'no_key' ? 404 : 400);
+  return c.json(result.status, 200, NO_STORE);
+});
+
+app.delete('/api/read-key', async (c) => c.json(await trainerFor(c.env).deleteReadKey(), 200, NO_STORE));
 
 // ---- Export (spec §11.6) ----------------------------------------------------
 
