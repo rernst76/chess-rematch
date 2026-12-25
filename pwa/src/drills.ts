@@ -3,6 +3,7 @@
  * the DOM: which square to find or name, its colour, and which move to play.
  */
 import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js';
+import type { DrillScore, Side, SideRounds } from './api.ts';
 import { moveUci, parseUci, type CardPuzzle } from './player.ts';
 
 export type Random = () => number;
@@ -16,8 +17,6 @@ export const randomSquare = (previous: string | null, random: Random = Math.rand
 
 /** a1 is dark. */
 export const isLight = (square: string): boolean => (square.charCodeAt(0) - 97 + Number(square[1]) - 1) % 2 === 1;
-
-export type Side = 'white' | 'black';
 
 export interface PlayPosition {
   fen: string;
@@ -112,4 +111,33 @@ export function timings(answers: readonly { types: string[]; ms: number }[]): Ti
     }
   }
   return [...sums].map(([type, s]) => ({ type, averageMs: s.ms / s.count, count: s.count })).sort((a, b) => b.averageMs - a.averageMs);
+}
+
+/** Rounds per colour in the comparison: enough to average, few enough to show current form. The Worker sends as many. */
+const SIDE_ROUNDS = 10;
+
+/** `sides` with a round just played as `side` added. */
+export function withRound(sides: SideRounds | undefined, side: Side, round: DrillScore): SideRounds {
+  const now = sides ?? { white: [], black: [] };
+  return { ...now, [side]: [round, ...now[side]].slice(0, SIDE_ROUNDS) };
+}
+
+export interface SideSummary {
+  side: Side;
+  rounds: number;
+  /** Right answers per round. */
+  perRound: number;
+  /** Share of answers that were right, 0-1. */
+  accuracy: number;
+}
+
+/** How the recent rounds went as each colour; a colour with no rounds is left out. */
+export function sideSummaries(sides: SideRounds | undefined): SideSummary[] {
+  return (['white', 'black'] as const).flatMap((side) => {
+    const rounds = sides?.[side] ?? [];
+    if (rounds.length === 0) return [];
+    const correct = rounds.reduce((n, r) => n + r.correct, 0);
+    const total = rounds.reduce((n, r) => n + r.total, 0);
+    return [{ side, rounds: rounds.length, perRound: correct / rounds.length, accuracy: correct / total }];
+  });
 }

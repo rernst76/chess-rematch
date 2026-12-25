@@ -30,7 +30,7 @@ SELECT t.theme, COUNT(*) AS seen, SUM(1 - rp.is_passed) AS missed,
 FROM run_puzzles rp JOIN puzzle_themes t USING (puzzle_id)
 GROUP BY t.theme HAVING seen >= 5 ORDER BY miss_rate DESC`;
 
-describe('migrations v1 (§5 schema) and v2 (practice, §6.5)', () => {
+describe('migrations v1 (§5 schema), v2 (practice, §6.5) and v3 (drill side)', () => {
   it('creates every §5 table on a fresh object and records the latest version with a bookmark', async () => {
     await withSql('v1-tables', (sql) => {
       const tables = sql
@@ -38,9 +38,9 @@ describe('migrations v1 (§5 schema) and v2 (practice, §6.5)', () => {
         .toArray()
         .map((r) => r.name);
       expect(tables).toEqual(['_meta', 'cards', 'drill_results', 'practice_attempts', 'puzzle_themes', 'puzzles', 'reviews', 'run_puzzles', 'runs']);
-      expect(readMeta(sql, 'schema_version')).toBe('2');
+      expect(readMeta(sql, 'schema_version')).toBe('3');
       // One bookmark, from before the first pending migration, stored under the target version.
-      expect(readMeta(sql, bookmarkKey(2))).toEqual(expect.any(String));
+      expect(readMeta(sql, bookmarkKey(3))).toEqual(expect.any(String));
     });
   });
 
@@ -56,7 +56,7 @@ describe('migrations v1 (§5 schema) and v2 (practice, §6.5)', () => {
       expect(columns(sql, 'practice_attempts')).toEqual(
         expect.arrayContaining(['puzzle_id', 'mode', 'attempted_at', 'correct', 'solve_ms', 'first_wrong_move_uci', 'peeks', 'notation_errors']),
       );
-      expect(columns(sql, 'drill_results')).toEqual(expect.arrayContaining(['kind', 'finished_at', 'correct', 'total', 'ms']));
+      expect(columns(sql, 'drill_results')).toEqual(expect.arrayContaining(['kind', 'finished_at', 'correct', 'total', 'ms', 'side']));
     });
   });
 

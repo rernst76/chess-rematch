@@ -86,6 +86,12 @@ CREATE TABLE drill_results (
 );
 `;
 
+// The colour a drill round was played as (spec §6.5 level 0). Null for rounds
+// from before this and for drills without a board. Expand only: one nullable column.
+const V3_SQL = `
+ALTER TABLE drill_results ADD COLUMN side TEXT;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
@@ -99,6 +105,13 @@ export const MIGRATIONS: readonly Migration[] = [
     name: 'v2: practice_attempts, drill_results (§6.5)',
     up(sql) {
       sql.exec(V2_SQL);
+    },
+  },
+  {
+    version: 3,
+    name: 'v3: drill_results.side (§6.5)',
+    up(sql) {
+      sql.exec(V3_SQL);
     },
   },
 ];

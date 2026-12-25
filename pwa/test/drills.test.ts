@@ -2,7 +2,7 @@ import { parsePuzzle } from '@rematch/shared';
 import { describe, expect, it } from 'vitest';
 import p1471858 from '../../fixtures/puzzles/1471858.json' with { type: 'json' };
 import p5117752 from '../../fixtures/puzzles/5117752.json' with { type: 'json' };
-import { isLight, MOVES_PER_POSITION, moveTypes, playPosition, randomSquare, refusal, timings, tryableDests } from '../src/drills.ts';
+import { isLight, MOVES_PER_POSITION, moveTypes, playPosition, randomSquare, refusal, sideSummaries, timings, tryableDests, withRound } from '../src/drills.ts';
 import { moveUci, type CardPuzzle } from '../src/player.ts';
 
 const card = (fixture: { puzzle: unknown }): CardPuzzle => parsePuzzle(fixture.puzzle as Parameters<typeof parsePuzzle>[0]);
@@ -91,5 +91,28 @@ describe('notation drills (spec §6.5 level 0)', () => {
       { type: 'Knight moves', averageMs: 3500, count: 2 },
       { type: 'Pawn moves', averageMs: 1000, count: 1 },
     ]);
+  });
+});
+
+describe('White against Black', () => {
+  const round = (correct: number, total: number) => ({ finishedAt: '2026-12-25T10:00:00Z', correct, total, ms: 30_000 });
+
+  it('averages right answers per round, and weighs accuracy by answers', () => {
+    expect(sideSummaries({ white: [round(10, 10), round(5, 10)], black: [round(1, 1), round(4, 9)] })).toEqual([
+      { side: 'white', rounds: 2, perRound: 7.5, accuracy: 0.75 },
+      { side: 'black', rounds: 2, perRound: 2.5, accuracy: 0.5 },
+    ]);
+  });
+
+  it('leaves out a colour with no rounds, and copes with a Worker that sends none', () => {
+    expect(sideSummaries({ white: [], black: [round(3, 4)] }).map((s) => s.side)).toEqual(['black']);
+    expect(sideSummaries(undefined)).toEqual([]);
+  });
+
+  it('adds a round to its own colour, newest first, keeping 10', () => {
+    let sides = withRound(undefined, 'white', round(99, 99));
+    for (let i = 0; i < 11; i++) sides = withRound(sides, 'black', round(i, 20));
+    expect(sides.white.map((r) => r.correct)).toEqual([99]);
+    expect(sides.black.map((r) => r.correct)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
   });
 });

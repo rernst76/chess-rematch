@@ -338,7 +338,13 @@ CREATE TABLE drill_results (                  -- notation drills (§6.5 level 0)
 );
 ```
 
-It's the first migration after v1. Before it shipped, the fixture-DB upgrade test (§11.6, U.2) landed and the restore self-test passed on Cloudflare (§11.2, V.0). The pre-migration bookmark is stored under the target version, so on the owner's object the upgrade to v2 is undone with `POST /api/admin/restore` `{"targetVersion": 2}`.
+v2 is the first migration after v1. Before it shipped, the fixture-DB upgrade test (§11.6, U.2) landed and the restore self-test passed on Cloudflare (§11.2, V.0). The pre-migration bookmark is stored under the target version, so on the owner's object the upgrade to v2 is undone with `POST /api/admin/restore` `{"targetVersion": 2}`.
+
+**Migration v3 (§6.5 level 0; release 0.3.0, built 2026-12-25):** one nullable column (expand only):
+
+```sql
+ALTER TABLE drill_results ADD COLUMN side TEXT;  -- 'white' | 'black', the colour at the bottom; NULL for 'colour' rounds and any from before v3
+```
 
 Schema version is the `_meta` row `key = 'schema_version'` (§11.2). `PRAGMA user_version` was the first choice, but DO SQLite rejects it (and `schema_version`, `application_id`) with `SQLITE_AUTH` (found 2026-12-08). `parser_version` and `_meta` are part of migration v1.
 
@@ -486,7 +492,7 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
   - *Find the square:* "e5" is shown; tap it on a board without coordinates.
   - *Name the square:* a square is highlighted; enter its name on a pad with only files and ranks (the rank answers at once, no Enter).
   - *Square colour:* "f6?"; answer Light or Dark (no board).
-  - Results (kind, correct, total, time) are stored, and the screen shows the last and best scores per kind. A round with no answers, one left early, or one interrupted by the app going to the background isn't stored.
+  - Results (kind, correct, total, time) are stored, and the screen shows the last and best scores per kind. The three drills with a board also store the round's colour (2026-12-25, the owner's request), and the menu and the end of a round compare White and Black: right answers per round and accuracy, over the last 10 rounds as each colour. Rounds from before then have no colour and count for neither; it isn't guessed from the alternation. A round with no answers, one left early, or one interrupted by the app going to the background isn't stored.
 - **Level 1, notation.** Same as the review flow (§6.3), but the board takes no drags and shows no file or rank letters (the owner's call, 2026-12-11: they're a crutch when naming squares): each move is entered on the notation keypad (below). Every practice board goes without them; the review board keeps them. Opponent replies are animated as in review and appended to a move list under the board (`1…Qd5 2.Qxf8+ Kxf8 3.Rc8+`), so the solver reads notation all the way through.
 - **Level 2, text replies.** The board shows `initialFen`, the position *before* the opponent's setup move, and never changes while solving. The setup move and each reply appear only as text ("Black played 1…Qd5"). The solver keeps the position in their head and types moves.
   - **Depth** (2026-12-21, not built): the solver chooses how many of the latest moves (half-moves, either side) the board holds back: 1, 2, 3 … or full, which is the frozen board described above. At depth 2 the board shows the position two moves ago and the text gives the rest, so the picture to hold in the head grows a step at a time. Remembered on the device; after several clean solves in a row at one depth the app suggests the next one, and never changes it by itself.
@@ -518,7 +524,7 @@ Specced 2026-12-10 at the owner's request. Storage and API built 2026-12-11 (V.1
 
 - `GET /api/practice?mode=<notation|text|blindfold|readline>&tz=&limit=` (limit default 20, max 100) → `{now, mode, dueBefore, puzzles: [{puzzleId, puzzle, pieces, solverMoves, lastPracticedAt}], counts: {pool}}`. `puzzle` has the same shape as a due card's (§6.3: `initialFen`, `userColor`, `setupMoveUci`, `solutionUci`, `pgn`, themes, …); `lastPracticedAt` is per mode. `pool` counts every qualifying puzzle before `limit`.
 - `POST /api/practice` `{puzzleId, attemptedAt, mode, correct, solveMs, firstWrongMoveUci, peeks, notationErrors}` → `{recorded}` (404 for an unknown puzzle). `peeks` and `notationErrors` default to 0; `firstWrongMoveUci` only with `correct: false`; `attemptedAt` at most 5 minutes in the future. A resend (same puzzle, mode and `attemptedAt` to the second) changes nothing. As with reviews, only the first attempt at a puzzle in a session is recorded; retries after a miss record nothing.
-- `POST /api/drills` `{kind: <moves|play|find|name|colour>, finishedAt, correct, total, ms}` → `{recorded}`, with the same resend rule (`correct` ≤ `total`). `GET /api/drills` → per kind `{rounds, last, best}`; best is the most correct, a tie going to the earlier round.
+- `POST /api/drills` `{kind: <moves|play|find|name|colour>, finishedAt, correct, total, ms, side: <white|black|null>}` → `{recorded}`, with the same resend rule (`correct` ≤ `total`); `side` may be left out. `GET /api/drills` → per kind `{rounds, last, best, sides: {white, black}}`; best is the most correct, a tie going to the earlier round, and `sides` holds the latest 10 rounds as each colour, newest first.
 - *(V.7, not built)* `GET /api/stats` gains `practice`: per mode, attempts, solved, solved without a peek, and the average notation errors, for all time and the last `recentDays`. The Themes screen shows it as a small "Practice" block.
 
 #### Screens

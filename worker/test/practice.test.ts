@@ -180,11 +180,11 @@ describe('coordinate drills', () => {
   it('validates, stores once, and reports the last and best round per kind', async () => {
     await withSql('drills', (sql) => {
       expect(validateDrill({ kind: 'find', finishedAt: '2026-12-09T14:00:00Z', correct: 12, total: 14, ms: 30_000 }, NOW)).toMatchObject({ ok: true });
-      for (const bad of [{ kind: 'knight' }, { correct: 15 }, { total: 0, correct: 0 }, { ms: -1 }, { finishedAt: '2026-12-09T16:00:00Z' }]) {
+      for (const bad of [{ kind: 'knight' }, { correct: 15 }, { total: 0, correct: 0 }, { ms: -1 }, { side: 'red' }, { finishedAt: '2026-12-09T16:00:00Z' }]) {
         expect(validateDrill({ kind: 'find', finishedAt: '2026-12-09T14:00:00Z', correct: 12, total: 14, ms: 30_000, ...bad }, NOW), JSON.stringify(bad)).toMatchObject({ ok: false });
       }
 
-      const round = (finishedAt: string, correct: number) => recordDrill(sql, { kind: 'find', finishedAt, correct, total: correct + 2, ms: 30_000 });
+      const round = (finishedAt: string, correct: number) => recordDrill(sql, { kind: 'find', finishedAt, correct, total: correct + 2, ms: 30_000, side: null });
       expect(round('2026-12-09T10:00:00Z', 9)).toEqual({ recorded: true });
       expect(round('2026-12-09T10:00:00Z', 9)).toEqual({ recorded: false });
       round('2026-12-09T11:00:00Z', 14);
@@ -196,9 +196,29 @@ describe('coordinate drills', () => {
         rounds: 4,
         last: { finishedAt: '2026-12-09T13:00:00Z', correct: 11, total: 13, ms: 30_000 },
         best: { finishedAt: '2026-12-09T11:00:00Z', correct: 14, total: 16, ms: 30_000 }, // a tie goes to the earlier round
+        sides: { white: [], black: [] }, // rounds stored without a colour count for neither
       });
-      expect(scores.name).toEqual({ rounds: 0, last: null, best: null });
-      expect(scores.colour).toEqual({ rounds: 0, last: null, best: null });
+      expect(scores.name).toEqual({ rounds: 0, last: null, best: null, sides: { white: [], black: [] } });
+      expect(scores.colour).toEqual({ rounds: 0, last: null, best: null, sides: { white: [], black: [] } });
+    });
+  });
+
+  it('keeps the colour of a round and returns the latest 10 per colour, newest first', async () => {
+    await withSql('drill-sides', (sql) => {
+      const base = { kind: 'moves', finishedAt: '2026-12-09T14:00:00Z', correct: 9, total: 10, ms: 30_000 };
+      expect(validateDrill({ ...base, side: 'black' }, NOW)).toMatchObject({ ok: true, value: { side: 'black' } });
+      expect(validateDrill(base, NOW)).toMatchObject({ ok: true, value: { side: null } }); // an app from before the field
+
+      for (let i = 0; i < 24; i++) {
+        recordDrill(sql, { kind: 'moves', finishedAt: `2026-12-09T10:${String(i).padStart(2, '0')}:00Z`, correct: i, total: 30, ms: 30_000, side: i % 2 === 0 ? 'white' : 'black' });
+      }
+      recordDrill(sql, { kind: 'find', finishedAt: '2026-12-09T11:00:00Z', correct: 5, total: 6, ms: 30_000, side: 'white' });
+
+      const scores = drillScores(sql);
+      expect(scores.moves.sides.white.map((r) => r.correct)).toEqual([22, 20, 18, 16, 14, 12, 10, 8, 6, 4]);
+      expect(scores.moves.sides.black.map((r) => r.correct)).toEqual([23, 21, 19, 17, 15, 13, 11, 9, 7, 5]);
+      expect(scores.moves).toMatchObject({ rounds: 24, last: { correct: 23 }, best: { correct: 23 } });
+      expect(scores.find.sides).toMatchObject({ white: [{ correct: 5 }], black: [] });
     });
   });
 });
@@ -239,8 +259,8 @@ describe('practice API', () => {
     expect(await (await post('/api/drills', { kind: 'colour', finishedAt: now, correct: 20, total: 22, ms: 30_000 })).json()).toEqual({ recorded: true });
     expect((await post('/api/drills', { kind: 'colour', finishedAt: now, correct: 23, total: 22, ms: 30_000 })).status).toBe(400);
     expect(await (await call('/api/drills')).json()).toMatchObject({ colour: { rounds: 1, best: { correct: 20 } }, find: { rounds: 0 }, play: { rounds: 0, last: null, best: null } });
-    expect(await (await post('/api/drills', { kind: 'moves', finishedAt: now, correct: 9, total: 10, ms: 30_000 })).json()).toEqual({ recorded: true });
-    expect(await (await call('/api/drills')).json()).toMatchObject({ moves: { rounds: 1, last: { correct: 9, total: 10 } }, play: { rounds: 0 } });
+    expect(await (await post('/api/drills', { kind: 'moves', finishedAt: now, correct: 9, total: 10, ms: 30_000, side: 'black' })).json()).toEqual({ recorded: true });
+    expect(await (await call('/api/drills')).json()).toMatchObject({ moves: { rounds: 1, last: { correct: 9, total: 10 }, sides: { white: [], black: [{ correct: 9 }] } }, play: { rounds: 0 } });
 
     expect(await (await call('/api/settings')).json()).toMatchObject({ blindfoldShowSec: 10, blindfoldMaxPieces: 12, blindfoldMaxMoves: 3 });
     expect((await call('/api/settings', { method: 'PUT', body: JSON.stringify({ blindfoldMaxPieces: 2 }) })).status).toBe(400);

@@ -19,6 +19,13 @@ export const isPracticeMode = (x: unknown): x is PracticeMode => (PRACTICE_MODES
 export const DRILL_KINDS = ['moves', 'play', 'find', 'name', 'colour'] as const;
 export type DrillKind = (typeof DRILL_KINDS)[number];
 
+/** The colour at the bottom of the board in a drill round. */
+export const SIDES = ['white', 'black'] as const;
+export type Side = (typeof SIDES)[number];
+
+/** Rounds per colour that `GET /api/drills` returns, so the comparison shows current form. */
+export const SIDE_ROUNDS = 10;
+
 export const PRACTICE_LIMIT = { default: 20, max: 100 };
 
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
@@ -190,6 +197,8 @@ export interface DrillInput {
   correct: number;
   total: number;
   ms: number;
+  /** Null for a drill without a board, or from an app older than this field. */
+  side: Side | null;
 }
 
 export function validateDrill(x: unknown, now: Date): Validated<DrillInput> {
@@ -203,18 +212,24 @@ export function validateDrill(x: unknown, now: Date): Validated<DrillInput> {
   if (!int(r.total, 1, 10_000)) return fail('total must be a whole number 1-10000');
   if (!int(r.correct, 0, r.total as number)) return fail('correct must be a whole number from 0 to total');
   if (!int(r.ms, 0, 3_600_000)) return fail('ms must be a whole number 0-3600000');
-  return { ok: true, value: { kind: r.kind as DrillKind, finishedAt: r.finishedAt, correct: r.correct as number, total: r.total as number, ms: r.ms as number } };
+  const side = r.side ?? null;
+  if (side !== null && !(SIDES as readonly unknown[]).includes(side)) return fail(`side must be one of ${SIDES.join(', ')}, or null`);
+  return {
+    ok: true,
+    value: { kind: r.kind as DrillKind, finishedAt: r.finishedAt, correct: r.correct as number, total: r.total as number, ms: r.ms as number, side: side as Side | null },
+  };
 }
 
 /** Stores one drill round. A resend (same kind and second) changes nothing. */
 export function recordDrill(sql: SqlStorage, input: DrillInput): { recorded: boolean } {
   sql.exec(
-    'INSERT OR IGNORE INTO drill_results (kind, finished_at, correct, total, ms) VALUES (?, ?, ?, ?, ?)',
+    'INSERT OR IGNORE INTO drill_results (kind, finished_at, correct, total, ms, side) VALUES (?, ?, ?, ?, ?, ?)',
     input.kind,
     isoSeconds(input.finishedAt),
     input.correct,
     input.total,
     input.ms,
+    input.side,
   );
   return { recorded: inserted(sql) };
 }
@@ -226,20 +241,35 @@ export interface DrillScore {
   ms: number;
 }
 
-/** Per kind: the latest round, and the best (most correct; on a tie, the earlier). */
-export function drillScores(sql: SqlStorage): Record<DrillKind, { last: DrillScore | null; best: DrillScore | null; rounds: number }> {
-  const out = {} as Record<DrillKind, { last: DrillScore | null; best: DrillScore | null; rounds: number }>;
+export interface DrillKindScores {
+  last: DrillScore | null;
+  best: DrillScore | null;
+  rounds: number;
+  /** The latest rounds played as each colour, newest first, at most `SIDE_ROUNDS`. */
+  sides: Record<Side, DrillScore[]>;
+}
+
+/** Per kind: the latest round, the best (most correct; on a tie, the earlier), and recent rounds per colour. */
+export function drillScores(sql: SqlStorage): Record<DrillKind, DrillKindScores> {
+  const out = {} as Record<DrillKind, DrillKindScores>;
   for (const kind of DRILL_KINDS) {
-    const pick = (order: string) =>
+    const pick = (order: string, limit: number, side: Side | null = null): DrillScore[] =>
       sql
         .exec<{ finished_at: string; correct: number; total: number; ms: number }>(
-          `SELECT finished_at, correct, total, ms FROM drill_results WHERE kind = ? ORDER BY ${order} LIMIT 1`,
+          `SELECT finished_at, correct, total, ms FROM drill_results WHERE kind = ?1 AND (?2 IS NULL OR side = ?2) ORDER BY ${order} LIMIT ?3`,
           kind,
+          side,
+          limit,
         )
         .toArray()
-        .map((r) => ({ finishedAt: r.finished_at, correct: r.correct, total: r.total, ms: r.ms }))[0] ?? null;
-    const rounds = sql.exec<{ n: number }>('SELECT count(*) AS n FROM drill_results WHERE kind = ?', kind).one().n;
-    out[kind] = { last: pick('finished_at DESC'), best: pick('correct DESC, finished_at ASC'), rounds };
+        .map((r) => ({ finishedAt: r.finished_at, correct: r.correct, total: r.total, ms: r.ms }));
+    const newest = 'finished_at DESC';
+    out[kind] = {
+      last: pick(newest, 1)[0] ?? null,
+      best: pick('correct DESC, finished_at ASC', 1)[0] ?? null,
+      rounds: sql.exec<{ n: number }>('SELECT count(*) AS n FROM drill_results WHERE kind = ?', kind).one().n,
+      sides: { white: pick(newest, SIDE_ROUNDS, 'white'), black: pick(newest, SIDE_ROUNDS, 'black') },
+    };
   }
   return out;
 }

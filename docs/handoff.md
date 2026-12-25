@@ -1,18 +1,19 @@
 # Handoff: notation drills built (V.4); next is text replies with depth (V.3)
 
-Written 2026-12-24. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
+Written 2026-12-24, updated 2026-12-25. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** `main` at `f748367`, deployed. The owner uses it daily and likes it.
-- **On the branch, not on `main`:** the reworked Play the move drill.
+- **Live:** `main` at `425e901` (the reworked Play the move), deployed. The owner uses it daily and likes it.
+- **On the branch, not on `main`:** White against Black in the drills. Release 0.3.0 with migration v3 (`drill_results.side`); deploying it migrates the owner's object. Undo with `POST /api/admin/restore {"targetVersion": 3}`.
 - **Done:** Phase 1, 2.1-2.4, 2.7, 3.1, 3.2, 3.4, U.1, U.2, V.0-V.2. **Dropped:** 2.5 (offline); don't build it unless the owner asks.
 - **The owner's goal for Phase V:** "learn notation intuitively" and "better visualize several moves". Agreed order: V.4, V.3 (with depth), V.7, V.6, V.5, V.8.
 
 ## V.4: notation drills (spec §6.5 level 0)
 
 - `pwa/src/drills.ts`: the questions, refusal reasons and timings, pure and tested (`pwa/test/drills.test.ts`). `pwa/src/drillScreen.ts`: the menu, 30 s rounds, result and saving. `squarePad` in `keypad.ts`. **Drills** button on Home's Practice card.
-- **Play the move was reworked** after the owner used it: whose move it was, silent refusals and fast corrections hid the notation skill. It's stored as kind `moves`; the first version's `play` rounds stay in the table, unused. No migration (`drill_results.kind` has no CHECK).
+- **Play the move was reworked** after the owner used it: whose move it was, silent refusals and fast corrections hid the notation skill. It's stored as kind `moves`; the first version's `play` rounds stay in the table, unused.
+- **White against Black:** the drills with a board store the round's colour. `GET /api/drills` returns the last 10 rounds per colour (`sides`), and `sideSummaries` in `drills.ts` averages them. Older rounds have no colour.
 - The board gets every square not held by the mover's own side as a destination, so chessground reports illegal tries and the app can explain them.
 - Only Play the move stops the clock for corrections; the square drills still show them for 1.1 s.
 

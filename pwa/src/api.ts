@@ -79,8 +79,13 @@ export interface DrillScore {
   ms: number;
 }
 
-/** Per kind, the latest and best rounds. A kind is missing from a Worker older than it. */
-export type DrillScores = Partial<Record<DrillKind, { last: DrillScore | null; best: DrillScore | null; rounds: number }>>;
+export type Side = 'white' | 'black';
+
+/** Rounds played as each colour, newest first. */
+export type SideRounds = Record<Side, DrillScore[]>;
+
+/** Per kind, the latest and best rounds, and recent ones per colour. A kind, or `sides`, is missing from a Worker older than it. */
+export type DrillScores = Partial<Record<DrillKind, { last: DrillScore | null; best: DrillScore | null; rounds: number; sides?: SideRounds }>>;
 
 /** One practice attempt (spec §6.5); never touches the review schedule. */
 export interface PracticeInput {
@@ -220,7 +225,7 @@ export function createApi(secret: () => string | null, fetchImpl: Fetch = (i, in
     practice: (mode: PracticeMode, timeZone: string, limit = 20) =>
       call<PracticeQueue>(`/api/practice?mode=${mode}&tz=${encodeURIComponent(timeZone)}&limit=${limit}`),
     drills: () => call<DrillScores>('/api/drills'),
-    recordDrill: (r: DrillScore & { kind: DrillKind }) => call<{ recorded: boolean }>('/api/drills', { method: 'POST', body: JSON.stringify(r) }),
+    recordDrill: (r: DrillScore & { kind: DrillKind; side: Side | null }) => call<{ recorded: boolean }>('/api/drills', { method: 'POST', body: JSON.stringify(r) }),
     recordPractice: (a: PracticeInput) => call<{ recorded: boolean }>('/api/practice', { method: 'POST', body: JSON.stringify(a) }),
     settings: () => call<Settings>('/api/settings'),
     saveSettings: (patch: Partial<Settings>) => call<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),

@@ -9,9 +9,9 @@ import type { Key } from 'chessground/types';
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
-import type { DrillKind, DrillScore, DrillScores, PracticePuzzle } from './api.ts';
+import type { DrillKind, DrillScore, DrillScores, PracticePuzzle, Side, SideRounds } from './api.ts';
 import { fill, h, type Child } from './dom.ts';
-import { isLight, moveTypes, playPosition, randomSquare, refusal, timings, tryableDests, type PlayPosition, type Side } from './drills.ts';
+import { isLight, moveTypes, playPosition, randomSquare, refusal, sideSummaries, timings, tryableDests, withRound, type PlayPosition } from './drills.ts';
 import { squarePad } from './keypad.ts';
 import type { PracticeContext } from './practice.ts';
 
@@ -27,6 +27,8 @@ const ROUND_MS = 30_000;
 const RIGHT_MS = 200;
 const WRONG_MS = 1100;
 const EMPTY_FEN = '8/8/8/8/8/8/8/8';
+
+const SIDE_NAMES: Record<Side, string> = { white: 'White', black: 'Black' };
 
 const scoreText = (s: DrillScore) => `${s.correct} of ${s.total}`;
 
@@ -64,6 +66,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
           h('h2', {}, d.name),
           h('p', {}, d.about),
           s?.last && s.best ? h('p', { class: 'note' }, `Last ${scoreText(s.last)} · best ${scoreText(s.best)}`) : null,
+          sidesLine(s?.sides),
           h('button', { type: 'button', class: 'primary', onclick: () => void start(d.kind) }, 'Start'),
         );
       }),
@@ -97,7 +100,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
 
   function round(kind: DrillKind, name: string) {
     const orientation: Side = (scores[kind]?.rounds ?? 0) % 2 === 0 ? 'white' : 'black';
-    const sideName = orientation === 'white' ? 'White' : 'Black';
+    const sideName = SIDE_NAMES[orientation];
     let correct = 0;
     let total = 0;
     let over = false;
@@ -316,7 +319,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
       barFill.style.width = `${(remaining / ROUND_MS) * 100}%`;
       if (remaining === 0) {
         halt();
-        finish(kind, name, correct, total);
+        finish(kind, name, kind === 'colour' ? null : orientation, correct, total);
       }
     };
     const timer = setInterval(tick, 100);
@@ -333,25 +336,27 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
     tick();
   }
 
-  function finish(kind: DrillKind, name: string, correct: number, total: number) {
+  function finish(kind: DrillKind, name: string, side: Side | null, correct: number, total: number) {
     const saveNote = h('p', { class: 'note' });
     const before = scores[kind];
     const result: DrillScore = { finishedAt: new Date().toISOString(), correct, total, ms: ROUND_MS };
     const best = !before?.best || correct > before.best.correct;
+    const sides = side && total > 0 ? withRound(before?.sides, side, result) : before?.sides;
     outer.show(
       header('Drills', () => menu(), h('h1', {}, name)),
-      h('p', { class: 'big' }, `${correct} of ${total}`),
+      h('p', { class: 'big' }, `${correct} of ${total}${side ? ` as ${SIDE_NAMES[side]}` : ''}`),
       h('p', {}, total === 0 ? 'No answers, so this round isn’t counted.' : !before?.best ? 'Your first round.' : best ? `A new best. It was ${scoreText(before.best)}.` : `Your best is ${scoreText(before.best)}.`),
+      side ? sidesCard(sides) : null,
       kind === 'moves' && answered.length > 0 ? timingList(timings(answered)) : null,
       saveNote,
       h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => menu() }, 'Other drills'), h('button', { type: 'button', class: 'primary', onclick: () => void start(kind) }, 'Again')),
     );
     if (total === 0) return;
-    scores[kind] = { last: result, best: best ? result : before!.best, rounds: (before?.rounds ?? 0) + 1 };
+    scores[kind] = { last: result, best: best ? result : before!.best, rounds: (before?.rounds ?? 0) + 1, ...(sides ? { sides } : {}) };
     const save = async () => {
       fill(saveNote, 'Saving…');
       try {
-        await outer.api.recordDrill({ kind, ...result });
+        await outer.api.recordDrill({ kind, side, ...result });
         fill(saveNote);
       } catch (e) {
         fill(saveNote, `Not saved: ${outer.errorText(e)} `, h('button', { type: 'button', onclick: () => void save() }, 'Retry'));
@@ -382,6 +387,26 @@ function nextPosition(puzzles: PracticePuzzle[], side: Side, last: number | null
     }
   }
   return null;
+}
+
+const sideText = (s: { perRound: number; accuracy: number }) => `${s.perRound.toFixed(1)} right, ${Math.round(s.accuracy * 100)}%`;
+
+/** One line for the menu: how the recent rounds went as White and as Black. */
+function sidesLine(sides: SideRounds | undefined): HTMLElement | null {
+  const rows = sideSummaries(sides);
+  return rows.length > 0 ? h('p', { class: 'note' }, rows.map((s) => `${SIDE_NAMES[s.side]} ${sideText(s)}`).join(' · ')) : null;
+}
+
+function sidesCard(sides: SideRounds | undefined): HTMLElement | null {
+  const rows = sideSummaries(sides);
+  if (rows.length === 0) return null;
+  return h(
+    'section',
+    { class: 'card' },
+    h('h2', {}, 'White and Black'),
+    h('p', { class: 'note' }, 'Right answers per round and accuracy, over your last 10 rounds as each colour.'),
+    ...rows.map((s) => h('div', { class: 'theme-compact' }, h('span', {}, `${SIDE_NAMES[s.side]} (${s.rounds})`), h('span', {}, sideText(s)))),
+  );
 }
 
 function timingList(rows: ReturnType<typeof timings>): HTMLElement {

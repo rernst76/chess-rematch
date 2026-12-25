@@ -76,13 +76,13 @@ try {
     if (!res.applied) throw new Error(`review of ${card.puzzleId} was not applied`);
   }
 
-  // Practice (from 0.2.0, schema v2): one attempt and one drill round, so later upgrades must keep them.
+  // Practice (from 0.2.0, schema v2): one attempt and one drill round, so later upgrades must keep them. The round's colour is from 0.3.0 (schema v3).
   const practised = await api('/api/practice', {
     method: 'POST',
     body: JSON.stringify({ puzzleId: 1471858, attemptedAt: new Date().toISOString(), mode: 'text', correct: true, solveMs: 31_000, firstWrongMoveUci: null, peeks: 1, notationErrors: 2 }),
   });
   if (!practised.recorded) throw new Error('practice attempt was not recorded');
-  await api('/api/drills', { method: 'POST', body: JSON.stringify({ kind: 'find', finishedAt: new Date().toISOString(), correct: 17, total: 19, ms: 30_000 }) });
+  await api('/api/drills', { method: 'POST', body: JSON.stringify({ kind: 'find', finishedAt: new Date().toISOString(), correct: 17, total: 19, ms: 30_000, side: 'black' }) });
 
   const exported = await api('/api/export');
   const fixture = {
