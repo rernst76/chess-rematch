@@ -5,7 +5,7 @@ Written 2026-12-24, updated 2026-12-25. Read `CLAUDE.md`, then `docs/plan.md` (s
 ## Where things stand
 
 - **Live:** `main` at `425e901` (the reworked Play the move), deployed. The owner uses it daily and likes it.
-- **On the branch, not on `main`:** White against Black in the drills. Release 0.3.0 with migration v3 (`drill_results.side`); deploying it migrates the owner's object. Undo with `POST /api/admin/restore {"targetVersion": 3}`.
+- **On the branch, not on `main`:** White against Black in the drills, and the side shown in the square drills. Release 0.3.0 with migration v3 (`drill_results.side`); deploying it migrates the owner's object. Undo with `POST /api/admin/restore {"targetVersion": 3}`.
 - **Done:** Phase 1, 2.1-2.4, 2.7, 3.1, 3.2, 3.4, U.1, U.2, V.0-V.2. **Dropped:** 2.5 (offline); don't build it unless the owner asks.
 - **The owner's goal for Phase V:** "learn notation intuitively" and "better visualize several moves". Agreed order: V.4, V.3 (with depth), V.7, V.6, V.5, V.8.
 

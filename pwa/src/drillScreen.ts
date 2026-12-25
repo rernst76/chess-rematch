@@ -138,7 +138,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
         : null;
 
     outer.show(
-      header('Drills', () => menu(), h('span', { class: 'note' }, kind === 'moves' ? `You’re ${sideName}` : name), clock),
+      header('Drills', () => menu(), kind === 'colour' ? h('span', { class: 'note' }, name) : h('strong', {}, `You’re ${sideName}`), clock),
       h('div', { class: 'meter' }, barFill),
       prompt,
       boardEl ? h('div', { class: 'board-wrap practice-board drill-board' }, boardEl) : null,
