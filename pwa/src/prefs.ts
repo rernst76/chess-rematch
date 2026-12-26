@@ -16,6 +16,10 @@ export const PIECE_SETS = [
   { id: 'chessnut', name: 'Chessnut' },
   { id: 'mpchess', name: 'MPChess' },
   { id: 'rhosgfx', name: 'RhosGFX' },
+  { id: 'celtic', name: 'Celtic' },
+  { id: 'papercut', name: 'Papercut' },
+  { id: 'pixel', name: 'Pixel' },
+  { id: 'kiwen-suwi', name: 'Kiwen-suwi' },
 ] as const;
 
 export interface Prefs {

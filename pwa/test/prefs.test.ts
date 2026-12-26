@@ -18,7 +18,7 @@ describe('board look and sound (spec §6.3)', () => {
     for (const b of BOARDS) expect(css).toContain(`[data-board="${b.id}"]`);
     for (const p of PIECE_SETS) {
       expect(css).toContain(`[data-pieces="${p.id}"]`);
-      const files = readdirSync(new URL(`../src/pieces/${p.id}/`, import.meta.url));
+      const files = readdirSync(new URL(`../src/pieces/${p.id}/`, import.meta.url)).filter((f) => f.endsWith('.svg'));
       expect(files).toHaveLength(12);
       for (const f of files) expect(css).toContain(`./pieces/${p.id}/${f}`);
     }

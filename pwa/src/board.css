@@ -98,3 +98,59 @@ piece.king.black { background-image: var(--bK); }
   --bQ: url('./pieces/rhosgfx/bQ.svg');
   --bK: url('./pieces/rhosgfx/bK.svg');
 }
+[data-pieces="celtic"] {
+  --wP: url('./pieces/celtic/wP.svg');
+  --wN: url('./pieces/celtic/wN.svg');
+  --wB: url('./pieces/celtic/wB.svg');
+  --wR: url('./pieces/celtic/wR.svg');
+  --wQ: url('./pieces/celtic/wQ.svg');
+  --wK: url('./pieces/celtic/wK.svg');
+  --bP: url('./pieces/celtic/bP.svg');
+  --bN: url('./pieces/celtic/bN.svg');
+  --bB: url('./pieces/celtic/bB.svg');
+  --bR: url('./pieces/celtic/bR.svg');
+  --bQ: url('./pieces/celtic/bQ.svg');
+  --bK: url('./pieces/celtic/bK.svg');
+}
+[data-pieces="papercut"] {
+  --wP: url('./pieces/papercut/wP.svg');
+  --wN: url('./pieces/papercut/wN.svg');
+  --wB: url('./pieces/papercut/wB.svg');
+  --wR: url('./pieces/papercut/wR.svg');
+  --wQ: url('./pieces/papercut/wQ.svg');
+  --wK: url('./pieces/papercut/wK.svg');
+  --bP: url('./pieces/papercut/bP.svg');
+  --bN: url('./pieces/papercut/bN.svg');
+  --bB: url('./pieces/papercut/bB.svg');
+  --bR: url('./pieces/papercut/bR.svg');
+  --bQ: url('./pieces/papercut/bQ.svg');
+  --bK: url('./pieces/papercut/bK.svg');
+}
+[data-pieces="pixel"] {
+  --wP: url('./pieces/pixel/wP.svg');
+  --wN: url('./pieces/pixel/wN.svg');
+  --wB: url('./pieces/pixel/wB.svg');
+  --wR: url('./pieces/pixel/wR.svg');
+  --wQ: url('./pieces/pixel/wQ.svg');
+  --wK: url('./pieces/pixel/wK.svg');
+  --bP: url('./pieces/pixel/bP.svg');
+  --bN: url('./pieces/pixel/bN.svg');
+  --bB: url('./pieces/pixel/bB.svg');
+  --bR: url('./pieces/pixel/bR.svg');
+  --bQ: url('./pieces/pixel/bQ.svg');
+  --bK: url('./pieces/pixel/bK.svg');
+}
+[data-pieces="kiwen-suwi"] {
+  --wP: url('./pieces/kiwen-suwi/wP.svg');
+  --wN: url('./pieces/kiwen-suwi/wN.svg');
+  --wB: url('./pieces/kiwen-suwi/wB.svg');
+  --wR: url('./pieces/kiwen-suwi/wR.svg');
+  --wQ: url('./pieces/kiwen-suwi/wQ.svg');
+  --wK: url('./pieces/kiwen-suwi/wK.svg');
+  --bP: url('./pieces/kiwen-suwi/bP.svg');
+  --bN: url('./pieces/kiwen-suwi/bN.svg');
+  --bB: url('./pieces/kiwen-suwi/bB.svg');
+  --bR: url('./pieces/kiwen-suwi/bR.svg');
+  --bQ: url('./pieces/kiwen-suwi/bQ.svg');
+  --bK: url('./pieces/kiwen-suwi/bK.svg');
+}
