@@ -1,0 +1,100 @@
+/*
+ * Board colours and piece sets (spec §6.3). The choice is a data attribute on <html>
+ * (prefs.ts); Settings also puts them on its swatches, so everything goes through
+ * variables, which take the nearest value.
+ */
+:root, [data-board="brown"] { --sq-light: #f0d9b5; --sq-dark: #b58863; --sq-coord: #6b5a3e; }
+[data-board="green"] { --sq-light: #ebecd0; --sq-dark: #739552; --sq-coord: #3d4f2b; }
+[data-board="blue"] { --sq-light: #dee3e6; --sq-dark: #8ca2ad; --sq-coord: #3f535e; }
+[data-board="purple"] { --sq-light: #e6def0; --sq-dark: #9879b5; --sq-coord: #4d3a63; }
+[data-board="grey"] { --sq-light: #dcdcdc; --sq-dark: #999999; --sq-coord: #444444; }
+
+/* Two by two squares, repeated. A conic gradient starts at the top and runs clockwise: a8 is light. */
+.board cg-board, .board-swatch {
+  background: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0 / 25% 25%;
+}
+
+piece.pawn.white { background-image: var(--wP); }
+piece.knight.white { background-image: var(--wN); }
+piece.bishop.white { background-image: var(--wB); }
+piece.rook.white { background-image: var(--wR); }
+piece.queen.white { background-image: var(--wQ); }
+piece.king.white { background-image: var(--wK); }
+piece.pawn.black { background-image: var(--bP); }
+piece.knight.black { background-image: var(--bN); }
+piece.bishop.black { background-image: var(--bB); }
+piece.rook.black { background-image: var(--bR); }
+piece.queen.black { background-image: var(--bQ); }
+piece.king.black { background-image: var(--bK); }
+
+/* Inlined at build time (vite.config.ts), so the service worker has them with the stylesheet. */
+:root, [data-pieces="cburnett"] {
+  --wP: url('./pieces/cburnett/wP.svg');
+  --wN: url('./pieces/cburnett/wN.svg');
+  --wB: url('./pieces/cburnett/wB.svg');
+  --wR: url('./pieces/cburnett/wR.svg');
+  --wQ: url('./pieces/cburnett/wQ.svg');
+  --wK: url('./pieces/cburnett/wK.svg');
+  --bP: url('./pieces/cburnett/bP.svg');
+  --bN: url('./pieces/cburnett/bN.svg');
+  --bB: url('./pieces/cburnett/bB.svg');
+  --bR: url('./pieces/cburnett/bR.svg');
+  --bQ: url('./pieces/cburnett/bQ.svg');
+  --bK: url('./pieces/cburnett/bK.svg');
+}
+[data-pieces="merida"] {
+  --wP: url('./pieces/merida/wP.svg');
+  --wN: url('./pieces/merida/wN.svg');
+  --wB: url('./pieces/merida/wB.svg');
+  --wR: url('./pieces/merida/wR.svg');
+  --wQ: url('./pieces/merida/wQ.svg');
+  --wK: url('./pieces/merida/wK.svg');
+  --bP: url('./pieces/merida/bP.svg');
+  --bN: url('./pieces/merida/bN.svg');
+  --bB: url('./pieces/merida/bB.svg');
+  --bR: url('./pieces/merida/bR.svg');
+  --bQ: url('./pieces/merida/bQ.svg');
+  --bK: url('./pieces/merida/bK.svg');
+}
+[data-pieces="chessnut"] {
+  --wP: url('./pieces/chessnut/wP.svg');
+  --wN: url('./pieces/chessnut/wN.svg');
+  --wB: url('./pieces/chessnut/wB.svg');
+  --wR: url('./pieces/chessnut/wR.svg');
+  --wQ: url('./pieces/chessnut/wQ.svg');
+  --wK: url('./pieces/chessnut/wK.svg');
+  --bP: url('./pieces/chessnut/bP.svg');
+  --bN: url('./pieces/chessnut/bN.svg');
+  --bB: url('./pieces/chessnut/bB.svg');
+  --bR: url('./pieces/chessnut/bR.svg');
+  --bQ: url('./pieces/chessnut/bQ.svg');
+  --bK: url('./pieces/chessnut/bK.svg');
+}
+[data-pieces="mpchess"] {
+  --wP: url('./pieces/mpchess/wP.svg');
+  --wN: url('./pieces/mpchess/wN.svg');
+  --wB: url('./pieces/mpchess/wB.svg');
+  --wR: url('./pieces/mpchess/wR.svg');
+  --wQ: url('./pieces/mpchess/wQ.svg');
+  --wK: url('./pieces/mpchess/wK.svg');
+  --bP: url('./pieces/mpchess/bP.svg');
+  --bN: url('./pieces/mpchess/bN.svg');
+  --bB: url('./pieces/mpchess/bB.svg');
+  --bR: url('./pieces/mpchess/bR.svg');
+  --bQ: url('./pieces/mpchess/bQ.svg');
+  --bK: url('./pieces/mpchess/bK.svg');
+}
+[data-pieces="rhosgfx"] {
+  --wP: url('./pieces/rhosgfx/wP.svg');
+  --wN: url('./pieces/rhosgfx/wN.svg');
+  --wB: url('./pieces/rhosgfx/wB.svg');
+  --wR: url('./pieces/rhosgfx/wR.svg');
+  --wQ: url('./pieces/rhosgfx/wQ.svg');
+  --wK: url('./pieces/rhosgfx/wK.svg');
+  --bP: url('./pieces/rhosgfx/bP.svg');
+  --bN: url('./pieces/rhosgfx/bN.svg');
+  --bB: url('./pieces/rhosgfx/bB.svg');
+  --bR: url('./pieces/rhosgfx/bR.svg');
+  --bQ: url('./pieces/rhosgfx/bQ.svg');
+  --bK: url('./pieces/rhosgfx/bK.svg');
+}

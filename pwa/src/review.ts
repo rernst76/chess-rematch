@@ -2,20 +2,18 @@
  * The review screen (plan 2.3, spec §6.3): works through the due queue one card
  * at a time on a chessground board. The rules live in player.ts.
  */
-import { Chessground } from 'chessground';
 import type { Api as Board } from 'chessground/api';
 import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
 import { Chess, type Move, type Square } from 'chess.js';
-import 'chessground/assets/chessground.base.css';
-import 'chessground/assets/chessground.brown.css';
-import 'chessground/assets/chessground.cburnett.css';
 import type { Api, DueCard, ReviewInput } from './api.ts';
+import { createBoard } from './board.ts';
 import { fill, h, type Child } from './dom.ts';
 import { cardBack, themeLabels } from './back.ts';
 import { Engine } from './engine.ts';
 import { explain, type Explanation } from './explain.ts';
 import { DEFAULT_THRESHOLDS, grade, GRADE_NAMES, parseUci, Player, solverMoves, type Outcome, type Thresholds } from './player.ts';
+import { playSan } from './sound.ts';
 
 export interface ReviewContext {
   api: Api;
@@ -240,7 +238,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     status,
   );
 
-  const cg: Board = Chessground(boardEl, {
+  const cg: Board = createBoard(boardEl, {
     fen: puzzle.initialFen,
     orientation: puzzle.userColor,
     turnColor: player.chess.turn() === 'w' ? 'white' : 'black',
@@ -497,6 +495,7 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
       await sleep(PAUSE_MS + ANIMATION_MS);
       if (!current()) return;
       cg.set({ fen: m.fenAfter, lastMove: [m.from as Key, m.to as Key], ...checkOf(new Chess(m.fenAfter)) });
+      playSan(m.san);
     }
     await sleep(1500);
     if (!current()) return;
@@ -570,6 +569,8 @@ function playCard(ctx: ReviewContext, session: Session, card: DueCard, progress:
     }
     function go(i: number) {
       if (!live() || i < 0 || i >= positions.length) return;
+      // Going back is silent: no move is played.
+      if (i > at) playSan(line!.moves[i - 1]!.san);
       mark(i);
       const pos = positions[i]!;
       cg.setAutoShapes([]);

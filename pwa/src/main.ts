@@ -13,7 +13,13 @@ import { themesCard } from './dashboard.ts';
 import { reviewScreen } from './review.ts';
 import { forgetSecret, getSecret, setSecret } from './store.ts';
 import { APP_VERSION } from './version.ts';
+import { lookCard } from './lookCard.ts';
+import { applyLook } from './prefs.ts';
+import { unlockSoundOnTap } from './sound.ts';
 import './style.css';
+
+applyLook();
+unlockSoundOnTap();
 
 let secret: string | null = null;
 const api = createApi(() => secret);
@@ -355,6 +361,7 @@ async function settingsScreen() {
 
   show(
     h('header', { class: 'bar' }, h('button', { type: 'button', onclick: () => void homeScreen() }, '‹ Back'), h('h1', {}, 'Settings')),
+    lookCard(),
     form,
     secret ? pairingPanel(secret) : null,
     h(

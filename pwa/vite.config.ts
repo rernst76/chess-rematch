@@ -35,6 +35,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // Piece sets go into the stylesheet: the service worker only knows files index.html names (sw.ts).
+    assetsInlineLimit: (file) => (file.includes('/src/pieces/') ? true : undefined),
     rollupOptions: {
       input: { main: 'index.html', sw: 'src/sw.ts' },
       // The service worker needs a fixed URL; everything else is content-hashed.

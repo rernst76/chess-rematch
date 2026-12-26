@@ -7,18 +7,16 @@
  * Only the first attempt at a puzzle is recorded; after a miss the solver
  * replays it from the start, as in review.
  */
-import { Chessground } from 'chessground';
 import type { Api as Board } from 'chessground/api';
 import type { Key } from 'chessground/types';
 import type { Move } from 'chess.js';
-import 'chessground/assets/chessground.base.css';
-import 'chessground/assets/chessground.brown.css';
-import 'chessground/assets/chessground.cburnett.css';
 import type { Api, PracticeInput, PracticeMode, PracticePuzzle } from './api.ts';
+import { createBoard } from './board.ts';
 import { fill, h, type Child } from './dom.ts';
 import { keypad, type Keypad } from './keypad.ts';
 import { formatLine, lineMove, parseMove, type LineMove } from './notation.ts';
 import { moveUci, parseUci, Player } from './player.ts';
+import { playSan } from './sound.ts';
 
 export interface PracticeContext {
   api: Api;
@@ -186,7 +184,7 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
     status,
   );
 
-  const cg: Board = Chessground(boardEl, {
+  const cg: Board = createBoard(boardEl, {
     fen: puzzle.initialFen,
     orientation: puzzle.userColor,
     coordinates: false, // no file and rank letters: reading squares without them is part of the training (spec §6.5)
@@ -309,6 +307,7 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
         return;
       case 'continue': {
         showMove(outcome.move);
+        playSan(outcome.move.san);
         line.push(lineMove(outcome.move));
         renderLine();
         if (outcome.reply) {
@@ -325,6 +324,7 @@ function playPractice(ctx: PracticeContext, session: Session, mode: PracticeMode
       case 'solved': {
         const solvedAt = performance.now();
         showMove(outcome.move);
+        playSan(outcome.move.san);
         line.push(lineMove(outcome.move));
         if (outcome.reply) line.push(lineMove(outcome.reply));
         renderLine();

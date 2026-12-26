@@ -1,12 +1,12 @@
 # Handoff: notation drills built (V.4); next is text replies with depth (V.3)
 
-Written 2026-12-24, updated 2026-12-25. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
+Written 2026-12-24, updated 2026-12-26. Read `CLAUDE.md`, then `docs/plan.md` (status) and the spec sections named below. Replace this file at the end of each session.
 
 ## Where things stand
 
-- **Live:** `main` at `425e901` (the reworked Play the move), deployed. The owner uses it daily and likes it.
-- **On the branch, not on `main`:** White against Black in the drills, and the side shown in the square drills. Release 0.3.0 with migration v3 (`drill_results.side`); deploying it migrates the owner's object. Undo with `POST /api/admin/restore {"targetVersion": 3}`.
-- **Done:** Phase 1, 2.1-2.4, 2.7, 3.1, 3.2, 3.4, U.1, U.2, V.0-V.2. **Dropped:** 2.5 (offline); don't build it unless the owner asks.
+- **Live:** `main` at `89440f1` (release 0.3.0 with migration v3, White against Black in the drills). Undo v3 with `POST /api/admin/restore {"targetVersion": 3}`.
+- **On the branch, not on `main`:** 2.8, move sounds and board/piece choices (spec §6.3). PWA only: no migration and no version bump. New boards must use `createBoard` (`pwa/src/board.ts`), and `playSan` where `cg.set({ fen })` shows a move. Sound was checked in Chromium only by counting what Web Audio was asked to play; nobody has heard it on an iPhone yet (silent switch, return from the background).
+- **Done:** Phase 1, 2.1-2.4, 2.7, 2.8, 3.1, 3.2, 3.4, U.1, U.2, V.0-V.2. **Dropped:** 2.5 (offline); don't build it unless the owner asks.
 - **The owner's goal for Phase V:** "learn notation intuitively" and "better visualize several moves". Agreed order: V.4, V.3 (with depth), V.7, V.6, V.5, V.8.
 
 ## V.4: notation drills (spec §6.5 level 0)

@@ -3,13 +3,10 @@
  * playing a written move, or finding, naming or colouring a square. Rounds go
  * to `/api/drills`; like all practice they never touch the review schedule.
  */
-import { Chessground } from 'chessground';
 import type { Api as Board } from 'chessground/api';
 import type { Key } from 'chessground/types';
-import 'chessground/assets/chessground.base.css';
-import 'chessground/assets/chessground.brown.css';
-import 'chessground/assets/chessground.cburnett.css';
 import type { DrillKind, DrillScore, DrillScores, PracticePuzzle, Side, SideRounds } from './api.ts';
+import { createBoard } from './board.ts';
 import { fill, h, type Child } from './dom.ts';
 import { isLight, moveTypes, playPosition, randomSquare, refusal, sideSummaries, timings, tryableDests, withRound, type PlayPosition } from './drills.ts';
 import { squarePad } from './keypad.ts';
@@ -150,7 +147,7 @@ export async function drillsScreen(outer: PracticeContext): Promise<void> {
 
     let cg: Board | null = null;
     if (boardEl) {
-      cg = Chessground(boardEl, {
+      cg = createBoard(boardEl, {
         fen: EMPTY_FEN,
         orientation,
         coordinates: false,
